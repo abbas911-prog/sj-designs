@@ -2,12 +2,13 @@
 // Staff: the old-balance box of a known customer is locked and follows the app; a stale figure kept in a draft is replaced. Owner: can still type (asked).
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const DIR = path.join(__dirname, '..'), PW = 'test1234', FILE = process.env.MEMO || 'memo.html';
+let SMC = null;
 function lock(obj) { const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.pbkdf2Sync(PW, salt, 1000, 32, 'sha256'); const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return { salt: salt.toString('base64'), iv: iv.toString('base64'), iter: 1000, ct: ct.toString('base64') }; }
 const enc = lock({ updated: new Date().toISOString(), cards: [{ id: 'c1', idShort: 1, list: 'r', name: 'SJ-18634 (16) colour = (2) (8/8)', attachments: [] }] });
 let custPosts = [], BAL = 5000; const BILLS = {};
 function relay(b) { const req = JSON.parse(b.req);
   if (b.job === 'bills') { if (req.op === 'list') return { ok: true, bills: Object.values(BILLS) }; if (req.op === 'put') { BILLS[req.ref] = req; return { ok: true, status: req.status }; } if (req.op === 'next') return { ok: true, ref: req.ref }; return { ok: true }; }
-  if (b.job === 'cust') { if (req.op === 'get') return /MATIULLAH/i.test(req.name) ? { ok: true, found: true, name: 'MATIULLAH', bal: BAL, n: 3 } : { ok: true, found: false };
+  if (b.job === 'cust') { if (req.op === 'list') return { ok: true, sm: SMC, list: [{ name: 'MATIULLAH', bal: 100, n: 1, last: '2026-11-01' }] }; if (req.op === 'get') return /MATIULLAH/i.test(req.name) ? { ok: true, found: true, name: 'MATIULLAH', bal: BAL, n: 3 } : { ok: true, found: false };
     if (req.op === 'post') { custPosts.push(req); return { ok: true, name: 'MATIULLAH', bal: BAL, n: 4 }; } return { ok: true, names: ['MATIULLAH'] }; }
   if (b.job === 'cchat') return { ok: true, customers: [], orders: [] };
   return { ok: false, error: 'not in test' }; }
@@ -54,6 +55,12 @@ const openV = pg => pg.$eval('#bform input[data-k="open"]', e => e.value);
   await pg.fill('#bform input[data-k="open"]', '6000'); await pg.fill('#bform input[data-k="amount"]', '1000'); await pg.waitForTimeout(900);
   await pg.click('#dsend'); await pg.waitForTimeout(3000);
   out.push(['owner: asked first, then an adjust line of +1000', dl.some(m => /change their balance/.test(m)) && custPosts.some(p => /adjust/.test(p.ref || '') && p.adj === 1000)]);
+  // 30 Nov 2026 (Abbas: "show me the cash of SM in the app, only for me"): the owner's Customer balances screen shows SM's cash when the relay sends it
+  SMC = { recv: 5000, today: 1200, handed: 3000, cash: 2000 };
+  await pg.evaluate(() => { document.querySelectorAll('#done,#cb').forEach(e => { e.hidden = true; }); document.getElementById('cbopen').click(); });
+  await pg.waitForFunction(() => { const e = document.getElementById('smcash'); return e && /2,000/.test(e.textContent); }, null, { timeout: 6000 }).catch(() => {});
+  const smt = await pg.$eval('#smcash', e => e.textContent).catch(() => '');
+  out.push(['owner: Customer balances shows SM cash now 2,000, received today 1,200, handed to SJ 3,000 (' + smt.slice(0, 60) + ')', /2,000/.test(smt) && /1,200/.test(smt) && /3,000/.test(smt)]);
   await br.close(); srv.close();
   out.forEach(o => console.log((o[1] ? 'PASS ' : 'FAIL ') + o[0])); console.log(out.filter(o => o[1]).length + ' passed, ' + out.filter(o => !o[1]).length + ' failed');
   if (!out.every(o => o[1])) process.exit(1);

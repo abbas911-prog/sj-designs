@@ -243,6 +243,18 @@ ok('From SJ: small vendors - owed at the start 1,900 (openings 1,500 + the old b
 ACCT.getSheetByName('SJ-SM 50-50').rows.push(['2026-11-30', 'T-1', 'sale', 'X', 'SJ-1', 2, 50, 100, 75, 150]); ACCT.insertSheet('Expenses').rows.push(...[[], [], [], ['Date'], ['2026-11-30', 'Fuel', 100, 50, 50]]);
 ok('From SJ: goods at the middle price and SM\'s half of the paid expenses are copied (' + relay.ctx.acctLink(relay.ctx.PropertiesService.getScriptProperties()) + ': ' + fsv(3) + ' / ' + fsv(4) + ')', fsv(3) >= 150 && fsv(4) === 50);
 ok('From SJ: asked again with nothing changed, nothing is rewritten', relay.ctx.acctLink(relay.ctx.PropertiesService.getScriptProperties()) === 'same');
+// ---- cash handed from SM to SJ = a sent payment voucher named SJ (30 Nov 2026) ----
+const pv = (ref, name, total, status) => call('bills', { op: 'put', ref, type: 'pv', name, status, total, date: '2026-11-30', by: 'Abbas', dev: 'aaa', data: JSON.stringify({ v: 1, k: 'pv', d: { amount: total } }) });
+pv('PV-0901', 'SJ', '3,000.00', 'sent'); pv('PV-0902', 'Sayed Jamal Trading', '500.00', 'sent'); pv('PV-0903', 'Usman', '700.00', 'sent'); pv('PV-0904', 'SJ', '900.00', 'draft');
+const cs = b => (b.getSheetByName(b === SMB ? 'Cash SM to SJ' : 'Cash from SM') || { rows: [] }).rows.slice(4).filter(r => r.some(v => v !== '' && v != null));
+ok('cash to SJ: the two SENT vouchers named SJ are on SM\'s tab "Cash SM to SJ" (' + JSON.stringify(cs(SMB).map(r => r[1])) + '); a voucher to someone else and a draft are not', cs(SMB).length === 2 && cs(SMB)[0][1] === 3000 && cs(SMB)[1][1] === 500);
+ok('cash to SJ: SJ\'s sheet has the same lines on "Cash from SM"', cs(ACCT).length === 2 && cs(ACCT)[0][1] === 3000 && /PV-0901/.test(cs(ACCT)[0][2]));
+const P0 = relay.ctx.PropertiesService.getScriptProperties(); let cn = relay.ctx.acctCash(P0);
+ok('cash to SJ: SM\'s cash = received since the start less handed over (' + JSON.stringify(cn) + ')', cn && cn.handed === 3500 && cn.recv >= 900 && cn.cash === Math.round((cn.recv - 3500) * 100) / 100);
+call('bills', { op: 'del', ref: 'PV-0902', dev: 'aaa' }); const afterDel = cs(SMB).length; cn = relay.ctx.acctCash(P0);
+ok('cash to SJ: a deleted voucher leaves both tabs', cn.handed === 3000 && afterDel === 1 && cs(SMB).length === 1 && cs(ACCT).length === 1);
+let jl = call('cust', { op: 'list' });
+ok('SM cash is sent only to the owner\'s phone (a staff phone gets none)', jl.ok && !jl.sm);
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

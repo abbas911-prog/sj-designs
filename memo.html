@@ -977,7 +977,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-11-29b';
+var VER = '2026-11-30a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -3619,7 +3619,7 @@ async function custVoid(d){ if (!(d.name || '').trim()) return; try { var j = aw
 async function custNames(){ try { var j = await custCall({ op: 'names' }, 2); $('custnames').innerHTML = (j.names || []).map(function(n){ return '<option value="' + esc(n) + '">'; }).join(''); } catch(e){} }
 // owner screen: every customer's balance, and a statement per customer
 function cbDate(s){ return esc(dmy(s)); }
-async function cbOpen(){ $('mysheet').hidden = true; $('cb').hidden = false; CU.view = ''; cbDraw(); try { var j = await custCall({ op: 'list' }); CU.list = j.list || []; CU.sheet = j.sheet; } catch(e){ CU.list = { err: e.message }; } cbDraw(); }
+async function cbOpen(){ $('mysheet').hidden = true; $('cb').hidden = false; CU.view = ''; cbDraw(); try { var j = await custCall({ op: 'list' }); CU.list = j.list || []; CU.sheet = j.sheet; CU.sm = j.sm || null; } catch(e){ CU.list = { err: e.message }; } cbDraw(); }
 async function cbView(name){ CU.view = name; CU.st = null; cbDraw(); try { CU.st = await custCall({ op: 'get', name: name }); } catch(e){ CU.st = { err: e.message }; } cbDraw(); }
 function cbDraw(){
   var el = $('cbbody'), h = '';
@@ -3635,6 +3635,8 @@ function cbDraw(){
       return words.every(function(wd){ return n.indexOf(wd) >= 0; }); });
     ls2.sort(so === 'big' ? function(a, b){ return b.bal - a.bal; } : so === 'new' ? function(a, b){ return String(b.last || '') < String(a.last || '') ? -1 : String(b.last || '') > String(a.last || '') ? 1 : 0; } : function(a, b){ return a.name.localeCompare(b.name); });
     h += '<div class="svtot cbsum"><small>Customers owe us · العملاء مدينون</small><b>' + amt(owe) + ' AED</b><small>Advance we hold · دفعات مقدمة <span class="adv">' + amt(adv) + ' AED</span> · ' + all.length + ' customer' + (all.length === 1 ? '' : 's') + '</small></div>';
+    // 30 Nov 2026 (Abbas: "show me the cash of SM in the app, only for me, so at night when I'm closing I just see it"): the relay sends it to the owner's phone only
+    if (CU.sm && isBoss()) h += '<div class="svtot cbsum" id="smcash"><small>SM cash now · نقد SM الآن</small><b>' + amt(CU.sm.cash) + ' AED</b><small>Received today <span class="adv">' + amt(CU.sm.today) + '</span> · received since the start ' + amt(CU.sm.recv) + ' · handed to SJ ' + amt(CU.sm.handed) + '</small><small>To hand it to SJ: Bills → Payment → name <b>SJ</b> → Send</small></div>';
     h += '<input id="cbq" placeholder="Search: #50 or name · بحث" autocomplete="off" value="' + esc(CU.q) + '">';
     h += '<div class="cbbar">' + [['all', 'All'], ['owe', 'Owe us'], ['adv', 'Advance']].map(function(x){ return '<button type="button" data-cbf="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '<span></span>' +
       [['az', 'A–Z'], ['big', 'Highest'], ['new', 'Latest']].map(function(x){ return '<button type="button" data-cbs="' + x[0] + '" class="' + (so === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
@@ -3684,7 +3686,7 @@ $('cbbody').addEventListener('click', async function(e){
     try { await custCall({ op: 'void', id: x.dataset.cbx, by: ls('sj_me') || '' }); } catch(er){ alert('Not deleted: ' + er.message); return; } cbView(CU.st.name); return; }
   if (e.target.id === 'cbdel') { var nm = CU.st.name; if (!confirm('Delete ' + nm + ' and all their lines? Their balance (' + amt(CU.st.bal) + ' AED) is removed from the app.')) return;
     try { await custCall({ op: 'delcust', name: nm, by: ls('sj_me') || '' }); } catch(er){ alert('Not deleted: ' + er.message); return; }
-    CU.view = ''; CU.list = null; cbDraw(); try { var j = await custCall({ op: 'list' }); CU.list = j.list || []; CU.sheet = j.sheet; } catch(er){ CU.list = { err: er.message }; } cbDraw(); custNames(); return; }
+    CU.view = ''; CU.list = null; cbDraw(); try { var j = await custCall({ op: 'list' }); CU.list = j.list || []; CU.sheet = j.sheet; CU.sm = j.sm || null; } catch(er){ CU.list = { err: er.message }; } cbDraw(); custNames(); return; }
   if (e.target.id === 'cbopenbal') { var st = CU.st, o = prompt('Opening balance for ' + st.name + ' (AED)', String(st.open)); if (o === null) return; var dt = prompt('Opening balance date (YYYY-MM-DD)', st.odate) || st.odate;
     try { await custCall({ op: 'setopen', name: st.name, open: n2(o), odate: dt }); } catch(er){ alert('Not changed: ' + er.message); return; } cbView(st.name); }
 });

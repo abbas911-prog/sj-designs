@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-30a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-30b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2534,7 +2534,8 @@ function cust(reqText, P) {
         return out(o);
       }
       if (op === 'list') {                   // 11 Oct 2026: his employee sees the balances too (any phone with the shop password)
-        return out({ ok: true, sheet: ss.getUrl(), list: L.cs.map(function (c) { var b = custBal(L, c.key); var last = b.es.map(function (e) { return e.date; }).sort().pop() || c.odate;
+        var smc = null; if (owner) { try { smc = acctCash(P, ss, L); } catch (eSm) { smc = null; } }   // 30 Nov 2026: the owner's phone also gets SM's cash (received, handed to SJ, still in SM)
+        return out({ ok: true, sheet: ss.getUrl(), sm: smc, list: L.cs.map(function (c) { var b = custBal(L, c.key); var last = b.es.map(function (e) { return e.date; }).sort().pop() || c.odate;
           return { name: c.name, bal: b.bal, n: b.n, last: last }; }) });
       }
       if (op === 'post') {
@@ -2864,6 +2865,37 @@ function acctGoods(P) {
 // ("SM Accounts (trial)", ACCT_SM_ID). The SM Ledger is written there; the few SJ figures SM's balance sheet needs (goods bought at the
 // middle price, expenses, small vendors) are copied into its tab "From SJ" by acctLink - as plain numbers, so nothing depends on a click.
 var ACCT_SM = 'SM Ledger', ACCT_SM_FROM = '2026-11-29T18:00:00.000Z', ACCT_SM_ID = '1ECOuYNVV1WQ0hGfZaVrJq7dW0CfDhmyGcvMQnjrBaIk';
+// CASH HANDED FROM SM TO SJ (Abbas, 30 Nov 2026: "if I pay from SM to SJ I just make a payment voucher under the name of SJ, and you treat
+// it as cash gone from SM to SJ; in SJ it is written by itself that the money was received from SM"). Every SENT payment voucher whose name
+// is SJ (SJ, S.J, SJ Trading, SJTC, Sayed Jamal ...) made since the start = one line in SM's tab "Cash SM to SJ" and the same line in SJ's
+// tab "Cash from SM"; both tabs are rewritten whole when they differ, so a corrected or deleted voucher never stays behind. Also answers
+// the owner's phone: received since the start, received today, handed to SJ, cash still in SM.
+function acctCash(P, book, L) {
+  if (P.getProperty('ACCT_OFF')) return null;
+  book = book || custBook(P); L = L || custLoad(book);
+  var from = P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM, day0 = from.slice(0, 10), today = Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd'), r2 = function (x) { return Math.round(x * 100) / 100; };
+  var recv = 0, recvToday = 0;
+  L.es.forEach(function (e) { if (e.voided || !(String(e.saved) > from) || String(e.date) < day0) return; recv += e.recv; if (String(e.date) === today) recvToday += e.recv; });
+  var rows = [], handed = 0;
+  billsSheet(book).getDataRange().getDisplayValues().forEach(function (x, i) {
+    if (!i || x[1] !== 'pv' || x[3] !== 'sent' || !(String(x[6]) > from)) return;
+    if (!/^(S\.?\s?J\.?|S\.?\s?J\.?\s*(TRADING|TRADERS)?|SJTC|SAYED\s+JAMAL.*)$/i.test(String(x[2]).trim().replace(/\s+/g, ' '))) return;
+    var a = Math.abs(custNum(x[4])); if (!(a > 0)) return; handed += a;
+    rows.push([acctTxt(x[5]), a, acctTxt(x[0] + ' - payment voucher to SJ'), acctTxt(x[7])]);
+  });
+  rows.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[2] < b[2] ? -1 : 1; });
+  var sig = JSON.stringify(rows);
+  if (P.getProperty('ACCT_CASH_SIG') !== sig) {
+    var put = function (ss, name, head) { var sh = ss.getSheetByName(name); if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 4, 4).setValues([[head, '', '', ''], ['TOTAL', '=SUM(B5:B)', '', ''], ['', '', '', ''], ['Date', 'Amount (AED)', 'Note', 'Written by']]); }
+      var last = Math.max(sh.getLastRow(), 4); acctRoom(sh, rows.length + 4, 4);
+      if (rows.length) sh.getRange(5, 1, rows.length, 4).setValues(rows);
+      if (last > rows.length + 4) sh.getRange(rows.length + 5, 1, last - rows.length - 4, 4).clearContent(); };
+    put(SpreadsheetApp.openById(P.getProperty('ACCT_SM_SHEET') || ACCT_SM_ID), 'Cash SM to SJ', 'CASH HANDED FROM SM TO SJ - one line per payment voucher made to SJ in the Stock app. Written by the app.');
+    put(SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), 'Cash from SM', 'CASH RECEIVED FROM SM TRADING - the same lines as SM\'s tab "Cash SM to SJ". Written by the app.');
+    P.setProperty('ACCT_CASH_SIG', sig);
+  }
+  return { recv: r2(recv), today: r2(recvToday), handed: r2(handed), cash: r2(recv - handed) };
+}
 function acctLink(P, sj) {
   if (P.getProperty('ACCT_OFF')) return 'off';
   sj = sj || SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID);
@@ -2943,6 +2975,7 @@ function acctGoodsTick(P) {
   if (!tickDue('goods', 60)) return; UF.src = 'timer:goods';
   try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
   try { acctHourly(P); } catch (e3) {}
+  try { acctCash(P); } catch (eC) {}
   try { acctSM(P); } catch (e4) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' SM ' + String(e4.message || e4).slice(0, 150)); } catch (e5) {} }
 }
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }
@@ -2968,7 +3001,7 @@ function bills(reqText, P) {
         var vals = [ref, String(req.type || 'inv').slice(0, 4), String(req.name || '').slice(0, 80), st, String(req.total || '').slice(0, 20), String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)];
         for (var i = 0; i < 6; i++) { var ch = data.slice(i * 45000, (i + 1) * 45000); vals.push(ch ? 'J' + ch : ''); }   // 'J' in front: a cell can never be read as a formula
         if (idx < 0) S.appendRow(vals); else S.getRange(idx + 2, 1, 1, vals.length).setValues([vals]);
-        if (String(req.status) === 'included' || (req.force && old && old.status === 'included')) acc = acctBill(P, ref, vals[1], st, data, vals, true); try { acctLink(P); } catch (eLk) {}   // 29 Nov 2026: the accounts sheet follows the bill - only a save that SAYS included (or a forced step back), inside this lock
+        if (String(req.status) === 'included' || (req.force && old && old.status === 'included')) acc = acctBill(P, ref, vals[1], st, data, vals, true); try { acctLink(P); } catch (eLk) {} if (vals[1] === 'pv') { try { acctCash(P); } catch (eCs) {} }   // 29 Nov 2026: the accounts sheet follows the bill - only a save that SAYS included (or a forced step back), inside this lock
       } finally { lock.releaseLock(); }          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
       return out({ ok: true, ref: ref, status: st, acct: acc });
     }
@@ -2989,7 +3022,7 @@ function bills(reqText, P) {
       } finally { lock2.releaseLock(); }
       return out({ ok: true, ref: give, was: ref });
     }
-    if (op === 'del') { if (idx >= 0) { S.getRange(idx + 2, 4).setValue('deleted'); acctBill(P, ref, rows[idx][1], 'deleted', '', []); } return out({ ok: true }); }
+    if (op === 'del') { if (idx >= 0) { S.getRange(idx + 2, 4).setValue('deleted'); acctBill(P, ref, rows[idx][1], 'deleted', '', []); if (rows[idx][1] === 'pv') { try { acctCash(P); } catch (eCd) {} } } return out({ ok: true }); }
     return out({ ok: false, error: 'the relay does not know "' + op + '" yet' });
   } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 200) }); }
 }
