@@ -13,7 +13,8 @@ const MOVES = [['Date', 'Design', 'In (pcs)', 'Out (pcs)', 'Cost per pc', 'Bill 
 const ACCT = book([sheet(MOVES, 'SJ Stock moves'), sheet([['title'], ['TOTAL', 100], [], ['Design', 'Opening pcs', 'Cost per pc'], ['SJ-41862', 40, 96.5], ['SJ-81016', 20, 60], ['SJ-75308-B', 10, 55]], 'SJ Stock')]);
 let CUST = null, acctBroken = false;
 const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'relay.gs'), 'utf8'), ACCT_ID = (src.match(/var ACCT_ID = '([^']+)'/) || [])[1];
-relay.ctx.SpreadsheetApp = { openById: id => { if (id === ACCT_ID) { if (acctBroken) throw new Error('no access'); return ACCT; } if (id === 'cust1' && CUST) return CUST; throw new Error('none'); }, create: nm => /BACKUP/.test(String(nm)) ? Object.assign(book([sheet([], 'Sheet1')]), { getId: () => 'bk' }) : (CUST = book([sheet([], 'Sheet1')])) };
+const SM_ID = (src.match(/ACCT_SM_ID = '([^']+)'/) || [])[1], SMB = book([sheet([['FIGURES'], ['Link'], ['goods'], ['exp'], ['sv open'], ['sv bills']], 'From SJ')]);
+relay.ctx.SpreadsheetApp = { flush: () => {}, openById: id => { if (id === ACCT_ID) { if (acctBroken) throw new Error('no access'); return ACCT; } if (SM_ID && id === SM_ID) return SMB; if (id === 'cust1' && CUST) return CUST; throw new Error('none'); }, create: nm => /BACKUP/.test(String(nm)) ? Object.assign(book([sheet([], 'Sheet1')]), { getId: () => 'bk' }) : (CUST = book([sheet([], 'Sheet1')])) };
 function call(job, req){ const r = JSON.stringify(Object.assign({ t: Date.now() }, req)); const sig = crypto.createHmac('sha256', PW).update(r).digest('hex');
   return JSON.parse(relay.post(JSON.stringify({ job, req: r, sig }))); }
 const out = []; const ok = (n, v) => out.push([n, !!v]);
@@ -200,7 +201,7 @@ ok('a real cost bill parses: both designs, the date, nothing unreadable - also w
 ok('a chat line that only mentions a cost bill, and a total that is 0.50 out, are not goods', gp('about the cost bill:\nSJ-1 | 2 pcs | 5 = 10').lines.length === 0 && gp('COST BILL\nSJ-41862 | 10 pcs | 14 = 139.50').lines.length === 0 && gp('COST BILL\nSJ-41862 | 10 pcs | 14 = 139.50').bad.length === 1);
 // ---- SM Trading's side (29 Nov 2026): the tab "SM Ledger" mirrors the customers' statements - every line once, an Undo takes it out ----
 relay.ctx.PropertiesService.getScriptProperties().setProperty('ACCT_SM_FROM', '2026-11-29T00:00:00.000Z');
-const smTab = () => ACCT.getSheetByName('SM Ledger'), sm = () => (smTab() ? smTab().rows.slice(1).filter(r => r.some(v => v !== '' && v != null)) : []), smOf = ref => sm().filter(r => String(r[4]).indexOf(ref) === 0);
+const smTab = () => SMB.getSheetByName('SM Ledger'), sm = () => (smTab() ? smTab().rows.slice(1).filter(r => r.some(v => v !== '' && v != null)) : []), smOf = ref => sm().filter(r => String(r[4]).indexOf(ref) === 0);
 const smBefore = sm().length;
 call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'inv:INV-0980:aaa', type: 'inv', ref: 'INV-0980', sale: 1200, date: '2026-11-30' });
 call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'rv:RV-0980:aaa', type: 'rv', ref: 'RV-0980', recv: 700, date: '2026-11-30' });
@@ -234,6 +235,14 @@ ok('Small vendors: a bill dated since the start is an expense (250); an older bi
 SVREQ.entries = SVREQ.entries.filter(e => e.id !== 'e2'); j = call('vault', SVREQ); V = sv();
 ok('Small vendors: an entry removed in the app leaves the sheet, nothing stays behind ' + JSON.stringify(j) + V.length, j.ok && V.length === 4 && !svRow('e2'));
 j = call('vault', SVREQ); ok('Small vendors: the same copy again changes nothing', j.ok && j.acct === 'same');
+// ---- two sheets (30 Nov 2026): SM's ledger lives in SM's own sheet, and the SJ figures SM needs are copied into its tab "From SJ" ----
+ok('two sheets: the SM Ledger is in the SM sheet, not in the SJ sheet', !!SMB.getSheetByName('SM Ledger') && !ACCT.getSheetByName('SM Ledger'));
+const FS = () => SMB.getSheetByName('From SJ').rows, fsv = r => (FS()[r - 1] || [])[3];
+SVREQ.entries.push({ id: 'e9', vid: 'v2', d: '2026-12-02', k: 'b', a: 80, n: 'tea', by: 'Muhammad' }); j = call('vault', SVREQ);
+ok('From SJ: small vendors - owed at the start 1,900 (openings 1,500 + the old bill 400) and bills since 80 are copied to the SM sheet (' + fsv(5) + ' / ' + fsv(6) + ')', j.ok && fsv(5) === 1900 && fsv(6) === 80);
+ACCT.getSheetByName('SJ-SM 50-50').rows.push(['2026-11-30', 'T-1', 'sale', 'X', 'SJ-1', 2, 50, 100, 75, 150]); ACCT.insertSheet('Expenses').rows.push(...[[], [], [], ['Date'], ['2026-11-30', 'Fuel', 100, 50, 50]]);
+ok('From SJ: goods at the middle price and SM\'s half of the paid expenses are copied (' + relay.ctx.acctLink(relay.ctx.PropertiesService.getScriptProperties()) + ': ' + fsv(3) + ' / ' + fsv(4) + ')', fsv(3) >= 150 && fsv(4) === 50);
+ok('From SJ: asked again with nothing changed, nothing is rewritten', relay.ctx.acctLink(relay.ctx.PropertiesService.getScriptProperties()) === 'same');
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

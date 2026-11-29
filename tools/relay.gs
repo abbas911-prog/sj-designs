@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29g';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-30a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2860,7 +2860,27 @@ function acctGoods(P) {
 // one row each, rewritten whole whenever it differs (so an Undo, a corrected receipt or a deleted line can never stay behind or count
 // twice). The SM tabs (customers now, cash received, what SM owes SJ, profit) are formulas over this tab and the 50-50 tab. A line dated
 // before the start but saved after it (an old receipt corrected) is listed with CHECK and counts 0 - its old figure is in the opening balance.
-var ACCT_SM = 'SM Ledger', ACCT_SM_FROM = '2026-11-29T18:00:00.000Z';
+// 30 Nov 2026 (Abbas: "two different sheets for SJ and SM - do not put both companies in one sheet"): SM has its OWN Google Sheet
+// ("SM Accounts (trial)", ACCT_SM_ID). The SM Ledger is written there; the few SJ figures SM's balance sheet needs (goods bought at the
+// middle price, expenses, small vendors) are copied into its tab "From SJ" by acctLink - as plain numbers, so nothing depends on a click.
+var ACCT_SM = 'SM Ledger', ACCT_SM_FROM = '2026-11-29T18:00:00.000Z', ACCT_SM_ID = '1ECOuYNVV1WQ0hGfZaVrJq7dW0CfDhmyGcvMQnjrBaIk';
+function acctLink(P, sj) {
+  if (P.getProperty('ACCT_OFF')) return 'off';
+  sj = sj || SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID);
+  try { SpreadsheetApp.flush(); } catch (e) {}
+  var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; }, r2 = function (x) { return Math.round(x * 100) / 100; };
+  var col = function (name, c, from) { var sh = sj.getSheetByName(name); if (!sh) return []; var last = sh.getLastRow(); return last < from ? [] : sh.getRange(from, c, last - from + 1, 1).getValues().map(function (r) { return num(r[0]); }); };
+  var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+  var goods = r2(sum(col(ACCT_FF, 10, 2))), exp = r2(sum(col('Expenses', 5, 5)));
+  var svAll = sum(col(ACCT_SV, 6, 2)), svBills = r2(sum(col(ACCT_SV, 9, 2))), svSince = sum(col(ACCT_SV, 11, 2)), svOpen = r2(svAll - svSince);
+  var vals = [[goods], [exp], [svOpen], [svBills]], sig = JSON.stringify(vals);
+  if (P.getProperty('ACCT_LINK_SIG') === sig) return 'same';
+  var sm = SpreadsheetApp.openById(P.getProperty('ACCT_SM_SHEET') || ACCT_SM_ID), sh2 = sm.getSheetByName('From SJ');
+  if (!sh2) sh2 = sm.insertSheet('From SJ');
+  acctRoom(sh2, 7, 5); sh2.getRange(3, 4, 4, 1).setValues(vals); sh2.getRange(7, 4, 1, 1).setValues([[acctTxt(new Date().toISOString())]]);
+  P.setProperty('ACCT_LINK_SIG', sig);
+  return 'ok';
+}
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
   if (P.getProperty('ACCT_OFF')) return 'off';
@@ -2881,9 +2901,10 @@ function acctSM(P, book) {
   });
   rows.sort(function (a, b) { return a[10] < b[10] ? -1 : a[10] > b[10] ? 1 : 0; });
   var sig = String(rows.length) + ':' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(rows), Utilities.Charset.UTF_8));
-  var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), sh = ss.getSheetByName(ACCT_SM);
+  var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SM_SHEET') || ACCT_SM_ID), sh = ss.getSheetByName(ACCT_SM);
   if (!sh) { sh = ss.insertSheet(ACCT_SM); sh.appendRow(ACCT_SM_HEAD); sh.setFrozenRows(1); }
   var last = sh.getLastRow();
+  try { acctLink(P); } catch (eL) {}
   if (P.getProperty('ACCT_SM_SIG') === sig && last === rows.length + 1) return 'same';
   var W = ACCT_SM_HEAD.length; acctRoom(sh, rows.length + 1, W);
   if (rows.length) sh.getRange(2, 1, rows.length, W).setValues(rows);
@@ -2915,6 +2936,7 @@ function acctSV(P, req) {
   if (rows.length) sh.getRange(2, 1, rows.length, W).setValues(rows);
   if (last > rows.length + 1) sh.getRange(rows.length + 2, 1, last - rows.length - 1, W).clearContent();
   P.setProperty('ACCT_SV_SIG', sig);
+  try { acctLink(P, ss); } catch (eL) {}
   return 'ok ' + rows.length;
 }
 function acctGoodsTick(P) {
@@ -2946,7 +2968,7 @@ function bills(reqText, P) {
         var vals = [ref, String(req.type || 'inv').slice(0, 4), String(req.name || '').slice(0, 80), st, String(req.total || '').slice(0, 20), String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)];
         for (var i = 0; i < 6; i++) { var ch = data.slice(i * 45000, (i + 1) * 45000); vals.push(ch ? 'J' + ch : ''); }   // 'J' in front: a cell can never be read as a formula
         if (idx < 0) S.appendRow(vals); else S.getRange(idx + 2, 1, 1, vals.length).setValues([vals]);
-        if (String(req.status) === 'included' || (req.force && old && old.status === 'included')) acc = acctBill(P, ref, vals[1], st, data, vals, true);   // 29 Nov 2026: the accounts sheet follows the bill - only a save that SAYS included (or a forced step back), inside this lock
+        if (String(req.status) === 'included' || (req.force && old && old.status === 'included')) acc = acctBill(P, ref, vals[1], st, data, vals, true); try { acctLink(P); } catch (eLk) {}   // 29 Nov 2026: the accounts sheet follows the bill - only a save that SAYS included (or a forced step back), inside this lock
       } finally { lock.releaseLock(); }          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
       return out({ ok: true, ref: ref, status: st, acct: acc });
     }
