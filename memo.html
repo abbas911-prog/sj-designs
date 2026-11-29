@@ -977,7 +977,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-11-29a';
+var VER = '2026-11-29b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -3025,7 +3025,7 @@ async function svPull(){
     }
     if (!SV.d) SV.d = svNew();
     var mine = SV.v; SV.v = j.v || 0;
-    if (SV.dirty || (j.v || 0) < mine) { SV.dirty = true; await svPush(); } else { SV.msg = 'ok'; SV.t = Date.now(); await svCacheSave(); }
+    if (SV.dirty || (j.v || 0) < mine) { SV.dirty = true; await svPush(); } else { SV.msg = 'ok'; SV.t = Date.now(); await svCacheSave(); svPlain(); }
   } catch(e){ SV.msg = 'Could not reach the cloud: ' + e.message; if (!SV.d) SV.d = svNew(); }
   svDrawKeep();
 }
@@ -3033,6 +3033,16 @@ async function svPull(){
 function svDrawKeep(){ var ids = ['svn', 'svo', 'svod', 'sva', 'svd', 'svnote'], keep = {}, a = document.activeElement, foc = a && ids.indexOf(a.id) >= 0 ? a.id : '';
   ids.forEach(function(id){ if ($(id)) keep[id] = $(id).value; }); svDraw();
   ids.forEach(function(id){ if ($(id) && keep[id] != null) $(id).value = keep[id]; }); if (foc && $(foc)) $(foc).focus(); }
+// 29 Nov 2026 (Abbas: "helpers, the carton guy, the cafeteria are direct expenses we pay later - their balances are in Small vendors"): the accounts
+// sheet gets a readable copy of this ledger (the cloud copy stays locked). Sent after every save and when the screen is opened, only when it changed.
+function svPlain(){
+  try { if (!SV.d) return; var o = { op: 'plain', by: me(), vendors: svLive('vendors').map(function(v){ return { id: v.id, name: v.name, open: +v.open || 0, odate: v.odate || '' }; }),
+      entries: svLive('entries').map(function(e){ return { id: e.id, vid: e.vid, d: e.d, k: e.k, a: +e.a || 0, n: e.n || '', by: e.by || '' }; }) };
+    var txt = JSON.stringify(o), h = 0; for (var i = 0; i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0; h = txt.length + ':' + h;
+    if (ls('sj_svp') === h) return;
+    svCall(o).then(function(j){ if (j && j.ok) ls('sj_svp', h); }).catch(function(){});
+  } catch(e){}
+}
 var svT = null;
 function svChanged(){ SV.dirty = true; SV.msg = 'saving'; svCacheSave(); svDraw(); clearTimeout(svT); svT = setTimeout(svPush, 700); }
 async function svPush(){
@@ -3040,7 +3050,7 @@ async function svPush(){
   try {
     for (var n = 0; n < 4; n++) {
       var j = await svCall({ op: 'put', base: SV.v, box: await costLock(SV.d, token) });
-      if (j.ok) { SV.v = j.v; SV.dirty = false; SV.msg = 'ok'; SV.t = Date.now(); break; }
+      if (j.ok) { SV.v = j.v; SV.dirty = false; SV.msg = 'ok'; SV.t = Date.now(); svPlain(); break; }
       if (j.conflict) { if (j.box) SV.d = svMerge(await costUnlock(j.box, token), SV.d); SV.v = j.v; continue; }   // another phone saved first: merge and try again
       throw new Error(j.error || 'refused');
     }

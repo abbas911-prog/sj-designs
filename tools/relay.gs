@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29f';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29g';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1716,6 +1716,10 @@ function vault(reqText, P) {
     if (!v2) { have = P.getProperty('VAULT_CHK'); if (have && have !== h) return out({ ok: false, error: 'owner password does not match the one used before' }); }
     var cur = vRead(P, pre);
     if (req.op === 'get') return out({ ok: true, box: cur ? cur.box : null, v: cur ? cur.v : 0 });
+    if (req.op === 'plain' && v2) {            // 29 Nov 2026: the phone's readable copy of the small vendors, for the accounts sheet (the locked box is not touched)
+      var as = ''; try { as = acctSV(P, req); } catch (eA) { as = 'err ' + String(eA.message || eA).slice(0, 120); }
+      return out({ ok: !/^err/.test(as), acct: as });
+    }
     if (req.op !== 'put') return out({ ok: false, error: 'bad request' });
     var curV = cur ? cur.v : 0;
     if ((+req.base || 0) !== curV) return out({ ok: false, conflict: true, box: cur ? cur.box : null, v: curV });   // someone saved in between - the phone merges and tries again
@@ -2885,6 +2889,32 @@ function acctSM(P, book) {
   if (rows.length) sh.getRange(2, 1, rows.length, W).setValues(rows);
   if (last > rows.length + 1) sh.getRange(rows.length + 2, 1, last - rows.length - 1, W).clearContent();
   P.setProperty('ACCT_SM_SIG', sig);
+  return 'ok ' + rows.length;
+}
+// SMALL VENDORS in the accounts (Abbas, 29 Nov 2026: "helpers, the carton guy, the cafeteria - direct expenses of the business that we pay
+// later; the balances are already in the app, in Small vendors"). That ledger is locked on the phones (the relay only keeps the locked box),
+// so the app sends a readable copy with every save (vault op `plain`) and this writes it, whole, into the tab "Small vendors" of the accounts
+// sheet: one row per vendor opening, bill and payment. A BILL dated on / after the trial's start is an expense of that day (column
+// "Expense since the start", split half SJ / half SM by the sheet); a PAYMENT only lowers what we owe - it is not an expense again.
+var ACCT_SV = 'Small vendors', ACCT_SV_HEAD = ['Date', 'Vendor', 'What', 'Bill', 'Paid', 'Change to what we owe', 'Note', 'By', 'Expense since the start', 'Line id', 'Change since the start'];
+function acctSV(P, req) {
+  if (P.getProperty('ACCT_OFF')) return 'off';
+  var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), names = {}, rows = [];
+  (Array.isArray(req.vendors) ? req.vendors : []).slice(0, 60).forEach(function (v) { var id = String(v.id || '').slice(0, 20); if (!id) return; names[id] = String(v.name || '').slice(0, 60);
+    var o = custNum(v.open); rows.push([acctTxt(String(v.odate || '').slice(0, 10)), acctTxt(names[id]), 'opening', 0, 0, o, '', '', 0, acctTxt('open:' + id), 0]); });
+  (Array.isArray(req.entries) ? req.entries : []).slice(0, 5000).forEach(function (e) { var vid = String(e.vid || '').slice(0, 20); if (!(vid in names)) return;
+    var a = Math.abs(custNum(e.a)), bill = e.k !== 'p', d = String(e.d || '').slice(0, 10);
+    rows.push([acctTxt(d), acctTxt(names[vid]), bill ? 'bill' : 'payment', bill ? a : 0, bill ? 0 : a, bill ? a : -a, acctTxt(String(e.n || '').slice(0, 120)), acctTxt(String(e.by || '').slice(0, 40)), bill && d >= from ? a : 0, acctTxt(String(e.id || '').slice(0, 20)), d >= from ? (bill ? a : -a) : 0]); });
+  rows.sort(function (x, y) { return x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : (x[2] === 'opening') !== (y[2] === 'opening') ? (x[2] === 'opening' ? -1 : 1) : x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[9] < y[9] ? -1 : 1; });
+  var sig = String(rows.length) + ':' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(rows), Utilities.Charset.UTF_8));
+  var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), sh = ss.getSheetByName(ACCT_SV);
+  if (!sh) { sh = ss.insertSheet(ACCT_SV); sh.appendRow(ACCT_SV_HEAD); sh.setFrozenRows(1); }
+  var last = sh.getLastRow();
+  if (P.getProperty('ACCT_SV_SIG') === sig && last === rows.length + 1) return 'same';
+  var W = ACCT_SV_HEAD.length; acctRoom(sh, rows.length + 1, W);
+  if (rows.length) sh.getRange(2, 1, rows.length, W).setValues(rows);
+  if (last > rows.length + 1) sh.getRange(rows.length + 2, 1, last - rows.length - 1, W).clearContent();
+  P.setProperty('ACCT_SV_SIG', sig);
   return 'ok ' + rows.length;
 }
 function acctGoodsTick(P) {
