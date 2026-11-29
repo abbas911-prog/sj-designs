@@ -154,7 +154,7 @@ function makeRelay(W, props) {
       computeHmacSha256Signature: (v, k) => sbytes(crypto.createHmac('sha256', bytesOf(k)).update(bytesOf(v)).digest()),
       computeDigest: (alg, v) => sbytes(crypto.createHash('sha256').update(bytesOf(v)).digest()),
       base64Encode: x => bytesOf(x).toString('base64'), base64Decode: s => sbytes(Buffer.from(String(s), 'base64')),
-      getUuid: () => crypto.randomUUID(), sleep: () => {}, newBlob: (b, t, n) => blob(b, t, n), formatDate: d => new Date(d).toISOString() },
+      getUuid: () => crypto.randomUUID(), sleep: () => {}, newBlob: (b, t, n) => blob(b, t, n), formatDate: (d, tz, f) => f === 'yyyy-MM-dd' ? new Date(new Date(d).getTime() + (/Dubai/.test(String(tz)) ? 4 * 3600000 : 0)).toISOString().slice(0, 10) : new Date(d).toISOString() },
     ScriptApp: { getProjectTriggers: () => triggers.slice(), deleteTrigger: t => triggers.splice(triggers.indexOf(t), 1), newTrigger: fn => { const ch = { timeBased: () => ch, everyMinutes: () => ch, create: () => { const t = { getHandlerFunction: () => fn }; triggers.push(t); return t; } }; return ch; } },
     Logger: { log: s => W.log.push(['log', String(s)]) }, console, JSON, Math, Date, String, Number, Object, Array, RegExp, Error, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent
   };

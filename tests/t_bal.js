@@ -61,6 +61,15 @@ const openV = pg => pg.$eval('#bform input[data-k="open"]', e => e.value);
   await pg.waitForFunction(() => { const e = document.getElementById('smcash'); return e && /2,000/.test(e.textContent); }, null, { timeout: 6000 }).catch(() => {});
   const smt = await pg.$eval('#smcash', e => e.textContent).catch(() => '');
   out.push(['owner: Customer balances shows SM cash now 2,000, received today 1,200, handed to SJ 3,000 (' + smt.slice(0, 60) + ')', /2,000/.test(smt) && /1,200/.test(smt) && /3,000/.test(smt)]);
+  // 30 Nov 2026: the owner's Night closing screen - today's figures, and "Hand to SJ" opens a Payment voucher to SJ with SM's cash
+  SMC = { recv: 5000, today: 1200, handed: 3000, cash: 2000, sales: 7560, bills: 2, list: [{ n: 'MATIULLAH', a: 1200, r: 'RV-0090' }], day: '2026-11-30' };
+  await pg.evaluate(() => { document.querySelectorAll('#done,#cb').forEach(e => { e.hidden = true; }); document.getElementById('ncopen').click(); });
+  await pg.waitForSelector('#nchand', { timeout: 6000 }).catch(() => {});
+  const nct = await pg.$eval('#ncbody', e => e.textContent).catch(() => '');
+  out.push(['owner: Night closing shows cash in SM 2,000, sales today 7,560 (2 bills), received today 1,200 and the receipt', /2,000/.test(nct) && /7,560/.test(nct) && /2 bills/.test(nct) && /1,200/.test(nct) && /MATIULLAH/.test(nct)]);
+  await pg.click('#nchand').catch(() => {}); await pg.waitForTimeout(400);
+  const pvf = await pg.evaluate(() => ({ mode: B.mode, name: B.pv && B.pv.name, amount: B.pv && B.pv.amount, open: !document.getElementById('done').hidden })).catch(() => null) || await pg.evaluate(() => ({ open: !document.getElementById('done').hidden, name: (document.querySelector('#bform input[data-k="name"]') || {}).value, amount: (document.querySelector('#bform input[data-k="amount"]') || {}).value }));
+  out.push(['owner: "Hand to SJ" opens a Payment voucher named SJ with the cash as its amount (' + JSON.stringify(pvf) + ')', pvf && pvf.open && pvf.name === 'SJ' && String(pvf.amount) === '2000']);
   await br.close(); srv.close();
   out.forEach(o => console.log((o[1] ? 'PASS ' : 'FAIL ') + o[0])); console.log(out.filter(o => o[1]).length + ' passed, ' + out.filter(o => !o[1]).length + ' failed');
   if (!out.every(o => o[1])) process.exit(1);

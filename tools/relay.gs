@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-30b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-30c';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2874,8 +2874,11 @@ function acctCash(P, book, L) {
   if (P.getProperty('ACCT_OFF')) return null;
   book = book || custBook(P); L = L || custLoad(book);
   var from = P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM, day0 = from.slice(0, 10), today = Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd'), r2 = function (x) { return Math.round(x * 100) / 100; };
-  var recv = 0, recvToday = 0;
-  L.es.forEach(function (e) { if (e.voided || !(String(e.saved) > from) || String(e.date) < day0) return; recv += e.recv; if (String(e.date) === today) recvToday += e.recv; });
+  var recv = 0, recvToday = 0, salesToday = 0, nBills = 0, list = [];
+  L.es.forEach(function (e) { if (e.voided || !(String(e.saved) > from) || String(e.date) < day0) return; recv += e.recv;
+    if (String(e.date) !== today) return; recvToday += e.recv;
+    if (/^inv:/.test(e.id)) { salesToday += e.sale; nBills++; }
+    if (e.recv > 0 && list.length < 40) list.push({ n: String(e.name).slice(0, 40), a: e.recv, r: String(e.ref).slice(0, 20) }); });
   var rows = [], handed = 0;
   billsSheet(book).getDataRange().getDisplayValues().forEach(function (x, i) {
     if (!i || x[1] !== 'pv' || x[3] !== 'sent' || !(String(x[6]) > from)) return;
@@ -2894,24 +2897,54 @@ function acctCash(P, book, L) {
     put(SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), 'Cash from SM', 'CASH RECEIVED FROM SM TRADING - the same lines as SM\'s tab "Cash SM to SJ". Written by the app.');
     P.setProperty('ACCT_CASH_SIG', sig);
   }
-  return { recv: r2(recv), today: r2(recvToday), handed: r2(handed), cash: r2(recv - handed) };
+  return { recv: r2(recv), today: r2(recvToday), handed: r2(handed), cash: r2(recv - handed), sales: r2(salesToday), bills: nBills, list: list, day: today };
 }
-function acctLink(P, sj) {
+function acctLink(P, sj, full) {
   if (P.getProperty('ACCT_OFF')) return 'off';
   sj = sj || SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID);
   try { SpreadsheetApp.flush(); } catch (e) {}
   var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; }, r2 = function (x) { return Math.round(x * 100) / 100; };
-  var col = function (name, c, from) { var sh = sj.getSheetByName(name); if (!sh) return []; var last = sh.getLastRow(); return last < from ? [] : sh.getRange(from, c, last - from + 1, 1).getValues().map(function (r) { return num(r[0]); }); };
+  var colOf = function (ss, name, c, from) { var sh = ss.getSheetByName(name); if (!sh) return []; var last = sh.getLastRow(); return last < from ? [] : sh.getRange(from, c, last - from + 1, 1).getValues().map(function (r) { return r[0]; }); };
+  var col = function (name, c, from) { return colOf(sj, name, c, from).map(num); };
   var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
   var goods = r2(sum(col(ACCT_FF, 10, 2))), exp = r2(sum(col('Expenses', 5, 5)));
   var svAll = sum(col(ACCT_SV, 6, 2)), svBills = r2(sum(col(ACCT_SV, 9, 2))), svSince = sum(col(ACCT_SV, 11, 2)), svOpen = r2(svAll - svSince);
-  var vals = [[goods], [exp], [svOpen], [svBills]], sig = JSON.stringify(vals);
-  if (P.getProperty('ACCT_LINK_SIG') === sig) return 'same';
-  var sm = SpreadsheetApp.openById(P.getProperty('ACCT_SM_SHEET') || ACCT_SM_ID), sh2 = sm.getSheetByName('From SJ');
-  if (!sh2) sh2 = sm.insertSheet('From SJ');
-  acctRoom(sh2, 7, 5); sh2.getRange(3, 4, 4, 1).setValues(vals); sh2.getRange(7, 4, 1, 1).setValues([[acctTxt(new Date().toISOString())]]);
-  P.setProperty('ACCT_LINK_SIG', sig);
-  return 'ok';
+  var sm = SpreadsheetApp.openById(P.getProperty('ACCT_SM_SHEET') || ACCT_SM_ID);
+  // SM -> SJ (30 Nov 2026, SJ's own "now" page): the discounts SM gave (half of each is SJ's) and what customers paid towards an OLD SJ balance
+  var what = colOf(sm, ACCT_SM, 4, 2), adj = colOf(sm, ACCT_SM, 8, 2).map(num), recDisc = 0; what.forEach(function (w, k) { if (w === 'discount') recDisc += adj[k] || 0; });
+  var billDisc = r2(sum(colOf(sm, ACCT_SM, 14, 2).map(num))), oldPaid = 0;
+  try { var sc = sm.getSheetByName('SM Customers'); if (sc) oldPaid = r2(num(sc.getRange(2, 13).getValue())); } catch (eO) {}
+  var back = [[r2(recDisc)], [billDisc], [oldPaid]];
+  var vals = [[goods], [exp], [svOpen], [svBills]], sig = JSON.stringify([vals, back]), n = 0;
+  if (P.getProperty('ACCT_LINK_SIG') !== sig) {
+    var sh2 = sm.getSheetByName('From SJ'); if (!sh2) sh2 = sm.insertSheet('From SJ');
+    acctRoom(sh2, 7, 5); sh2.getRange(3, 4, 4, 1).setValues(vals); sh2.getRange(7, 4, 1, 1).setValues([[acctTxt(new Date().toISOString())]]);
+    var sh3 = sj.getSheetByName('From SM'); if (!sh3) sh3 = sj.insertSheet('From SM');
+    acctRoom(sh3, 9, 5); sh3.getRange(3, 4, 3, 1).setValues(back); sh3.getRange(9, 4, 1, 1).setValues([[acctTxt(new Date().toISOString())]]);
+    P.setProperty('ACCT_LINK_SIG', sig); n++;
+  }
+  if (full) n += acctVendor(P, sj);
+  return n ? 'ok' : 'same';
+}
+// THE VENDOR SHEET -> SJ (30 Nov 2026, Abbas said "go for all": SJ's "now" page and the weekly factory line). Once an hour: the total cash and
+// total payables of "SJ VENDOR LEDGER (LIVE)" (MASTER, found by their labels), and every row of its CASH (PURCHASE ACCOUNT) tab since the trial
+// started, are copied into SJ's sheet (tabs "From SM" D6:D7 and "Factory cash") so SJ's pages need no link to click. Read only on that sheet.
+var ACCT_VL_ID = '1SdVRWsmmZSdBMXFCfBlxRNQftT59mIAzzPj-ohOQr5c';
+function acctVendor(P, sj) {
+  var vl = SpreadsheetApp.openById(P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID), num = function (v) { return typeof v === 'number' && isFinite(v) ? v : custNum(v); };
+  var iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Dubai', 'yyyy-MM-dd'); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v).trim()); return m ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : String(v).slice(0, 10); };
+  var cash = '', pay = '', M = vl.getSheetByName('MASTER');
+  if (M) M.getRange(1, 2, Math.min(M.getLastRow(), 80), 2).getValues().forEach(function (r) { var t = String(r[0]).trim().toUpperCase(); if (t === 'TOTAL CASH') cash = num(r[1]); if (t === 'TOTAL PAYABLES') pay = num(r[1]); });
+  var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), rows = [], C = vl.getSheetByName('CASH (PURCHASE ACCOUNT)');
+  if (C && C.getLastRow() > 2) C.getRange(3, 1, C.getLastRow() - 2, 3).getValues().forEach(function (r) { var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; rows.push([acctTxt(d), acctTxt(String(r[1]).slice(0, 120)), a]); });
+  var sig = JSON.stringify([cash, pay, rows]); if (P.getProperty('ACCT_VL_SIG') === sig) return 0;
+  var sh3 = sj.getSheetByName('From SM'); if (!sh3) sh3 = sj.insertSheet('From SM'); acctRoom(sh3, 9, 5); sh3.getRange(6, 4, 2, 1).setValues([[cash], [pay]]);
+  var F = sj.getSheetByName('Factory cash'); if (!F) { F = sj.insertSheet('Factory cash'); F.getRange(1, 1, 4, 3).setValues([['FACTORY CASH - every row of CASH (PURCHASE ACCOUNT) in the vendor sheet since 29 Nov 2026. Copied by the app every hour.', '', ''], ['TOTAL', '', '=SUM(C5:C)'], ['', '', ''], ['Date', 'What', 'Amount (AED)']]); }
+  var last = Math.max(F.getLastRow(), 4); acctRoom(F, rows.length + 4, 3);
+  if (rows.length) F.getRange(5, 1, rows.length, 3).setValues(rows);
+  if (last > rows.length + 4) F.getRange(rows.length + 5, 1, last - rows.length - 4, 3).clearContent();
+  P.setProperty('ACCT_VL_SIG', sig);
+  return 1;
 }
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
@@ -2976,6 +3009,7 @@ function acctGoodsTick(P) {
   try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
   try { acctHourly(P); } catch (e3) {}
   try { acctCash(P); } catch (eC) {}
+  try { acctLink(P, null, true); } catch (eLf) {}
   try { acctSM(P); } catch (e4) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' SM ' + String(e4.message || e4).slice(0, 150)); } catch (e5) {} }
 }
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }

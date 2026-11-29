@@ -14,7 +14,8 @@ const ACCT = book([sheet(MOVES, 'SJ Stock moves'), sheet([['title'], ['TOTAL', 1
 let CUST = null, acctBroken = false;
 const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'relay.gs'), 'utf8'), ACCT_ID = (src.match(/var ACCT_ID = '([^']+)'/) || [])[1];
 const SM_ID = (src.match(/ACCT_SM_ID = '([^']+)'/) || [])[1], SMB = book([sheet([['FIGURES'], ['Link'], ['goods'], ['exp'], ['sv open'], ['sv bills']], 'From SJ')]);
-relay.ctx.SpreadsheetApp = { flush: () => {}, openById: id => { if (id === ACCT_ID) { if (acctBroken) throw new Error('no access'); return ACCT; } if (SM_ID && id === SM_ID) return SMB; if (id === 'cust1' && CUST) return CUST; throw new Error('none'); }, create: nm => /BACKUP/.test(String(nm)) ? Object.assign(book([sheet([], 'Sheet1')]), { getId: () => 'bk' }) : (CUST = book([sheet([], 'Sheet1')])) };
+const VL_ID = (src.match(/ACCT_VL_ID = '([^']+)'/) || [])[1], VLB = book([sheet([['MASTER'], ['', 'x', 1], ['', 'TOTAL PAYABLES', 639000.5], [], ['', 'Business account', 1000], ['', 'TOTAL CASH', 900]], 'MASTER'), sheet([['CASH (PURCHASE ACCOUNT)'], ['Date', 'Description', 'Amount', 'Balance'], ['20/11/26', 'Cash out - AL-MU', -100, -100], ['30/11/26', 'Cash out - USMAN', -3500, -3600], [new Date('2026-12-02T08:00:00Z'), 'Cash out - STONE', -400, -4000], ['', '', '', '']], 'CASH (PURCHASE ACCOUNT)')]);
+relay.ctx.SpreadsheetApp = { flush: () => {}, openById: id => { if (id === ACCT_ID) { if (acctBroken) throw new Error('no access'); return ACCT; } if (SM_ID && id === SM_ID) return SMB; if (VL_ID && id === VL_ID) return VLB; if (id === 'cust1' && CUST) return CUST; throw new Error('none'); }, create: nm => /BACKUP/.test(String(nm)) ? Object.assign(book([sheet([], 'Sheet1')]), { getId: () => 'bk' }) : (CUST = book([sheet([], 'Sheet1')])) };
 function call(job, req){ const r = JSON.stringify(Object.assign({ t: Date.now() }, req)); const sig = crypto.createHmac('sha256', PW).update(r).digest('hex');
   return JSON.parse(relay.post(JSON.stringify({ job, req: r, sig }))); }
 const out = []; const ok = (n, v) => out.push([n, !!v]);
@@ -255,6 +256,16 @@ call('bills', { op: 'del', ref: 'PV-0902', dev: 'aaa' }); const afterDel = cs(SM
 ok('cash to SJ: a deleted voucher leaves both tabs', cn.handed === 3000 && afterDel === 1 && cs(SMB).length === 1 && cs(ACCT).length === 1);
 let jl = call('cust', { op: 'list' });
 ok('SM cash is sent only to the owner\'s phone (a staff phone gets none)', jl.ok && !jl.sm);
+// ---- SJ's "now" page and the weekly factory line (30 Nov 2026): figures copied into SJ's sheet ----
+const P1 = relay.ctx.PropertiesService.getScriptProperties(); const lk = relay.ctx.acctLink(P1, null, true);
+const FM = () => (ACCT.getSheetByName('From SM') || { rows: [] }).rows, fmv = r => (FM()[r - 1] || [])[3];
+ok('From SM: the receipt discounts SM gave (-50), the bill discounts (50) and what was paid on old SJ balances are copied into SJ\'s sheet (' + lk + ': ' + [fmv(3), fmv(4), fmv(5)].join(' / ') + ')', fmv(3) === -50 && fmv(4) === 50 && fmv(5) === 0);
+ok('From SM: total cash and total payables of the vendor sheet are copied, found by their labels (' + fmv(6) + ' / ' + fmv(7) + ')', fmv(6) === 900 && fmv(7) === 639000.5);
+const FC = (ACCT.getSheetByName('Factory cash') || { rows: [] }).rows.slice(4).filter(r => r.some(v => v !== '' && v != null));
+ok('Factory cash: the vendor sheet\'s cash rows since the start are copied with a plain date, older rows are not (' + JSON.stringify(FC) + ')', FC.length === 2 && FC[0][0] === '2026-11-30' && FC[0][2] === -3500 && FC[1][0] === '2026-12-02' && FC[1][2] === -400);
+ok('From SM / Factory cash: asked again with nothing changed, nothing is rewritten', relay.ctx.acctLink(P1, null, true) === 'same');
+const cnow = relay.ctx.acctCash(P1);
+ok('night closing: today\'s sales, bills and receipts come with SM\'s cash (' + JSON.stringify(cnow).slice(0, 120) + ')', cnow && typeof cnow.sales === 'number' && typeof cnow.bills === 'number' && Array.isArray(cnow.list) && /^\d{4}-\d\d-\d\d$/.test(cnow.day));
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

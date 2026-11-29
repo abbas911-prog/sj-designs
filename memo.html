@@ -388,7 +388,11 @@ header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate
 .svk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.svk button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px;font:inherit;font-weight:700;font-size:14px}.svk button small{display:block;font-weight:400}
 .svk button.on{border-color:var(--gold);background:var(--goldbg);color:var(--gold)}
 .bcust{font-size:13px;line-height:1.45;color:var(--mute);margin:-2px 2px 10px;padding:8px 10px;background:#fff;border-radius:12px;box-shadow:var(--sh)}.bcust:empty{display:none}.bcust b{color:var(--ink)}.bcust .miss{display:block}
-#cbopen[hidden],#cb[hidden]{display:none}
+#cbopen[hidden],#cb[hidden],#nc[hidden],#ncopen{display:none}
+#nc{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
+#nc .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(var(--navh) + 20px);max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#nc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#nc .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#nc .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700;padding:8px}
+#nc .miss{color:#9a3b1e;font-size:13px}.ncg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncg .svtot{margin:0}.ncg .svtot b{font-size:21px}#nchand{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:14px;background:#2f6b4f;color:#fff;font:inherit;font-weight:800;font-size:16px}#nc .ncl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:4px 12px;margin:10px 0}#nc .ncl div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}#nc .ncl div:last-child{border:0}#nc .nca{display:flex;gap:8px;flex-wrap:wrap}#nc .nca a{flex:1;text-align:center;padding:12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
 #cb{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
 #cb .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(22px + env(safe-area-inset-bottom));max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #cb .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#cb .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#cb .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700}
@@ -650,6 +654,7 @@ main{padding:10px 12px calc(var(--navh) + 112px)}
 <div id="cb" hidden><div class="in"><div class="hd"><b>CUSTOMER BALANCES · أرصدة العملاء</b><button type="button" id="cbx">Close</button></div><div id="cbbody"></div></div></div>
 <datalist id="custnames"></datalist>
 <div id="sv" hidden><div class="in"><div class="hd"><b>SMALL VENDORS · موردين صغار</b><button type="button" id="svx">Close</button></div><div id="svbody"></div></div></div>
+<button type="button" id="ncopen" hidden></button><div id="nc" hidden><div class="in"><div class="hd"><b>NIGHT CLOSING · إغلاق اليوم</b><button type="button" id="ncx">Close</button></div><div id="ncbody"></div></div></div>
 <div id="ords" hidden><div class="in"><div class="hd"><b>ORDERS · الطلبات</b><span><button type="button" id="ordre">↻</button><button type="button" id="ordx">Close</button></span></div><div class="otabs"><button type="button" data-o="open" class="on">Open</button><button type="button" data-o="done">Complete</button></div><div id="ordbody"></div></div></div>
 <div id="cc" hidden><div class="chd"><button type="button" id="ccback">‹ Back</button><b id="cct">Customers · العملاء</b><button type="button" id="ccbell" title="Notifications">🔔</button><button type="button" id="ccre">↻</button></div><div id="cccu" hidden></div><div id="ccbody"></div><div id="ccpend"></div>
 <div id="cccomp" hidden><button type="button" id="ccmic" title="voice note">🎤</button><label title="photo / video">📷<input type="file" id="cccam" accept="image/*,video/*" capture="environment" hidden></label><label title="files, photos, videos">📎<input type="file" id="ccfile" accept="image/*,video/*,audio/*,.pdf" multiple hidden></label><button type="button" id="ccpaste" title="paste">📋</button><textarea id="cctxt" rows="1" placeholder="Write… · اكتب"></textarea><button type="button" id="ccsend">Send</button></div></div>
@@ -977,7 +982,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-11-30a';
+var VER = '2026-11-30b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -3661,6 +3666,30 @@ function cbText(){ var st = CU.st, run = st.open, L = ['STATEMENT — ' + st.nam
     L.push(cbDate(e.date) + '  ' + e.ref + '  ' + (e.sale ? 'sale ' + amt(e.sale) : '') + (e.recv ? (e.sale ? ' · ' : '') + 'received ' + amt(e.recv) : '') + (e.adj ? 'adjust ' + amt(e.adj) : '') + '  → ' + amt(run)); });
   L.push('', '*Balance: ' + amt(st.bal) + ' AED*'); return L.join('\n'); }
 // a new receipt / invoice for this customer, straight from the balances screen (the bill open before is saved first)
+// NIGHT CLOSING (30 Nov 2026, Abbas: "show me the cash of SM in the app, only for me, so at night when I'm closing I just see it" + "go for all"):
+// one owner-only screen - today's sales and receipts, the cash sitting in SM, and a button that opens a Payment voucher to SJ for that cash
+// (a sent voucher named SJ IS the hand-over: the relay writes it into both companies' sheets). The figures come with the customer list.
+var NC = { d: null, err: '', owe: 0 };
+var NC_SM = 'https://docs.google.com/spreadsheets/d/1ECOuYNVV1WQ0hGfZaVrJq7dW0CfDhmyGcvMQnjrBaIk', NC_SJ = 'https://docs.google.com/spreadsheets/d/1qW1L5uAEo0xW-4NrqPA3wt9I9l0bS4rUVd_zNJBf5Tw', NC_VL = 'https://docs.google.com/spreadsheets/d/1SdVRWsmmZSdBMXFCfBlxRNQftT59mIAzzPj-ohOQr5c';
+async function ncOpen(){ if (!isBoss()) return; navCloseAll(); $('nc').hidden = false; NC.d = null; NC.err = ''; ncDraw();
+  try { var j = await custCall({ op: 'list' }); if (!j.ok) throw new Error(j.error || 'refused'); NC.d = j.sm || null; NC.owe = (j.list || []).reduce(function(a, c){ return a + (c.bal > 0 ? c.bal : 0); }, 0);
+    if (!j.sm || j.sm.sales === undefined) NC.err = 'The relay needs its new version (2026-11-30c) for this screen — copy it once.'; }
+  catch(e){ NC.err = 'Could not read it: ' + e.message; } ncDraw(); }
+function ncDraw(){ var el = $('ncbody'), d = NC.d, h = '';
+  if (!d && !NC.err) { el.innerHTML = '<div class="ffempty">Reading today…</div>'; return; }
+  if (NC.err) h += '<p class="miss">' + esc(NC.err) + '</p>';
+  if (d) {
+    h += '<div class="svtot" id="nccash"><small>Cash in SM now · نقد SM الآن</small><b>' + amt(d.cash) + ' AED</b><small>received since the start ' + amt(d.recv) + ' · handed to SJ ' + amt(d.handed) + '</small></div>';
+    h += '<div class="ncg"><div class="svtot"><small>Sales today · مبيعات اليوم</small><b>' + amt(d.sales || 0) + '</b><small>' + (d.bills || 0) + ' bill' + (d.bills === 1 ? '' : 's') + '</small></div><div class="svtot"><small>Received today · المستلم اليوم</small><b>' + amt(d.today) + '</b><small>' + (d.list || []).length + ' receipt' + ((d.list || []).length === 1 ? '' : 's') + '</small></div></div>';
+    if (d.cash > 0) h += '<button type="button" id="nchand">Hand ' + amt(d.cash) + ' to SJ now · تسليم إلى SJ<br><small style="font-weight:500">opens a Payment voucher to SJ — check the amount, then Send</small></button>';
+    else h += '<p class="miss" style="margin:12px 0">Nothing to hand to SJ — SM holds no cash.</p>';
+    if ((d.list || []).length) h += '<div class="ncl">' + d.list.map(function(x){ return '<div><span>' + esc(x.n) + ' <small style="color:var(--mute)">' + esc(x.r || '') + '</small></span><b>' + amt(x.a) + '</b></div>'; }).join('') + '</div>';
+    h += '<div class="svtot"><small>Customers owe (all) · العملاء مدينون</small><b>' + amt(NC.owe) + ' AED</b></div>';
+  }
+  h += '<div class="nca"><a href="' + NC_VL + '" target="_blank" rel="noopener">💵 Main cash</a><a href="' + NC_SM + '" target="_blank" rel="noopener">SM sheet</a><a href="' + NC_SJ + '" target="_blank" rel="noopener">SJ sheet</a></div>';
+  el.innerHTML = h; }
+$('ncopen').onclick = ncOpen; $('ncx').onclick = function(){ $('nc').hidden = true; };
+$('ncbody').addEventListener('click', function(e){ if (!e.target.closest('#nchand') || !NC.d) return; var a = NC.d.cash; $('nc').hidden = true; cbNew('pv', 'SJ'); if (B.pv) { B.pv.amount = String(a); B.pv.note = 'Cash handed from SM to SJ'; redraw(); } });
 function cbNew(k, name){ $('cb').hidden = true; navCloseAll(); custNames(); $('done').hidden = false; window.scrollTo(0, 0); setMode(k);
   var d = B[k]; if (d && (String(d.name || '').trim() || d.amount || (k === 'inv' && (d.man || []).length))) $('dnew').click();
   B[k].name = name; B[k].cust = undefined; redraw(); custHint && custHint(); }
@@ -4273,7 +4302,7 @@ function drDone(type){ if (!DR.cur || DR.cur.type !== type) return; var ref = DR
 // WhatsApp: Stock · Memo · Chats · Orders · More. Every old button still exists (hidden) and is pressed by the bar, so nothing underneath changed.
 function uiToast(msg){ var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(uiToast.t); uiToast.t = setTimeout(function(){ t.hidden = true; }, 2600); }
 function navMemo(nd, nc){ if ($('nvm')) $('nvm').textContent = nd ? String(nd) : ''; $('bar').classList.toggle('empty', !nc); }
-function navCloseAll(){ B.cbBack = null; ['done', 'cc', 'ords', 'drs', 'more', 'today', 'mysheet', 'ff', 'dor', 'cash', 'cb', 'sv'].forEach(function(id){ var e = $(id); if (e && !e.hidden) e.hidden = true; }); clearInterval(CC.timer); if (CC.cu) { CC.cu = null; $('cccu').hidden = true; } }
+function navCloseAll(){ B.cbBack = null; ['done', 'cc', 'ords', 'drs', 'more', 'today', 'mysheet', 'ff', 'dor', 'cash', 'cb', 'sv', 'nc'].forEach(function(id){ var e = $(id); if (e && !e.hidden) e.hidden = true; }); clearInterval(CC.timer); if (CC.cu) { CC.cu = null; $('cccu').hidden = true; } }
 function navSync(){ var t = !$('today').hidden ? 'today' : !$('cc').hidden ? 'chats' : !$('ords').hidden ? 'orders' : !$('done').hidden ? 'memo' : !$('more').hidden ? 'more' : 'stock'; document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.nv === t); }); }
 function navGo(t){
   if (t === 'today') { if ($('today').hidden) { navCloseAll(); tdOpen(); } }
@@ -4395,6 +4424,7 @@ function moreDraw(){ var o = isOwner(), bo = isBoss(), nm = me();
     { id: 'catbtn', t: 'Catalogue · كتالوج', s: 'design numbers → customer link with photos and videos', i: '📘', on: o },
     { id: 'cbopen', t: 'Customer balances · أرصدة العملاء', s: 'opening balance once · every sale and receipt continues from it', i: '👤', on: true },   // 20 Oct 2026 (Abbas): employees see the balances too
     { id: 'svopen', t: 'Small vendors · موردين صغار', s: 'office expenses · opening balances · kept in the cloud', i: '🏪', on: o },
+    { id: 'ncopen', t: 'Night closing · إغلاق اليوم', s: 'today: sales · received · cash in SM · hand it to SJ', i: '🌙', on: bo },
     { id: 'ffbtn', t: '50·50 bills', s: 'reprice · review · MAKE BILL', i: '½', on: bo },
     { id: 'doropen', t: 'New design order', s: 'Trello card + factory Slack · instead of #order-2', i: '✂️', on: bo },
     { id: 'cashopen', t: 'Cash entry · #purchase', s: 'type it like Slack · the 22:00 run reads it', i: '💵', on: bo },
