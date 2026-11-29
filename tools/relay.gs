@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29e';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29f';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2857,16 +2857,23 @@ function acctGoods(P) {
 // twice). The SM tabs (customers now, cash received, what SM owes SJ, profit) are formulas over this tab and the 50-50 tab. A line dated
 // before the start but saved after it (an old receipt corrected) is listed with CHECK and counts 0 - its old figure is in the opening balance.
 var ACCT_SM = 'SM Ledger', ACCT_SM_FROM = '2026-11-29T18:00:00.000Z';
-var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note'];
+var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
   if (P.getProperty('ACCT_OFF')) return 'off';
   var from = P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM, L = custLoad(book || custBook(P)), rows = [];
+  var bills = null, billOf = function (ref) {                    // an invoice's own discount / extras / VAT, from its saved copy (Abbas: a discount on a sale is an expense, half SM half SJ)
+    if (!bills) { bills = {}; try { billsSheet(book || custBook(P)).getDataRange().getDisplayValues().forEach(function (x, i) { if (i && x[3] !== 'deleted') bills[String(x[0]).toUpperCase()] = x; }); } catch (e) {} }
+    var x = bills[String(ref).toUpperCase()], d = null; if (!x) return null;
+    try { d = JSON.parse(x.slice(9).map(function (y) { return String(y || '').replace(/^J/, ''); }).join('') || '{}'); d = d.d || d; } catch (e) { return null; }
+    return { disc: Math.abs(custNum(d.disc)), ex: (Array.isArray(d.extras) ? d.extras : []).reduce(function (a, y) { return a + custNum(y && y.a); }, 0), vat: !!d.vat };
+  };
   L.es.forEach(function (e) {
     if (e.voided || !(String(e.saved) > from)) return;
     var what = /^inv:/.test(e.id) ? 'invoice' : /^rv:/.test(e.id) ? 'receipt' : /^rn:/.test(e.id) ? 'return' : /^disc:/.test(e.id) ? 'discount' : 'adjust';
     var old = String(e.date) < from.slice(0, 10), z = function (v) { return old ? 0 : v; };
     rows.push([acctTxt(e.date), acctTxt(e.name), acctTxt(e.key), what, acctTxt(e.ref), z(e.sale), z(e.recv), z(e.adj), z(Math.round((e.sale - e.recv + e.adj) * 100) / 100),
-      acctTxt(e.by), acctTxt(e.saved), acctTxt(e.id), old ? 'CHECK - dated before the start, saved after it (sale ' + e.sale + ', received ' + e.recv + ', adjust ' + e.adj + '): counts 0 here' : '']);
+      acctTxt(e.by), acctTxt(e.saved), acctTxt(e.id), old ? 'CHECK - dated before the start, saved after it (sale ' + e.sale + ', received ' + e.recv + ', adjust ' + e.adj + '): counts 0 here' : '', 0, 0, 0]);
+    if (what === 'invoice' && !old) { var b = billOf(e.ref), r = rows[rows.length - 1]; if (b) { r[13] = b.disc; r[14] = Math.round(b.ex * 100) / 100; r[15] = b.vat ? Math.round((e.sale - e.sale / 1.05) * 100) / 100 : 0; } }
   });
   rows.sort(function (a, b) { return a[10] < b[10] ? -1 : a[10] > b[10] ? 1 : 0; });
   var sig = String(rows.length) + ':' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(rows), Utilities.Charset.UTF_8));

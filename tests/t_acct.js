@@ -217,6 +217,10 @@ ok('SM Ledger: Undo of the invoice takes its row out, the other rows stay, no em
 call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'rv:RV-0001:aaa', type: 'rv', ref: 'RV-0001', recv: 5000, date: '2026-10-08' });
 let S5 = smOf('RV-0001')[0];
 ok('SM Ledger: an old receipt (dated before the start) saved again counts 0 and says CHECK - its figure is in the opening balance', S5 && S5[6] === 0 && S5[8] === 0 && /CHECK/.test(S5[12]));
+call('bills', { op: 'put', ref: 'INV-0981', type: 'inv', name: 'SM Test', status: 'draft', total: '1,050.00', date: '2026-11-30', by: 'Muhammad', dev: 'aaa', data: JSON.stringify({ v: 1, k: 'inv', d: { disc: '50', vat: true, extras: [{ d: 'delivery', a: '30' }, { d: '', a: '' }] } }) });
+call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'inv:INV-0981:aaa', type: 'inv', ref: 'INV-0981', sale: 1050, date: '2026-11-30' });
+let S6 = smOf('INV-0981')[0];
+ok('SM Ledger: an invoice carries its own discount (50), extras (30) and the VAT inside its total (50) - ' + JSON.stringify(S6 && S6.slice(13)), S6 && S6[13] === 50 && S6[14] === 30 && S6[15] === 50 && S2.length >= 13);
 const n0 = sm().length; ok('SM Ledger: asked again with nothing changed, nothing is rewritten', relay.ctx.acctSM(relay.ctx.PropertiesService.getScriptProperties()) === 'same' && sm().length === n0);
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
