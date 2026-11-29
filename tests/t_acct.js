@@ -198,6 +198,26 @@ const real = '*COST BILL — 21/11/2026*\n\nSJ-12164 | 24 pcs | 146.625 = 3,519.
 let pr = gp(real), pq = gp(real.split('\n').map(l => '&gt; ' + l).join('\n'));
 ok('a real cost bill parses: both designs, the date, nothing unreadable - also when Slack sends it as a quote (' + JSON.stringify(pr.lines) + ')', pr.date === '2026-11-21' && pr.lines.length === 2 && pr.lines[0].dz === 'SJ-12164' && pr.lines[0].pcs === 24 && pr.lines[0].cost === 146.625 && pr.lines[1].dz === 'SJ-64472' && pr.bad.length === 0 && pq.lines.length === 2 && pq.bad.length === 0);
 ok('a chat line that only mentions a cost bill, and a total that is 0.50 out, are not goods', gp('about the cost bill:\nSJ-1 | 2 pcs | 5 = 10').lines.length === 0 && gp('COST BILL\nSJ-41862 | 10 pcs | 14 = 139.50').lines.length === 0 && gp('COST BILL\nSJ-41862 | 10 pcs | 14 = 139.50').bad.length === 1);
+// ---- SM Trading's side (29 Nov 2026): the tab "SM Ledger" mirrors the customers' statements - every line once, an Undo takes it out ----
+relay.ctx.PropertiesService.getScriptProperties().setProperty('ACCT_SM_FROM', '2026-11-29T00:00:00.000Z');
+const smTab = () => ACCT.getSheetByName('SM Ledger'), sm = () => (smTab() ? smTab().rows.slice(1).filter(r => r.some(v => v !== '' && v != null)) : []), smOf = ref => sm().filter(r => String(r[4]).indexOf(ref) === 0);
+const smBefore = sm().length;
+call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'inv:INV-0980:aaa', type: 'inv', ref: 'INV-0980', sale: 1200, date: '2026-11-30' });
+call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'rv:RV-0980:aaa', type: 'rv', ref: 'RV-0980', recv: 700, date: '2026-11-30' });
+call('cust', { op: 'post', dev: 'aaa', by: 'Abbas', name: 'SM Test', id: 'disc:RV-0980:aaa', type: 'adj', ref: 'RV-0980 discount', adj: -50, date: '2026-11-30', chk: relay.ctx.custOwnerChk ? relay.ctx.custOwnerChk() : undefined });
+call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'rn:RET-0980:aaa', type: 'adj', ref: 'RET-0980 return', adj: -200, date: '2026-11-30' });
+let S1 = smOf('INV-0980')[0], S2 = smOf('RV-0980')[0], S4 = smOf('RET-0980')[0];
+ok('SM Ledger: an invoice, a receipt and a return of a customer are there, one row each (' + (sm().length - smBefore) + ' new rows)', smTab() && S1 && S2 && S4 && smOf('INV-0980').length === 1);
+ok('SM Ledger: the invoice raises what the customer owes, the receipt and the return lower it', S1 && S1[3] === 'invoice' && S1[5] === 1200 && S1[8] === 1200 && S2[3] === 'receipt' && S2[6] === 700 && S2[8] === -700 && S4[3] === 'return' && S4[7] === -200 && S4[8] === -200);
+ok('SM Ledger: the customer name and key are written', S1 && S1[1] === 'SM Test' && S1[2] === 'SM TEST');
+call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'rv:RV-0980:aaa', type: 'rv', ref: 'RV-0980', recv: 900, date: '2026-11-30' });
+ok('SM Ledger: a corrected receipt is there ONCE with the new amount', smOf('RV-0980').filter(r => r[3] === 'receipt').length === 1 && smOf('RV-0980').filter(r => r[3] === 'receipt')[0][6] === 900);
+call('cust', { op: 'void', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'inv:INV-0980:aaa' });
+ok('SM Ledger: Undo of the invoice takes its row out, the other rows stay, no empty row left in between', smOf('INV-0980').length === 0 && smOf('RV-0980').length >= 1 && smTab().rows.slice(1, 1 + sm().length).every(r => r[11]));
+call('cust', { op: 'post', dev: 'aaa', by: 'Muhammad', name: 'SM Test', id: 'rv:RV-0001:aaa', type: 'rv', ref: 'RV-0001', recv: 5000, date: '2026-10-08' });
+let S5 = smOf('RV-0001')[0];
+ok('SM Ledger: an old receipt (dated before the start) saved again counts 0 and says CHECK - its figure is in the opening balance', S5 && S5[6] === 0 && S5[8] === 0 && /CHECK/.test(S5[12]));
+const n0 = sm().length; ok('SM Ledger: asked again with nothing changed, nothing is rewritten', relay.ctx.acctSM(relay.ctx.PropertiesService.getScriptProperties()) === 'same' && sm().length === n0);
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

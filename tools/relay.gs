@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29d';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29e';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2552,6 +2552,7 @@ function cust(reqText, P) {
         if (have) L.E.getRange(have.row, 1, 1, row.length).setValues([row]); else L.E.appendRow(row);
         var am2 = /^(inv|rn):([^:]+):/.exec(id); if (am2) acctUnvoid(P, ss, am2[2].toUpperCase());   // an undone bill whose line is posted again counts again in the accounts sheet
         L = custLoad(ss); var b2 = custBal(L, key);
+        try { acctSM(P, ss); } catch (eS) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' SM ' + String(eS.message || eS).slice(0, 150)); } catch (eS2) {} }   // the SM Ledger tab follows the statement at once; a sheet that cannot be opened never stops the post
         return out({ ok: true, made: made, name: b2.name, bal: b2.bal, n: b2.n });
       }
       if (op === 'void') {
@@ -2560,6 +2561,7 @@ function cust(reqText, P) {
         if (hv && !hv.voided) L.E.getRange(hv.row, 13).setValue(new Date().toISOString() + ' ' + String(req.by || '').slice(0, 30));
         var am = hv && /^(inv|rn):([^:]+):/.exec(hv.id); if (am && !L.es.some(function (e) { return e.id !== hv.id && !e.voided && e.id.indexOf(am[1] + ':' + am[2] + ':') === 0; })) { try { acctVoid(P, am[2].toUpperCase(), true); } catch (eV) {} acctBill(P, am[2].toUpperCase(), am[1], 'void', '', [], true); }   // not while another phone's line of the same bill is still on the statement   // 29 Nov 2026: Undo takes the bill's stock lines out of the accounts sheet too
         var b3 = hv ? custBal(custLoad(ss), hv.key) : null;
+        try { acctSM(P, ss); } catch (eV) {}
         return out({ ok: true, name: b3 && b3.name, bal: b3 && b3.bal });
       }
       if ((op === 'delcust' || op === 'setopen') && !owner) return out({ ok: false, error: NOOWN });
@@ -2848,10 +2850,41 @@ function acctGoods(P) {
   P.deleteProperty('ACCT_GOODS_ERR');
   return 'ok ' + n + (bad ? ' bad ' + bad : '') + (more ? ' more' : '');
 }
+// SM TRADING's side (Abbas, 29 Nov 2026: "now SM - take the customers' balances ... let's complete the app, make sure everything is cut and
+// clear in the Google Sheets"). SM holds every customer. The customer book (ENTRIES) is the truth; the tab "SM Ledger" of the accounts sheet
+// is a MIRROR of it: every statement line saved after the trial's start that is not voided - invoice, receipt, return, discount, adjust -
+// one row each, rewritten whole whenever it differs (so an Undo, a corrected receipt or a deleted line can never stay behind or count
+// twice). The SM tabs (customers now, cash received, what SM owes SJ, profit) are formulas over this tab and the 50-50 tab. A line dated
+// before the start but saved after it (an old receipt corrected) is listed with CHECK and counts 0 - its old figure is in the opening balance.
+var ACCT_SM = 'SM Ledger', ACCT_SM_FROM = '2026-11-29T18:00:00.000Z';
+var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note'];
+function acctSM(P, book) {
+  if (P.getProperty('ACCT_OFF')) return 'off';
+  var from = P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM, L = custLoad(book || custBook(P)), rows = [];
+  L.es.forEach(function (e) {
+    if (e.voided || !(String(e.saved) > from)) return;
+    var what = /^inv:/.test(e.id) ? 'invoice' : /^rv:/.test(e.id) ? 'receipt' : /^rn:/.test(e.id) ? 'return' : /^disc:/.test(e.id) ? 'discount' : 'adjust';
+    var old = String(e.date) < from.slice(0, 10), z = function (v) { return old ? 0 : v; };
+    rows.push([acctTxt(e.date), acctTxt(e.name), acctTxt(e.key), what, acctTxt(e.ref), z(e.sale), z(e.recv), z(e.adj), z(Math.round((e.sale - e.recv + e.adj) * 100) / 100),
+      acctTxt(e.by), acctTxt(e.saved), acctTxt(e.id), old ? 'CHECK - dated before the start, saved after it (sale ' + e.sale + ', received ' + e.recv + ', adjust ' + e.adj + '): counts 0 here' : '']);
+  });
+  rows.sort(function (a, b) { return a[10] < b[10] ? -1 : a[10] > b[10] ? 1 : 0; });
+  var sig = String(rows.length) + ':' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(rows), Utilities.Charset.UTF_8));
+  var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), sh = ss.getSheetByName(ACCT_SM);
+  if (!sh) { sh = ss.insertSheet(ACCT_SM); sh.appendRow(ACCT_SM_HEAD); sh.setFrozenRows(1); }
+  var last = sh.getLastRow();
+  if (P.getProperty('ACCT_SM_SIG') === sig && last === rows.length + 1) return 'same';
+  var W = ACCT_SM_HEAD.length; acctRoom(sh, rows.length + 1, W);
+  if (rows.length) sh.getRange(2, 1, rows.length, W).setValues(rows);
+  if (last > rows.length + 1) sh.getRange(rows.length + 2, 1, last - rows.length - 1, W).clearContent();
+  P.setProperty('ACCT_SM_SIG', sig);
+  return 'ok ' + rows.length;
+}
 function acctGoodsTick(P) {
   if (!tickDue('goods', 60)) return; UF.src = 'timer:goods';
   try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
   try { acctHourly(P); } catch (e3) {}
+  try { acctSM(P); } catch (e4) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' SM ' + String(e4.message || e4).slice(0, 150)); } catch (e5) {} }
 }
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }
 function bills(reqText, P) {
