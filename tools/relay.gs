@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2617,7 +2617,42 @@ function acctLines(type, data) {
   var d = j.d || {}, src = type === 'rn' ? ((d.done && d.done.items) || d.items || []) : (d.sold || []), by = {}, order = [];
   src.forEach(function (l) { var dz = acctDesign(l.no), pcs = +l.pcs || 0, rate = +l.rate || 0; if (!dz || !(pcs > 0)) return; var k = dz + '|' + rate;
     if (!by[k]) { by[k] = { dz: dz, pcs: 0, rate: rate, cols: [] }; order.push(k); } by[k].pcs += pcs; if (l.c !== undefined && l.c !== '') by[k].cols.push('C' + l.c + ' ' + pcs); });
-  return order.map(function (k) { return by[k]; });
+  var res = order.map(function (k) { return by[k]; }); res.inv = type === 'rn' ? String(d.inv || '').trim().toUpperCase() : ''; return res;
+}
+// 50-50 by itself (Abbas, 29 Nov 2026: "you just do the 50-50 yourself ... show me somewhere, just for the confirmation"). Tab "SJ-SM 50-50":
+// one row per design of a green bill = SJ's sale to SM and SM's purchase, at the middle price = (cost + selling price) / 2 - a loss is
+// halved the same way. The amounts are FORMULAS in the row, so a cost or price corrected in the sheet later recalculates it. A RETURN is
+// the sale it came from, turned round: the invoice the return was made against (d.inv), else THIS customer's own last sale of that design -
+// never another customer's price (his accounting app took the last purchase of the one customer "SM" and got it wrong); its cost and
+// middle price are copied from that sale row, pieces are minus. What cannot be decided is said in the Note column (CHECK ...).
+var ACCT_FF = 'SJ-SM 50-50';
+var ACCT_FF_HEAD = ['Date', 'Bill', 'Sale / return', 'Customer', 'Design', 'Pieces', 'Cost per pc', 'Sold at per pc', 'Middle price per pc (SJ to SM)', 'SJ sells to SM = SM buys', 'SM sells to the customer', 'Cost of the goods', 'SJ profit', 'SM profit', 'Status', 'Return of bill', 'Note', 'Written at'];
+function acctFF(ss, ref, type, lines, vals, cost, now) {
+  var F = ss.getSheetByName(ACCT_FF);
+  if (!F) { if (!lines.length) return 0; F = ss.insertSheet(ACCT_FF); F.appendRow(ACCT_FF_HEAD); F.setFrozenRows(1); }
+  var rows = F.getDataRange().getValues();
+  for (var i = rows.length - 1; i >= 1; i--) if (String(rows[i][1]).trim().toUpperCase() === ref) { F.deleteRow(i + 1); rows.splice(i, 1); }
+  if (!lines.length) return 0;
+  var ret = type === 'rn', ck = custKey(vals[2]), inv = lines.inv || '', r0 = F.getLastRow() + 1;
+  var add = lines.map(function (l, k) {
+    var r = r0 + k, c = cost[l.dz], mid = '=IF(OR(G' + r + '="",H' + r + '=""),"",ROUND((G' + r + '+H' + r + ')/2,2))', from = '', note = [];
+    if (ret) {
+      var sales = rows.filter(function (x, n) { return n >= 1 && x[2] === 'sale' && String(x[4]).trim().toUpperCase() === l.dz; });
+      var cand = inv ? sales.filter(function (x) { return String(x[1]).trim().toUpperCase() === inv; }) : [];
+      if (!cand.length) { cand = sales.filter(function (x) { return custKey(x[3]) === ck; });
+        if (inv && cand.length) note.push('not on ' + inv + ' - used his last sale of it');
+        var pr = {}; cand.forEach(function (x) { pr[x[7]] = 1; }); if (Object.keys(pr).length > 1) note.push('CHECK - he bought it on ' + cand.length + ' bills at different prices, the last one is used'); }
+      var o = cand[cand.length - 1];
+      if (o) { from = o[1]; if (typeof o[6] === 'number') c = o[6]; if (typeof o[8] === 'number') mid = o[8];
+        if (typeof o[7] === 'number' && o[7] !== l.rate) note.push('returned at ' + l.rate + ', sold at ' + o[7]); }
+      else note.push('CHECK - no sale of this design to this customer is in this sheet');
+    }
+    return [vals[5] || now.slice(0, 10), ref, ret ? 'return' : 'sale', vals[2] || '', l.dz, ret ? -l.pcs : l.pcs, c === undefined ? '' : c, l.rate, mid,
+      '=IF(I' + r + '="","",F' + r + '*I' + r + ')', '=F' + r + '*H' + r, '=IF(G' + r + '="","",F' + r + '*G' + r + ')', '=IF(OR(J' + r + '="",L' + r + '=""),"",J' + r + '-L' + r + ')', '=IF(J' + r + '="","",K' + r + '-J' + r + ')',
+      ret ? '=IF(G' + r + '="","NEEDS COST","ok")' : '=IF(G' + r + '="","NEEDS COST",IF(H' + r + '=0,"NO PRICE - check",IF(H' + r + '<G' + r + ',"below cost","ok")))', from, note.join(' · '), now];   // a return is judged by its Note, not by its price
+  });
+  F.getRange(r0, 1, add.length, 18).setValues(add);
+  return add.length;
 }
 function acctBill(P, ref, type, status, data, vals, held) {   // held = the caller already holds the script lock
   if (P.getProperty('ACCT_OFF') || (type !== 'inv' && type !== 'rn')) return '';
@@ -2628,11 +2663,12 @@ function acctBill(P, ref, type, status, data, vals, held) {   // held = the call
     try {
       var rows = M.getDataRange().getDisplayValues(), had = 0;
       for (var i = rows.length - 1; i >= 1; i--) if (String(rows[i][5]).trim().toUpperCase() === ref) { M.deleteRow(i + 1); had++; }
-      if (!lines.length) return had ? 'removed' : '';
+      if (!lines.length) { acctFF(ss, ref, type, lines, vals, {}, ''); return had ? 'removed' : ''; }
       var cost = {}; var St = ss.getSheetByName('SJ Stock'); if (St) St.getDataRange().getValues().forEach(function (r) { var n = String(r[0] || '').trim().toUpperCase(); if (/^S[JKH]-|^[A-Z]+-/.test(n) && typeof r[2] === 'number' && cost[n] === undefined) cost[n] = r[2]; });
       var now = new Date().toISOString(), add = lines.map(function (l) { var known = cost[l.dz] !== undefined, ret = type === 'rn';
         return [vals[5] || now.slice(0, 10), l.dz, ret ? l.pcs : '', ret ? '' : l.pcs, known ? cost[l.dz] : '', ref, (ret ? 'return' : 'sale') + (known ? '' : ' - NOT IN THE STOCK LIST'), vals[2] || '', vals[7] || '', now, l.rate || '', l.cols.join(' ')]; });
       M.getRange(M.getLastRow() + 1, 1, add.length, 12).setValues(add);
+      acctFF(ss, ref, type, lines, vals, cost, now);
       return 'ok ' + add.length;
     } finally { if (lock) lock.releaseLock(); }
   } catch (e) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' ' + ref + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} return 'err'; }
