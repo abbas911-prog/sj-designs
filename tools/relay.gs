@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-22a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2547,6 +2547,7 @@ function cust(reqText, P) {
         var hv = L.es.filter(function (e) { return e.id === String(req.id || ''); })[0];
         if (hv && !owner && String(hv.dev || '') !== String(req.dev || '')) return out({ ok: false, error: NOOWN });   // a phone takes back only its own line (Undo)
         if (hv && !hv.voided) L.E.getRange(hv.row, 13).setValue(new Date().toISOString() + ' ' + String(req.by || '').slice(0, 30));
+        var am = hv && /^(inv|rn):([^:]+):/.exec(hv.id); if (am) acctBill(P, am[2].toUpperCase(), am[1], 'void', '', [], true);   // 29 Nov 2026: Undo takes the bill's stock lines out of the accounts sheet too
         var b3 = hv ? custBal(custLoad(ss), hv.key) : null;
         return out({ ok: true, name: b3 && b3.name, bal: b3 && b3.bal });
       }
@@ -2601,6 +2602,41 @@ function hex(bytes) { return bytes.map(function (x) { return ('0' + (x & 255).to
 // Every invoice / receipt voucher / payment voucher the app draws is kept here, one row per number, in the BILLS tab of the customer-balances
 // spreadsheet. Any phone with the shop password can list them, open one (the app rebuilds the form from DATA), change it and send it again.
 // STATUS: draft (made) -> sent (Send PDF pressed) -> included (Include & share pressed). 'deleted' hides a row. DATA = the app's JSON, in 45k chunks.
+// ---------------------------------------------------------------------------------------------------------------------------------
+// ACCOUNTS SHEET (Abbas, 29 Nov 2026: "whenever we sell goods and press green it is written off from the stock in Google Sheets; a return
+// bill puts it back - so I can open my accounts in Google Sheets"). Trial book "SJ Accounts (trial)" (ACCT_ID - an id, not a secret; the
+// file is private to the script's own Google account). Tab "SJ Stock moves": one line per design of a bill. The line follows the BILL:
+// written when the bill is saved as included (green button / Return & share), taken away when the bill goes back (Undo) or is deleted -
+// first every line of that bill number is removed, then the new ones are written, so a bill saved ten times is there ONCE.
+// Cost per piece = the cost in the tab "SJ Stock" at that moment (kept in the line); a design that is not in that tab is still written,
+// marked NOT IN THE STOCK LIST, and the sheet lists it for Abbas. No outside call (SpreadsheetApp only). Off: property ACCT_OFF = 1.
+var ACCT_ID = '1qW1L5uAEo0xW-4NrqPA3wt9I9l0bS4rUVd_zNJBf5Tw';
+function acctDesign(no) { var s = String(no || '').toUpperCase().replace(/^S[JH]\s*[-=]?\s*/, '').replace(/[~_]/g, '-').replace(/-\d{1,2}$/, '').replace(/-+$/, '').trim(); return s ? 'SJ-' + s : ''; }   // "81016-2" = the 2nd READY card of 81016; "75308-B" is its own design
+function acctLines(type, data) {
+  var j = {}; try { j = JSON.parse(data); } catch (e) { return []; }
+  var d = j.d || {}, src = type === 'rn' ? ((d.done && d.done.items) || d.items || []) : (d.sold || []), by = {}, order = [];
+  src.forEach(function (l) { var dz = acctDesign(l.no), pcs = +l.pcs || 0, rate = +l.rate || 0; if (!dz || !(pcs > 0)) return; var k = dz + '|' + rate;
+    if (!by[k]) { by[k] = { dz: dz, pcs: 0, rate: rate, cols: [] }; order.push(k); } by[k].pcs += pcs; if (l.c !== undefined && l.c !== '') by[k].cols.push('C' + l.c + ' ' + pcs); });
+  return order.map(function (k) { return by[k]; });
+}
+function acctBill(P, ref, type, status, data, vals, held) {   // held = the caller already holds the script lock
+  if (P.getProperty('ACCT_OFF') || (type !== 'inv' && type !== 'rn')) return '';
+  try {
+    var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), M = ss.getSheetByName('SJ Stock moves'); if (!M) return 'no tab';
+    var lines = status === 'included' ? acctLines(type, data) : [];
+    var lock = held ? null : LockService.getScriptLock(); if (lock) lock.waitLock(15000);
+    try {
+      var rows = M.getDataRange().getDisplayValues(), had = 0;
+      for (var i = rows.length - 1; i >= 1; i--) if (String(rows[i][5]).trim().toUpperCase() === ref) { M.deleteRow(i + 1); had++; }
+      if (!lines.length) return had ? 'removed' : '';
+      var cost = {}; var St = ss.getSheetByName('SJ Stock'); if (St) St.getDataRange().getValues().forEach(function (r) { var n = String(r[0] || '').trim().toUpperCase(); if (/^S[JKH]-|^[A-Z]+-/.test(n) && typeof r[2] === 'number' && cost[n] === undefined) cost[n] = r[2]; });
+      var now = new Date().toISOString(), add = lines.map(function (l) { var known = cost[l.dz] !== undefined, ret = type === 'rn';
+        return [vals[5] || now.slice(0, 10), l.dz, ret ? l.pcs : '', ret ? '' : l.pcs, known ? cost[l.dz] : '', ref, (ret ? 'return' : 'sale') + (known ? '' : ' - NOT IN THE STOCK LIST'), vals[2] || '', vals[7] || '', now, l.rate || '', l.cols.join(' ')]; });
+      M.getRange(M.getLastRow() + 1, 1, add.length, 12).setValues(add);
+      return 'ok ' + add.length;
+    } finally { if (lock) lock.releaseLock(); }
+  } catch (e) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' ' + ref + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} return 'err'; }
+}
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }
 function bills(reqText, P) {
   var req = JSON.parse(reqText);
@@ -2625,7 +2661,8 @@ function bills(reqText, P) {
         for (var i = 0; i < 6; i++) { var ch = data.slice(i * 45000, (i + 1) * 45000); vals.push(ch ? 'J' + ch : ''); }   // 'J' in front: a cell can never be read as a formula
         if (idx < 0) S.appendRow(vals); else S.getRange(idx + 2, 1, 1, vals.length).setValues([vals]);
       } finally { lock.releaseLock(); }
-      return out({ ok: true, ref: ref, status: st });
+      var acc = st === 'included' || (old && old.status === 'included') ? acctBill(P, ref, vals[1], st, data, vals) : '';          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
+      return out({ ok: true, ref: ref, status: st, acct: acc });
     }
     if (op === 'next') {                                          // 21 Oct 2026: ONE number series for the whole shop. When a bill is finalised (green button / Send) the phone
       // asks "is my number free?": kept when no other phone used it and it is ahead of every number in the sheet; otherwise the next free number is
@@ -2644,7 +2681,7 @@ function bills(reqText, P) {
       } finally { lock2.releaseLock(); }
       return out({ ok: true, ref: give, was: ref });
     }
-    if (op === 'del') { if (idx >= 0) S.getRange(idx + 2, 4).setValue('deleted'); return out({ ok: true }); }
+    if (op === 'del') { if (idx >= 0) { S.getRange(idx + 2, 4).setValue('deleted'); acctBill(P, ref, rows[idx][1], 'deleted', '', []); } return out({ ok: true }); }
     return out({ ok: false, error: 'the relay does not know "' + op + '" yet' });
   } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 200) }); }
 }
