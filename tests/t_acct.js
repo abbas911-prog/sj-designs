@@ -6,8 +6,8 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const F = require('../tools/test/fakes');
 const PW = 'shop-test-pw', W = F.makeWorld(), relay = F.makeRelay(W, { MEMO_PASSWORD: PW, CUST_SHEET: 'cust1' });
 function sheet(rows, name){ const sh = { rows, name, getName: () => sh.name, getDataRange: () => ({ getDisplayValues: () => { const w = Math.max(0, ...rows.map(r => r.length)); return rows.map(r => { const y = r.map(v => v == null ? '' : String(v)); while (y.length < w) y.push(''); return y; }); }, getValues: () => rows.map(r => r.slice()) }), getLastRow: () => rows.length,
-  appendRow: r => { rows.push(r.slice()); }, deleteRow: n => { rows.splice(n - 1, 1); }, setFrozenRows: () => {}, setName: n => { sh.name = n; return sh; },
-  getRange: (r, c, h, w) => { if (typeof r === 'string') return { setNumberFormat: () => {} }; return { setValues: v => { v.forEach((y, i) => { const row = rows[r - 1 + i] || (rows[r - 1 + i] = []); y.forEach((val, k) => { row[c - 1 + k] = val; }); }); }, setValue: v => { while (rows.length < r) rows.push([]); rows[r - 1][c - 1] = v; }, setNumberFormat: () => {}, getDisplayValues: () => rows.slice(r - 1, r - 1 + (h || 1)).map(y => y.slice(c - 1, c - 1 + (w || 1)).map(String)), getValues: () => rows.slice(r - 1, r - 1 + (h || 1)).map(y => y.slice(c - 1, c - 1 + (w || 1))) }; } }; return sh; }
+  appendRow: r => { rows.push(r.slice()); }, deleteRow: n => { rows.splice(n - 1, 1); }, deleteRows: (n, k) => { rows.splice(n - 1, k); }, getMaxRows: () => sh.max || 1000, getMaxColumns: () => sh.maxc || 26, insertColumnsAfter: (c, k) => { sh.maxc = (sh.maxc || 26) + k; }, insertRowsAfter: (r, k) => { sh.max = (sh.max || 1000) + k; }, setFrozenRows: () => {}, setName: n => { sh.name = n; return sh; },
+  getRange: (r, c, h, w) => { if (typeof r === 'string') return { setNumberFormat: () => {} }; return { setValues: v => { if (r - 1 + v.length > (sh.max || 1000)) throw new Error('outside the dimensions of the sheet'); v.forEach((y, i) => { const row = rows[r - 1 + i] || (rows[r - 1 + i] = []); y.forEach((val, k) => { row[c - 1 + k] = val; }); }); }, setValue: v => { while (rows.length < r) rows.push([]); rows[r - 1][c - 1] = v; }, setNumberFormat: () => {}, getDisplayValues: () => rows.slice(r - 1, r - 1 + (h || 1)).map(y => y.slice(c - 1, c - 1 + (w || 1)).map(String)), getValues: () => rows.slice(r - 1, r - 1 + (h || 1)).map(y => y.slice(c - 1, c - 1 + (w || 1))) }; } }; return sh; }
 function book(list){ const tabs = list.slice(); return { getSheetByName: n => tabs.filter(s => s.name === n)[0] || null, insertSheet: n => { const s = sheet([], n); tabs.push(s); return s; }, getSheets: () => tabs, getId: () => 'cust1', getUrl: () => 'u' }; }
 const MOVES = [['Date', 'Design', 'In (pcs)', 'Out (pcs)', 'Cost per pc', 'Bill / ref']];
 const ACCT = book([sheet(MOVES, 'SJ Stock moves'), sheet([['title'], ['TOTAL', 100], [], ['Design', 'Opening pcs', 'Cost per pc'], ['SJ-41862', 40, 96.5], ['SJ-81016', 20, 60], ['SJ-75308-B', 10, 55]], 'SJ Stock')]);
@@ -70,6 +70,134 @@ call('bills', { op: 'del', ref: 'INV-0911' });
 ok('a deleted bill takes its 50-50 rows away; the others stay', ffOf('INV-0911').length === 0 && ffOf('INV-0910').length === 3 && ffOf('RET-0910').length === 1);
 bill('INV-0910', 'inv', 'Customer A', { sold: [{ no: '41862', c: 1, pcs: 4, rate: 100 }] });
 ok('a bill saved again is there once', ffOf('INV-0910').length === 1);
+// ---- new goods from the factory cost bills (#purchasebill-factory), average cost
+const P = relay.ctx.PropertiesService.getScriptProperties(); P.setProperty('SLACK_BOT_TOKEN', 'xoxb-test'); P.setProperty('ACCT_GOODS_FROM', '1');
+const GCH = 'C0C406W7D7A'; W.slack.ch[GCH] = { id: GCH, name: 'purchasebill-factory', msgs: [], member: true, priv: true };
+const STK = ACCT.getSheetByName('SJ Stock').rows, stk = n => STK.filter(r => r[0] === n)[0];
+stk('SJ-41862')[6] = 20; stk('SJ-41862')[2] = 55;                                   // 20 pcs left at 55 (what Google shows in "Now")
+const costBill = (d, lines) => F.postSlack(W, GCH, { user: 'U1', text: '*COST BILL \u2014 ' + d + '*\n\n' + lines.join('\n') + '\nTOTAL: *1.00 AED*\n\n```' + lines[0].split('|').slice(0, 2).join('|') + '\n  LINK 3 + RATE 12 = 15.00\n  per pc 48.75  x 49 = 2,388.75\n```' });
+costBill('30/11/2026', ['SJ-41862 | 100 pcs | 75 = 7,500.00', 'SJ-77001 | 1 pc | 92.875 = 92.88']);
+F.postSlack(W, GCH, { user: 'U1', text: 'just a chat line, SJ-41862 | 5 pcs | 10 = 50' });
+let g = relay.ctx.acctGoods(P); const GI = () => ACCT.getSheetByName('SJ Goods in').rows, mv = ref => MOVES.filter(r => String(r[5]).indexOf('CB-') === 0 && r[1] === ref);
+ok('a cost bill is read: pieces IN on the stock moves, at the batch cost (' + g + ' · ' + JSON.stringify(mv('SJ-41862')[0] && mv('SJ-41862')[0].slice(0, 5)) + ')', g === 'ok 2' && mv('SJ-41862').length === 1 && mv('SJ-41862')[0][2] === 100 && mv('SJ-41862')[0][3] === '' && mv('SJ-41862')[0][4] === 75 && mv('SJ-41862')[0][0] === '2026-11-30');
+ok('the design\'s cost becomes the AVERAGE: 20 at 55 + 100 at 75 = 71.6667 (' + stk('SJ-41862')[2] + ')', stk('SJ-41862')[2] === 71.6667);
+ok('a design that is not in the stock list is added with the batch cost and its formulas', !!stk('SJ-77001') && stk('SJ-77001')[2] === 92.875 && stk('SJ-77001')[1] === 0 && /SUMIFS/.test(stk('SJ-77001')[4]) && /^=B\d+\+E\d+-F\d+$/.test(stk('SJ-77001')[6]));
+ok('each line is listed in "SJ Goods in" with before / after (' + JSON.stringify(GI()[3]) + ')', GI().length === 5 && GI()[3][1] === 'SJ-41862' && GI()[3][5] === 20 && GI()[3][6] === 55 && GI()[3][7] === 71.6667 && /nothing new|2 new/.test(GI()[1][0]));
+ok('a chat line that is not a COST BILL is not goods', mv('SJ-41862').length === 1);
+g = relay.ctx.acctGoods(P); P.setProperty('ACCT_GOODS_TS', '1'); const g2 = relay.ctx.acctGoods(P);
+ok('read again (even from the start): nothing is written twice, the cost stays (' + g + ', ' + g2 + ')', g === 'ok 0' && g2 === 'ok 0' && mv('SJ-41862').length === 1 && stk('SJ-41862')[2] === 71.6667 && GI().length === 5);
+stk('SJ-81016')[6] = -3; costBill('01/12/2026', ['SJ-81016 | 10 pcs | 66 = 660.00']); relay.ctx.acctGoods(P);
+ok('a design that is below zero / empty takes the new batch cost, not an average with nothing', stk('SJ-81016')[2] === 66);
+W.slack.ch[GCH].member = false; delete W.slack.ch[GCH]; g = relay.ctx.acctGoods(P);
+ok('the bot cannot read the channel: said at the top of the tab, nothing breaks (' + g + ')', /^err/.test(g) && /COULD NOT READ.*invite/.test(GI()[1][0]));
+// ---- what the independent review found (29 Nov 2026) - each of these failed on the first version
+const SM = ACCT.getSheetByName('SJ Stock moves'), SF = ACCT.getSheetByName('SJ-SM 50-50');
+const post = (ref, dev, name) => call('cust', { op: 'post', dev, by: 'Muhammad', name, id: 'inv:' + ref + ':' + dev, type: 'inv', ref, sale: 100, date: '2026-11-29' });
+// 1. Undo sticks
+bill('INV-0920', 'inv', 'Customer U', { sold: [{ no: '41862', c: 1, pcs: 8, rate: 100 }] }); post('INV-0920', 'aaa', 'Customer U');
+call('cust', { op: 'void', dev: 'aaa', by: 'Muhammad', name: 'Customer U', id: 'inv:INV-0920:aaa' });
+j = bill('INV-0920', 'inv', 'Customer U', { sold: [{ no: '41862', c: 1, pcs: 8, rate: 100 }] });
+ok('Undo STICKS: the undone bill saved again (any phone opening it) does not come back into the books (' + j.acct + ')', lines('INV-0920').length === 0 && ffOf('INV-0920').length === 0);
+post('INV-0920', 'aaa', 'Customer U');
+ok('... and counts again once its statement line is posted again', lines('INV-0920').length === 1 && ffOf('INV-0920').length === 1);
+// 2. an old sale keeps its cost
+stk('SJ-75308-B')[2] = 55; bill('INV-0921', 'inv', 'Customer K', { sold: [{ no: '75308-B', c: 1, pcs: 4, rate: 90 }] });
+stk('SJ-75308-B')[2] = 71.5; j = bill('INV-0921', 'inv', 'Customer K', { sold: [{ no: '75308-B', c: 1, pcs: 4, rate: 90 }] });
+ok('a green bill saved again after the cost went up keeps the cost it was sold at, nothing is rewritten (' + j.acct + ')', j.acct === 'same' && lines('INV-0921')[0][4] === 55 && ffOf('INV-0921')[0][6] === 55);
+ffOf('INV-0921')[0][6] = 58; bill('INV-0921', 'inv', 'Customer K', { sold: [{ no: '75308-B', c: 1, pcs: 6, rate: 90 }] });
+ok('a cost Abbas typed in the 50-50 row stays when the bill itself changes (4 -> 6 pcs)', ffOf('INV-0921').length === 1 && ffOf('INV-0921')[0][5] === 6 && ffOf('INV-0921')[0][6] === 58 && lines('INV-0921').length === 1 && lines('INV-0921')[0][3] === 6);
+// 3. which sale a return reverses does not depend on row order
+bill('INV-0930', 'inv', 'Customer C', { sold: [{ no: '81016', c: 1, pcs: 4, rate: 100 }] }); bill('INV-0931', 'inv', 'Customer C', { sold: [{ no: '81016', c: 2, pcs: 4, rate: 130 }] });
+bill('INV-0930', 'inv', 'Customer C', { sold: [{ no: '81016', c: 1, pcs: 5, rate: 100 }] });        // the older bill is changed: its rows move to the bottom
+bill('RET-0930', 'rn', 'Customer C', { done: { items: [{ no: '81016', c: '2', pcs: '1', rate: '130' }] } });
+ok('a return with no invoice chosen takes his NEWEST invoice of the design, not the row that happens to be last (' + ffOf('RET-0930')[0][15] + ')', ffOf('RET-0930')[0][15] === 'INV-0931');
+bill('INV-0932', 'inv', 'Customer C', { sold: [{ no: '81016', c: 3, pcs: 4, rate: 150 }] });
+bill('RET-0930', 'rn', 'Customer C', { done: { items: [{ no: '81016', c: '2', pcs: '2', rate: '130' }] } });
+ok('a return saved again keeps the sale it was put against - it never jumps to a sale made after it', ffOf('RET-0930')[0][15] === 'INV-0931' && ffOf('RET-0930')[0][5] === -2);
+bill('INV-0933', 'inv', '', { sold: [{ no: '75308-B', c: 1, pcs: 2, rate: 200 }] }); bill('RET-0933', 'rn', '', { done: { items: [{ no: '75308-B', c: '1', pcs: '1', rate: '200' }] } });
+ok('a return with no customer name never takes another nameless bill\'s price', ffOf('RET-0933')[0][15] === '' && /CHECK - the return has no customer name/.test(ffOf('RET-0933')[0][16]));
+// 4 + 5. a failed write loses nothing; a full tab grows
+SF.max = SF.rows.length; SM.max = SM.rows.length + 50; const before = lines('INV-0931').length;
+j = bill('INV-0931', 'inv', 'Customer C', { sold: [{ no: '81016', c: 2, pcs: 9, rate: 130 }] });
+ok('a tab with no free row left is made longer and the bill is written (' + j.acct + ')', /^ok/.test(j.acct) && ffOf('INV-0931').length === 1 && ffOf('INV-0931')[0][5] === 9 && lines('INV-0931').length === before);
+const realIns = SF.insertRowsAfter; SF.insertRowsAfter = () => { throw new Error('Service error'); }; SF.max = SF.rows.length;
+j = bill('INV-0931', 'inv', 'Customer C', { sold: [{ no: '81016', c: 2, pcs: 3, rate: 130 }] });
+ok('a write that fails half-way loses nothing: the bill is saved, its old lines are still in both tabs (' + j.acct + ')', j.ok && /^err/.test(j.acct) && ffOf('INV-0931').length === 1 && ffOf('INV-0931')[0][5] === 9 && lines('INV-0931').some(r => r[3] === 9));
+SF.insertRowsAfter = realIns; j = bill('INV-0931', 'inv', 'Customer C', { sold: [{ no: '81016', c: 2, pcs: 3, rate: 130 }] });
+ok('... and the next save puts it right: once, 3 pcs (' + j.acct + ')', ffOf('INV-0931').length === 1 && ffOf('INV-0931')[0][5] === 3 && lines('INV-0931').length === 1 && lines('INV-0931')[0][3] === 3);
+// 6. typed lines
+bill('INV-0940', 'inv', 'Customer T', { sold: [{ no: '41862', c: 1, pcs: 4, rate: 100 }], man: [{ d: 'SJ-41862 · C1 4 pcs', q: '4', r: '100', fz: '41862' }, { d: 'SJ-75308-B old stock', q: '10', r: '80' }, { d: 'delivery box', q: '1', r: '20' }, { d: '', a: '' }] });
+A = ffOf('INV-0940');
+ok('typed invoice lines reach the books; a sold-out design kept as a typed line is not counted twice (' + A.map(r => r[4] + ' ' + r[5]).join(', ') + ')', A.length === 3 && A[0][4] === 'SJ-41862' && A[0][5] === 4 && A[1][4] === 'SJ-75308-B' && A[1][5] === 10 && lines('INV-0940').length === 2);
+ok('a typed line with no design number is listed for Abbas (CHECK), with no stock line', /^\(typed\) delivery box/.test(A[2][4]) && /CHECK - typed line/.test(A[2][16]) && A[2][6] === '');
+// 8 + 9. one spelling of a design; a cost of 0 is no cost
+STK.push(['SK-1462', 5, 118, 590, '', '', 5, 590], ['W-03', 87, 160, 13920, '', '', 87, 13920], ['SJ-7777', 0, 0, 0, '', '', 0, 0], ['Sj-7777', 10, 80, 800, '', '', 10, 800], ['SJ-5555', 3, 0, 0, '', '', 3, 0]);
+bill('INV-0950', 'inv', 'Customer N', { sold: [{ no: 'SH-41862', c: 1, pcs: 1, rate: 100 }, { no: 'SK-1462', c: 1, pcs: 1, rate: 150 }, { no: 'W-03', c: 1, pcs: 2, rate: 200 }, { no: '7777', c: 1, pcs: 1, rate: 100 }, { no: '5555', c: 1, pcs: 1, rate: 100 }, { no: '81016-2', c: 1, pcs: 1, rate: 100 }] });
+A = ffOf('INV-0950');
+ok('SH-41862 = SJ-41862; SK-1462 and W-03 keep their names and costs; 81016-2 counts on SJ-81016 (' + A.map(r => r[4] + '@' + r[6]).join(', ') + ')', A[0][4] === 'SJ-41862' && A[1][4] === 'SK-1462' && A[1][6] === 118 && A[2][4] === 'W-03' && A[2][6] === 160 && A[5][4] === 'SJ-81016');
+ok('of two stock rows with one name the one that has a cost counts; a cost of 0 is NO cost (left empty = NEEDS COST)', A[3][6] === 80 && A[4][6] === '' && /NO COST/.test(lines('INV-0950')[4][6]));
+bill('INV-0951', 'inv', '=HYPERLINK("x")', { sold: [{ no: '41862', c: 1, pcs: 1, rate: 100 }] });
+ok('a customer name is never written as a formula', ffOf('INV-0951')[0][3] === '\'=HYPERLINK("x")');
+// 10 + 11. goods in: half-way crash, many bills, unreadable lines, two lines of one design
+W.slack.ch[GCH] = { id: GCH, name: 'purchasebill-factory', msgs: [], member: true, priv: true }; P.setProperty('ACCT_GOODS_TS', '1');
+stk('W-03')[6] = 20; stk('W-03')[2] = 55; costBill('02/12/2026', ['W-03 | 100 pcs | 75 = 7,500.00']);
+const realRange = SM.getRange; let boom = 1; SM.getRange = (...a) => { const R = realRange(...a); if (boom && a.length === 4) { boom = 0; return { setValues: () => { throw new Error('killed'); } }; } return R; };
+let threw = ''; try { relay.ctx.acctGoods(P); } catch (e) { threw = String(e.message); } SM.getRange = realRange;
+g = relay.ctx.acctGoods(P);
+ok('a run that dies between the cost and the stock line is finished from its note: still 71.6667, ONE line in (' + threw + ' / ' + stk('W-03')[2] + ')', threw === 'killed' && stk('W-03')[2] === 71.6667 && MOVES.filter(r => r[1] === 'W-03' && String(r[5]).indexOf('CB-') === 0).length === 1 && GI().filter(r => r[1] === 'W-03').length === 1);
+costBill('03/12/2026', ['SJ-88001 | 100 pcs | 75 = 7,500.00', 'SJ-88001 | 50 pcs | 80 = 4,000.00', '*SJ-88002* | 2 pcs | 10 = 20.00', 'SJ-88003 | 24 | 146.625 = 3,519.00', 'SJ-88004 | 10 pcs | 146,625 = 3.519,00', 'SJ-88005 | ten pcs | 5 = 50']);
+g = relay.ctx.acctGoods(P); const cb = n => MOVES.filter(r => r[1] === n && String(r[5]).indexOf('CB-') === 0);
+ok('two lines of one design in one bill are both counted (100 + 50); bold and a missing "pcs" are read (' + g + ')', cb('SJ-88001').length === 2 && cb('SJ-88001')[0][2] + cb('SJ-88001')[1][2] === 150 && cb('SJ-88002').length === 1 && cb('SJ-88003').length === 1 && cb('SJ-88003')[0][2] === 24);
+ok('a line whose pieces x cost is not its total, or that cannot be read, changes NOTHING and is listed as COULD NOT READ', cb('SJ-88004').length === 0 && cb('SJ-88005').length === 0 && !stk('SJ-88004') && GI().filter(r => /COULD NOT READ/.test(String(r[10]))).length === 2 && /2 line\(s\) COULD NOT BE READ/.test(GI()[1][0]));
+g = relay.ctx.acctGoods(P); ok('read again: the unreadable lines are not listed twice (' + g + ')', GI().filter(r => /COULD NOT READ/.test(String(r[10]))).length === 2);
+for (let i = 0; i < 205; i++) costBill('04/12/2026', ['SJ-9' + String(1000 + i) + ' | 1 pc | 10 = 10.00']);
+g = relay.ctx.acctGoods(P); const first = g; let runs = 1; while (/more$/.test(g) && runs < 40) { g = relay.ctx.acctGoods(P); runs++; }
+ok('205 cost bills waiting (a long stop): 20 a run so a green button never waits, and every one is read, none skipped or doubled (' + first + ', ' + runs + ' runs)', first === 'ok 20 more' && runs === 11 && cb('SJ-91000').length === 1 && cb('SJ-91204').length === 1 && MOVES.filter(r => /^SJ-91\d\d\d$/.test(r[1])).length === 205);
+costBill('05/12/2026', ['SJ-81016-2 | 10 pcs | 60 = 600.00']); relay.ctx.acctGoods(P);
+ok('a cost bill for "SJ-81016-2" (the second card) goes onto SJ-81016, not onto a new design', cb('SJ-81016').length >= 1 && !stk('SJ-81016-2'));
+// ---- second independent review (29 Nov 2026)
+bill('INV-0960', 'inv', 'Nasir', { sold: [{ no: '41862', c: 1, pcs: 4, rate: 100 }] });
+j = call('bills', { op: 'put', ref: 'INV-0960', type: 'inv', name: 'Nasir', status: 'draft', total: '1', date: '2026-11-29', by: 'Imran', dev: 'bbb', data: JSON.stringify({ d: { man: [] } }) });
+ok('an OLD copy of a green bill, auto-saved as a draft from another phone, takes nothing out of the books (' + JSON.stringify(j).slice(0, 70) + ')', j.status === 'included' && lines('INV-0960').length === 1 && ffOf('INV-0960').length === 1);
+post('INV-0960', 'aaa', 'Nasir'); post('INV-0960', 'bbb', 'Nasir'); call('cust', { op: 'void', dev: 'bbb', by: 'Imran', name: 'Nasir', id: 'inv:INV-0960:bbb' });
+ok('one of TWO statement lines of a bill is taken back: the bill stays in the books', lines('INV-0960').length === 1 && ffOf('INV-0960').length === 1);
+call('cust', { op: 'void', dev: 'aaa', by: 'Muhammad', name: 'Nasir', id: 'inv:INV-0960:aaa' });
+ok('... the last one is taken back: now it goes', lines('INV-0960').length === 0 && ffOf('INV-0960').length === 0);
+// a failed write is tried again by the hourly run
+SF.insertRowsAfter = () => { throw new Error('Service error'); }; SF.max = SF.rows.length;
+j = bill('INV-0961', 'inv', 'Nasir', { sold: [{ no: '41862', c: 1, pcs: 2, rate: 100 }] });
+SF.insertRowsAfter = realIns; const hn = relay.ctx.acctHourly(P);
+ok('a bill whose lines could not be written is written by the next hourly run, once (' + j.acct + ' -> ' + hn + ')', /^err/.test(j.acct) && ffOf('INV-0961').length === 1 && lines('INV-0961').length === 1 && JSON.parse(P.getProperty('ACCT_RETRY')).length === 0);
+// what Abbas types in a 50-50 row stays
+bill('INV-0962', 'inv', 'Nasir', { sold: [{ no: '99999', c: 1, pcs: 2, rate: 0 }], man: [{ d: 'delivery box', q: '1', r: '20' }] });
+ffOf('INV-0962')[0][6] = 70; ffOf('INV-0962')[0][7] = 125; ffOf('INV-0962')[1][6] = 12;
+j = bill('INV-0962', 'inv', 'Nasir', { sold: [{ no: '99999', c: 1, pcs: 2, rate: 0 }], man: [{ d: 'delivery box', q: '1', r: '20' }] });
+ok('a cost and a price he typed in the row are still there after the bill is saved again (' + j.acct + ')', j.acct === 'same' && ffOf('INV-0962')[0][6] === 70 && ffOf('INV-0962')[0][7] === 125 && ffOf('INV-0962')[1][6] === 12);
+bill('INV-0962', 'inv', 'Nasir', { sold: [{ no: '99999', c: 1, pcs: 3, rate: 0 }], man: [{ d: 'delivery box', q: '1', r: '20' }] });
+ok('... and when the bill itself changes (2 -> 3 pcs) they are carried over to the new rows', ffOf('INV-0962')[0][5] === 3 && ffOf('INV-0962')[0][6] === 70 && ffOf('INV-0962')[0][7] === 125 && ffOf('INV-0962')[1][6] === 12);
+// a return follows its sale
+bill('INV-0963', 'inv', 'Customer R', { sold: [{ no: '66001', c: 1, pcs: 4, rate: 100 }] });
+STK.push(['SJ-66001', 4, 80, 320, '', '', 4, 320]); bill('RET-0963', 'rn', 'Customer R', { done: { items: [{ no: '66001', c: '1', pcs: '1', rate: '100' }] } });
+ok('the sale has no cost yet: its return has none either (not today\'s stock cost)', ffOf('RET-0963')[0][6] === '' && ffOf('RET-0963')[0][15] === 'INV-0963');
+ffOf('INV-0963')[0][6] = 60; ffOf('INV-0963')[0][8] = 80; relay.ctx.acctHourly(P);
+ok('Abbas types the cost on the sale row: the hourly run gives the return the same cost and middle price', ffOf('RET-0963')[0][6] === 60 && ffOf('RET-0963')[0][8] === 80);
+bill('INV-0964', 'inv', 'Customer R', { sold: [{ no: '41862', c: 1, pcs: 4, rate: 100 }, { no: '41862', c: 2, pcs: 4, rate: 120 }] });
+ffOf('INV-0964')[0][8] = 98.25; ffOf('INV-0964')[1][8] = 108.25;
+bill('RET-0964', 'rn', 'Customer R', { inv: 'INV-0964', done: { items: [{ no: '41862', c: '1', pcs: '2', rate: '100' }] } });
+bill('RET-0965', 'rn', 'Customer R', { inv: 'INV-0964', done: { items: [{ no: '41862', c: '1', pcs: '8', rate: '120' }] } });
+ok('an invoice has the design at two prices: the return goes on the row of ITS price, and 8 of 8 pcs is not called too many', ffOf('RET-0964')[0][8] === 98.25 && ffOf('RET-0964')[0][16] === '' && ffOf('RET-0965')[0][8] === 108.25 && !/CHECK/.test(ffOf('RET-0965')[0][16]));
+// the sheet gets the stock row's own spelling; typed lines are not invented designs
+STK.push(['V-2273 (C)', 3, 26.64, 79.92, '', '', 3, 79.92], ['JACKET HW(S)', 1, 130, 130, '', '', 1, 130], [54916, 1, 123, 123, '', '', 1, 123], ['SJ-404', 9, 150, 1350, '', '', 9, 1350]);
+bill('INV-0966', 'inv', 'Nasir', { sold: [{ no: '54916', c: 1, pcs: 1, rate: 200 }, { no: '404-2', c: 1, pcs: 1, rate: 200 }], man: [{ d: 'V-2273 (C) old', q: '1', r: '40' }, { d: '2 boxes delivery', q: '2', r: '10' }, { d: '4 pcs 41862', q: '4', r: '100' }, { d: 'C2 4 pcs', q: '4', r: '50' }, { d: '45 pcs lace', q: '45', r: '1' }] });
+STK.push(['SJ-45', 11, 126, 1386, '', '', 11, 1386]); bill('INV-0966', 'inv', 'Nasir ', { sold: [{ no: '54916', c: 1, pcs: 1, rate: 200 }, { no: '404-2', c: 1, pcs: 1, rate: 200 }], man: [{ d: 'V-2273 (C) old', q: '1', r: '40' }, { d: '2 boxes delivery', q: '2', r: '10' }, { d: '4 pcs 41862', q: '4', r: '100' }, { d: 'C2 4 pcs', q: '4', r: '50' }, { d: '45 pcs lace', q: '45', r: '1' }, { d: 'x', q: '1', r: '1' }] });
+A = ffOf('INV-0966'); const mvN = lines('INV-0966').map(r => r[1]);
+ok('the stock row\'s OWN spelling is written (54916, SJ-404 for "404-2", "V-2273 (C)") so the stock formulas find it (' + JSON.stringify(mvN) + ')', String(mvN[0]) === '54916' && mvN[1] === 'SJ-404' && mvN[2] === 'V-2273 (C)' && A[2][6] === 26.64);
+ok('"2 boxes delivery", "4 pcs 41862", "C2 4 pcs", "45 pcs lace" (there IS a design SJ-45) are typed lines to CHECK - never invented designs, no stock line', mvN.length === 3 && A.length === 8 && A.slice(3).every(r => /^\(typed\)/.test(r[4]) && /CHECK - typed line/.test(r[16])));
+const gp = relay.ctx.acctGoodsParse;
+const real = '*COST BILL — 21/11/2026*\n\nSJ-12164 | 24 pcs | 146.625 = 3,519.00\nSJ-64472 (sample) | 1 pc | 92.875 = 92.88\nTOTAL: *3,611.88 AED*\n\n```SJ-12164 | 24 pcs\n  LINK 3 + LINK 2 96 + RATE 20 = 119.00\n  FABRIC    -            4.25 yds @ 6.50    = 27.625\n  per pc 146.625  x 24 = 3,519.00\n  rate: 146.625 x 1.35 = 197.94375 -> 198\n  decodes: G.H = 6.50\n```\n```SJ-64472 | 1 pc  (sample)\n  per pc 92.875  x 1 = 92.88\n```';
+let pr = gp(real), pq = gp(real.split('\n').map(l => '&gt; ' + l).join('\n'));
+ok('a real cost bill parses: both designs, the date, nothing unreadable - also when Slack sends it as a quote (' + JSON.stringify(pr.lines) + ')', pr.date === '2026-11-21' && pr.lines.length === 2 && pr.lines[0].dz === 'SJ-12164' && pr.lines[0].pcs === 24 && pr.lines[0].cost === 146.625 && pr.lines[1].dz === 'SJ-64472' && pr.bad.length === 0 && pq.lines.length === 2 && pq.bad.length === 0);
+ok('a chat line that only mentions a cost bill, and a total that is 0.50 out, are not goods', gp('about the cost bill:\nSJ-1 | 2 pcs | 5 = 10').lines.length === 0 && gp('COST BILL\nSJ-41862 | 10 pcs | 14 = 139.50').lines.length === 0 && gp('COST BILL\nSJ-41862 | 10 pcs | 14 = 139.50').bad.length === 1);
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
-ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && j.acct === 'err');
+ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29c';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -254,7 +254,7 @@ function facNotifyScan(P, why) {
 }
 function facNotifyTick() {                                       // the fallback timer: fires every minute, scans Slack every 5 min, 08:00-23:00 Dubai (22 Nov 2026; a message still notifies at once through Slack's push, day and night)
   UF.src = 'timer:notify';
-  try { var P = PropertiesService.getScriptProperties(); try { facDailyTick(P); } catch (e) {}   // 22 Oct 2026: the daily closing report at 10 pm (checked every minute, no outside call until it posts)
+  try { var P = PropertiesService.getScriptProperties(); try { facDailyTick(P); } catch (e) {} try { acctGoodsTick(P); } catch (e) {} UF.src = 'timer:notify';   // 22 Oct 2026: the daily closing report at 10 pm (checked every minute, no outside call until it posts)
     if (!tickDue('notify', 5)) return;
     try { facNotifyScan(P, 'tick'); } catch (e) {} } finally { try { ufFlush(); } catch (x) {} }
 }
@@ -2540,6 +2540,7 @@ function cust(reqText, P) {
           String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 20), now, ''];
         var have = L.es.filter(function (e) { return e.id === id; })[0];
         if (have) L.E.getRange(have.row, 1, 1, row.length).setValues([row]); else L.E.appendRow(row);
+        var am2 = /^(inv|rn):([^:]+):/.exec(id); if (am2) acctUnvoid(P, ss, am2[2].toUpperCase());   // an undone bill whose line is posted again counts again in the accounts sheet
         L = custLoad(ss); var b2 = custBal(L, key);
         return out({ ok: true, made: made, name: b2.name, bal: b2.bal, n: b2.n });
       }
@@ -2547,7 +2548,7 @@ function cust(reqText, P) {
         var hv = L.es.filter(function (e) { return e.id === String(req.id || ''); })[0];
         if (hv && !owner && String(hv.dev || '') !== String(req.dev || '')) return out({ ok: false, error: NOOWN });   // a phone takes back only its own line (Undo)
         if (hv && !hv.voided) L.E.getRange(hv.row, 13).setValue(new Date().toISOString() + ' ' + String(req.by || '').slice(0, 30));
-        var am = hv && /^(inv|rn):([^:]+):/.exec(hv.id); if (am) acctBill(P, am[2].toUpperCase(), am[1], 'void', '', [], true);   // 29 Nov 2026: Undo takes the bill's stock lines out of the accounts sheet too
+        var am = hv && /^(inv|rn):([^:]+):/.exec(hv.id); if (am && !L.es.some(function (e) { return e.id !== hv.id && !e.voided && e.id.indexOf(am[1] + ':' + am[2] + ':') === 0; })) { try { acctVoid(P, am[2].toUpperCase(), true); } catch (eV) {} acctBill(P, am[2].toUpperCase(), am[1], 'void', '', [], true); }   // not while another phone's line of the same bill is still on the statement   // 29 Nov 2026: Undo takes the bill's stock lines out of the accounts sheet too
         var b3 = hv ? custBal(custLoad(ss), hv.key) : null;
         return out({ ok: true, name: b3 && b3.name, bal: b3 && b3.bal });
       }
@@ -2604,74 +2605,243 @@ function hex(bytes) { return bytes.map(function (x) { return ('0' + (x & 255).to
 // STATUS: draft (made) -> sent (Send PDF pressed) -> included (Include & share pressed). 'deleted' hides a row. DATA = the app's JSON, in 45k chunks.
 // ---------------------------------------------------------------------------------------------------------------------------------
 // ACCOUNTS SHEET (Abbas, 29 Nov 2026: "whenever we sell goods and press green it is written off from the stock in Google Sheets; a return
-// bill puts it back - so I can open my accounts in Google Sheets"). Trial book "SJ Accounts (trial)" (ACCT_ID - an id, not a secret; the
-// file is private to the script's own Google account). Tab "SJ Stock moves": one line per design of a bill. The line follows the BILL:
-// written when the bill is saved as included (green button / Return & share), taken away when the bill goes back (Undo) or is deleted -
-// first every line of that bill number is removed, then the new ones are written, so a bill saved ten times is there ONCE.
-// Cost per piece = the cost in the tab "SJ Stock" at that moment (kept in the line); a design that is not in that tab is still written,
-// marked NOT IN THE STOCK LIST, and the sheet lists it for Abbas. No outside call (SpreadsheetApp only). Off: property ACCT_OFF = 1.
+// bill puts it back; do the 50-50 yourself; take the new goods from the cost bills; the cost is the average"). Trial book "SJ Accounts
+// (trial)" (ACCT_ID - an id, not a secret; the file is private to the script's own Google account). No figures live in this repo.
+//   "SJ Stock"        one row per design: opening pcs, cost per pc (C), in / out / now by formula over the moves tab.
+//   "SJ Stock moves"  one line per design of a bill (sale = out, return = in) and per cost-bill line (goods made = in).
+//   "SJ-SM 50-50"     one row per design of a bill = SJ's sale to SM and SM's purchase at the middle price (cost + selling price) / 2 -
+//                     a loss is halved the same way. The amounts are FORMULAS of the row: a cost / price typed there later recalculates it.
+//   "SJ Goods in"     the cost bills read from Slack, with the stock and cost before and the new average.
+// RULES (each one came out of an independent review of the first version, 29 Nov 2026):
+//  * the lines follow the BILL: wanted lines are compared with what is there; nothing changed = nothing is touched (so an old sale keeps the
+//    cost it was sold at, and a cost Abbas typed in the 50-50 row stays). Changed = the new lines are written FIRST, the old ones deleted after.
+//  * Undo sticks: a bill whose statement line was taken back (`cust` void) is remembered (ACCT_VOID) and stays out until that line is posted again.
+//  * a RETURN reverses the sale it came from: the invoice it was made against (d.inv), else THIS customer's own newest invoice of that design -
+//    never another customer's, never a nameless match; its cost and middle price are copied from that sale; once chosen it is kept.
+//  * one spelling of a design everywhere (acctKey): "Sj = 41862", "SH-41862", "41862" = SJ-41862; SK-1462 / W-03 stay; "81016-2" (the 2nd READY
+//    card) counts on SJ-81016 unless the stock list has a design of exactly that name; "75308-B" is its own design.
+//  * typed invoice lines (d.man) count too, unless the same design is already among the tapped ones (a sold-out design is kept as a typed line).
+//  * a design with no cost (or cost 0) is written with the cost EMPTY = NEEDS COST. Text is never written as a formula.
+//  * the sheet gets the stock row's OWN spelling of a design (its In / Out formulas look for exactly that text).
+//  * only a save that SAYS included writes lines (an old copy of the bill on another phone, saved as a draft, changes nothing), and it is
+//    done inside the bill's own lock from the copy just saved. A write that fails is noted (ACCT_RETRY) and tried again every hour.
+//  * a return row follows its sale: every hour its cost and middle price are set to the sale row's (a cost Abbas typed there later).
+// A sheet that cannot be opened never stops the bill (ACCT_ERR). Off: property ACCT_OFF = 1. No outside call except the hourly cost-bill read.
 var ACCT_ID = '1qW1L5uAEo0xW-4NrqPA3wt9I9l0bS4rUVd_zNJBf5Tw';
-function acctDesign(no) { var s = String(no || '').toUpperCase().replace(/^S[JH]\s*[-=]?\s*/, '').replace(/[~_]/g, '-').replace(/-\d{1,2}$/, '').replace(/-+$/, '').trim(); return s ? 'SJ-' + s : ''; }   // "81016-2" = the 2nd READY card of 81016; "75308-B" is its own design
-function acctLines(type, data) {
-  var j = {}; try { j = JSON.parse(data); } catch (e) { return []; }
-  var d = j.d || {}, src = type === 'rn' ? ((d.done && d.done.items) || d.items || []) : (d.sold || []), by = {}, order = [];
-  src.forEach(function (l) { var dz = acctDesign(l.no), pcs = +l.pcs || 0, rate = +l.rate || 0; if (!dz || !(pcs > 0)) return; var k = dz + '|' + rate;
-    if (!by[k]) { by[k] = { dz: dz, pcs: 0, rate: rate, cols: [] }; order.push(k); } by[k].pcs += pcs; if (l.c !== undefined && l.c !== '') by[k].cols.push('C' + l.c + ' ' + pcs); });
-  var res = order.map(function (k) { return by[k]; }); res.inv = type === 'rn' ? String(d.inv || '').trim().toUpperCase() : ''; return res;
-}
-// 50-50 by itself (Abbas, 29 Nov 2026: "you just do the 50-50 yourself ... show me somewhere, just for the confirmation"). Tab "SJ-SM 50-50":
-// one row per design of a green bill = SJ's sale to SM and SM's purchase, at the middle price = (cost + selling price) / 2 - a loss is
-// halved the same way. The amounts are FORMULAS in the row, so a cost or price corrected in the sheet later recalculates it. A RETURN is
-// the sale it came from, turned round: the invoice the return was made against (d.inv), else THIS customer's own last sale of that design -
-// never another customer's price (his accounting app took the last purchase of the one customer "SM" and got it wrong); its cost and
-// middle price are copied from that sale row, pieces are minus. What cannot be decided is said in the Note column (CHECK ...).
 var ACCT_FF = 'SJ-SM 50-50';
 var ACCT_FF_HEAD = ['Date', 'Bill', 'Sale / return', 'Customer', 'Design', 'Pieces', 'Cost per pc', 'Sold at per pc', 'Middle price per pc (SJ to SM)', 'SJ sells to SM = SM buys', 'SM sells to the customer', 'Cost of the goods', 'SJ profit', 'SM profit', 'Status', 'Return of bill', 'Note', 'Written at'];
-function acctFF(ss, ref, type, lines, vals, cost, now) {
-  var F = ss.getSheetByName(ACCT_FF);
-  if (!F) { if (!lines.length) return 0; F = ss.insertSheet(ACCT_FF); F.appendRow(ACCT_FF_HEAD); F.setFrozenRows(1); }
-  var rows = F.getDataRange().getValues();
-  for (var i = rows.length - 1; i >= 1; i--) if (String(rows[i][1]).trim().toUpperCase() === ref) { F.deleteRow(i + 1); rows.splice(i, 1); }
-  if (!lines.length) return 0;
-  var ret = type === 'rn', ck = custKey(vals[2]), inv = lines.inv || '', r0 = F.getLastRow() + 1;
-  var add = lines.map(function (l, k) {
-    var r = r0 + k, c = cost[l.dz], mid = '=IF(OR(G' + r + '="",H' + r + '=""),"",ROUND((G' + r + '+H' + r + ')/2,2))', from = '', note = [];
-    if (ret) {
-      var sales = rows.filter(function (x, n) { return n >= 1 && x[2] === 'sale' && String(x[4]).trim().toUpperCase() === l.dz; });
-      var cand = inv ? sales.filter(function (x) { return String(x[1]).trim().toUpperCase() === inv; }) : [];
-      if (!cand.length) { cand = sales.filter(function (x) { return custKey(x[3]) === ck; });
-        if (inv && cand.length) note.push('not on ' + inv + ' - used his last sale of it');
-        var pr = {}; cand.forEach(function (x) { pr[x[7]] = 1; }); if (Object.keys(pr).length > 1) note.push('CHECK - he bought it on ' + cand.length + ' bills at different prices, the last one is used'); }
-      var o = cand[cand.length - 1];
-      if (o) { from = o[1]; if (typeof o[6] === 'number') c = o[6]; if (typeof o[8] === 'number') mid = o[8];
-        if (typeof o[7] === 'number' && o[7] !== l.rate) note.push('returned at ' + l.rate + ', sold at ' + o[7]); }
-      else note.push('CHECK - no sale of this design to this customer is in this sheet');
-    }
-    return [vals[5] || now.slice(0, 10), ref, ret ? 'return' : 'sale', vals[2] || '', l.dz, ret ? -l.pcs : l.pcs, c === undefined ? '' : c, l.rate, mid,
-      '=IF(I' + r + '="","",F' + r + '*I' + r + ')', '=F' + r + '*H' + r, '=IF(G' + r + '="","",F' + r + '*G' + r + ')', '=IF(OR(J' + r + '="",L' + r + '=""),"",J' + r + '-L' + r + ')', '=IF(J' + r + '="","",K' + r + '-J' + r + ')',
-      ret ? '=IF(G' + r + '="","NEEDS COST","ok")' : '=IF(G' + r + '="","NEEDS COST",IF(H' + r + '=0,"NO PRICE - check",IF(H' + r + '<G' + r + ',"below cost","ok")))', from, note.join(' · '), now];   // a return is judged by its Note, not by its price
-  });
-  F.getRange(r0, 1, add.length, 18).setValues(add);
-  return add.length;
+function acctTxt(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
+function acctRoom(sh, last, cols) { var mx = sh.getMaxRows(); if (last > mx) sh.insertRowsAfter(mx, last - mx + 200); if (cols) { var mc = sh.getMaxColumns(); if (cols > mc) sh.insertColumnsAfter(mc, cols - mc); } }
+function acctDel(sh, rows) {                                    // delete these row numbers, bottom up, a block at a time
+  rows = rows.slice().sort(function (a, b) { return b - a; });
+  for (var i = 0; i < rows.length;) { var j = i; while (j + 1 < rows.length && rows[j + 1] === rows[j] - 1) j++; sh.deleteRows(rows[j], j - i + 1); i = j + 1; }
 }
-function acctBill(P, ref, type, status, data, vals, held) {   // held = the caller already holds the script lock
+function acctKey(name) {
+  var s = String(name || '').toUpperCase().replace(/\*/g, '').replace(/\s+/g, '').replace(/[~_]/g, '-').replace(/-+$/, '');
+  var m = /^S[JH][-=:]*(\d[A-Z0-9()\-]*)$/.exec(s); if (m) return 'SJ-' + m[1];
+  if (/^\d[A-Z0-9()\-]*$/.test(s)) return 'SJ-' + s;
+  return s;
+}
+function acctResolve(key, stock) { if (stock[key]) return key; var m = /^(SJ-\d{3,})-\d{1,2}$/.exec(key); return m ? m[1] : key; }
+function acctName(key, stock) { return stock[key] ? stock[key].name : key; }   // the stock row's OWN spelling goes into the sheet, so its In / Out formulas find the line
+function acctStock(St) {                                        // design -> {row, cost (0 = none), now}; of two rows with one name the one that has a cost counts
+  var map = {}; if (!St) return map;
+  St.getDataRange().getValues().forEach(function (r, i) { if (i < 4) return; var raw = String(r[0] || '').trim(); if (!raw || raw.charAt(0) === '(') return;
+    var k = acctKey(raw), cost = typeof r[2] === 'number' && r[2] > 0 ? r[2] : 0, now = typeof r[6] === 'number' ? r[6] : 0;
+    if (!map[k] || (!map[k].cost && cost)) map[k] = { row: i + 1, cost: cost, now: now, name: raw }; });
+  return map;
+}
+function acctLines(type, data, stock) {
+  var j = {}; try { j = JSON.parse(data); } catch (e) { return []; }
+  var d = j.d || {}, by = {}, order = [], seen = {}; if (!Array.isArray(d.sold)) d.sold = []; if (!Array.isArray(d.man)) d.man = [];
+  function add(no, pcs, rate, col, typed) { pcs = +pcs || 0; rate = +rate || 0; if (!(pcs > 0)) return;
+    var dz = no ? acctResolve(acctKey(no), stock) : '', k = (dz || String(typed || '').slice(0, 60).trim()) + '|' + rate;
+    if (!by[k]) { by[k] = { dz: dz, pcs: 0, rate: rate, cols: [], typed: dz ? '' : String(typed || '').slice(0, 60).trim() }; order.push(k); }
+    by[k].pcs += pcs; if (col !== undefined && col !== '') by[k].cols.push('C' + col + ' ' + pcs); }
+  if (type === 'rn') ((d.done && d.done.items) || d.items || []).forEach(function (l) { add(l.no, l.pcs, l.rate, l.c); });
+  else {
+    (d.sold || []).forEach(function (l) { if (!String(l.no || '').trim()) return; add(l.no, l.pcs, l.rate, l.c); seen[acctResolve(acctKey(l.no), stock)] = 1; });
+    (d.man || []).forEach(function (m) { var text = String(m.d || '').trim(); if (!text && !m.fz) return;
+      var no = String(m.fz || '').trim();                                           // a typed line counts as a design only when it clearly names one
+      if (!no) { var mm = /^(S[JHK]\s*[-=]?\s*\d[\dA-Za-z\-]*|\d{4,}(?:-[A-Za-z0-9]{1,3})?)(?![\dA-Za-z])/i.exec(text); no = mm ? mm[1] : ''; if (!no && /^[A-Za-z]/.test(text)) { var kt = acctKey(text), best = ''; Object.keys(stock).forEach(function (sk) { if (sk.length >= 4 && sk.length > best.length && kt.indexOf(sk) === 0 && !/\d/.test(kt.charAt(sk.length))) best = sk; }); if (best) no = stock[best].name; } }   // or the text begins with a name of the stock list
+      if (no && seen[acctResolve(acctKey(no), stock)]) return;                       // the same design is already among the tapped lines
+      add(no, m.q, m.r, undefined, '(typed) ' + text); });
+  }
+  var res = order.map(function (k) { return by[k]; }); res.inv = type === 'rn' ? String(d.inv || '').trim().toUpperCase() : ''; return res;
+}
+function acctVoid(P, ref, on) {                                 // on: true = remember, false = forget, undefined = ask
+  var v = {}; try { v = JSON.parse(P.getProperty('ACCT_VOID') || '{}') || {}; } catch (e) { v = {}; }
+  if (on === undefined) return !!v[ref];
+  if (on) v[ref] = Date.now(); else { if (!v[ref]) return false; delete v[ref]; }
+  var ks = Object.keys(v); if (ks.length > 200) { ks.sort(function (a, b) { return v[a] - v[b]; }).slice(0, ks.length - 200).forEach(function (k) { delete v[k]; }); }
+  P.setProperty('ACCT_VOID', JSON.stringify(v)); return true;
+}
+function acctRetry(P, ref, on) {                                // bills whose lines could not be written: tried again every hour from the saved bill
+  var v = []; try { v = JSON.parse(P.getProperty('ACCT_RETRY') || '[]') || []; } catch (e) { v = []; }
+  if (on === undefined) return v;
+  v = v.filter(function (x) { return x !== ref; }); if (on) v.push(ref); P.setProperty('ACCT_RETRY', JSON.stringify(v.slice(-150))); return v;
+}
+function acctFromBills(P, bookSs, ref, held) {                  // write the accounts lines of a bill from its saved copy
+  var rows = billsSheet(bookSs).getDataRange().getDisplayValues(), r = null; rows.forEach(function (x, i) { if (i && x[0] === ref) r = x; });
+  if (!r) return 'no bill';
+  return acctBill(P, ref, r[1], r[3], r.slice(9).map(function (x) { return String(x || '').replace(/^J/, ''); }).join(''), r.slice(0, 9), held);
+}
+function acctUnvoid(P, bookSs, ref) {                           // the statement line of an undone bill was posted again: the bill counts again
+  try { if (acctVoid(P, ref, false)) acctFromBills(P, bookSs, ref, true); } catch (e) { try { acctRetry(P, ref, true); } catch (e2) {} }
+}
+function acctBill(P, ref, type, status, data, vals, held) {     // held = the caller already holds the script lock
   if (P.getProperty('ACCT_OFF') || (type !== 'inv' && type !== 'rn')) return '';
+  var step = 'open', res = '';
   try {
     var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), M = ss.getSheetByName('SJ Stock moves'); if (!M) return 'no tab';
-    var lines = status === 'included' ? acctLines(type, data) : [];
-    var lock = held ? null : LockService.getScriptLock(); if (lock) lock.waitLock(15000);
+    var lock = held ? null : LockService.getScriptLock(); if (lock) lock.waitLock(20000);
     try {
-      var rows = M.getDataRange().getDisplayValues(), had = 0;
-      for (var i = rows.length - 1; i >= 1; i--) if (String(rows[i][5]).trim().toUpperCase() === ref) { M.deleteRow(i + 1); had++; }
-      if (!lines.length) { acctFF(ss, ref, type, lines, vals, {}, ''); return had ? 'removed' : ''; }
-      var cost = {}; var St = ss.getSheetByName('SJ Stock'); if (St) St.getDataRange().getValues().forEach(function (r) { var n = String(r[0] || '').trim().toUpperCase(); if (/^S[JKH]-|^[A-Z]+-/.test(n) && typeof r[2] === 'number' && cost[n] === undefined) cost[n] = r[2]; });
-      var now = new Date().toISOString(), add = lines.map(function (l) { var known = cost[l.dz] !== undefined, ret = type === 'rn';
-        return [vals[5] || now.slice(0, 10), l.dz, ret ? l.pcs : '', ret ? '' : l.pcs, known ? cost[l.dz] : '', ref, (ret ? 'return' : 'sale') + (known ? '' : ' - NOT IN THE STOCK LIST'), vals[2] || '', vals[7] || '', now, l.rate || '', l.cols.join(' ')]; });
-      M.getRange(M.getLastRow() + 1, 1, add.length, 12).setValues(add);
-      acctFF(ss, ref, type, lines, vals, cost, now);
-      return 'ok ' + add.length;
+      var F = ss.getSheetByName(ACCT_FF); if (!F) { F = ss.insertSheet(ACCT_FF); F.appendRow(ACCT_FF_HEAD); F.setFrozenRows(1); }
+      var stock = acctStock(ss.getSheetByName('SJ Stock')), ret = type === 'rn';
+      var lines = status === 'included' && !acctVoid(P, ref) ? acctLines(type, data, stock) : [];
+      var mv = M.getDataRange().getValues(), ff = F.getDataRange().getValues(), oldM = [], oldF = [], keep = {}, sales = {};
+      mv.forEach(function (r, i) { if (i && String(r[5]).trim().toUpperCase() === ref) oldM.push(i + 1); });
+      ff.forEach(function (r, i) { if (!i) return; var b = String(r[1]).trim().toUpperCase(), dk = acctKey(r[4]);
+        if (b === ref) { oldF.push(i + 1); (keep[dk] = keep[dk] || []).push({ pcs: Math.abs(+r[5] || 0), cost: r[6], rate: r[7], from: String(r[15] || '').trim().toUpperCase() }); }
+        else if (r[2] === 'sale') (sales[dk] = sales[dk] || []).push({ bill: b, n: +((b.match(/(\d+)\s*$/) || [])[1] || 0), cust: custKey(r[3]), pcs: +r[5] || 0, cost: r[6], rate: r[7], mid: r[8] }); });
+      var cust = String(vals[2] || ''), ck = custKey(cust), now = new Date().toISOString(), day = String(vals[5] || '') || now.slice(0, 10);
+      var want = lines.map(function (l) {
+        var name = l.dz ? acctName(l.dz, stock) : l.typed, dk = acctKey(name), olds = keep[dk] || [], old = null, oi = -1;
+        olds.forEach(function (o, i) { if (oi < 0 && !o.used && o.pcs === l.pcs) oi = i; }); if (oi < 0) olds.forEach(function (o, i) { if (oi < 0 && !o.used) oi = i; });
+        if (oi >= 0) { old = olds[oi]; old.used = 1; }
+        var c = old && typeof old.cost === 'number' ? old.cost : (l.dz && stock[l.dz] && stock[l.dz].cost ? stock[l.dz].cost : '');   // what he typed in the row, else the stock's cost
+        var rate = !l.rate && old && typeof old.rate === 'number' && old.rate > 0 ? old.rate : l.rate, mid = null, from = '', note = [];   // a price he typed for a line sold at 0 stays
+        if (!l.dz) note.push('CHECK - typed line, no design number read');
+        if (ret && l.dz) {
+          var all = sales[dk] || [], cand = [], inv = lines.inv;
+          if (old && old.from) cand = all.filter(function (x) { return x.bill === old.from; });                 // once chosen, kept
+          if (!cand.length && inv) cand = all.filter(function (x) { return x.bill === inv; });
+          if (!cand.length && ck) { cand = all.filter(function (x) { return x.cust === ck; });
+            if (inv && cand.length) note.push('not on ' + inv + ' - his newest invoice of it is used');
+            var pr = {}; cand.forEach(function (x) { pr[x.rate] = 1; }); if (Object.keys(pr).length > 1) note.push('CHECK - he bought it on ' + cand.length + ' bills at different prices, the newest is used'); }
+          cand.sort(function (a, b) { return a.n - b.n; }); var o = cand[cand.length - 1];
+          if (o) { var same = cand.filter(function (x) { return x.bill === o.bill; }), exact = same.filter(function (x) { return x.rate === l.rate; }); if (exact.length) o = exact[exact.length - 1];
+            var sold = 0; same.forEach(function (x) { sold += x.pcs; });
+            from = o.bill; c = typeof o.cost === 'number' ? o.cost : ''; if (typeof o.mid === 'number') mid = o.mid;      // the sale has no cost yet = the return has none either
+            if (typeof o.rate === 'number' && o.rate !== l.rate) note.push('returned at ' + l.rate + ', sold at ' + o.rate);
+            if (l.pcs > sold) note.push('CHECK - ' + l.pcs + ' pcs returned, ' + sold + ' were on ' + o.bill); }
+          else note.push(ck ? 'CHECK - no sale of this design to this customer is in this sheet' : 'CHECK - the return has no customer name');
+        }
+        return { l: l, name: name, dk: dk, c: c, rate: rate, mid: mid, from: from, note: note.join(' · ') };
+      });
+      // nothing changed? then nothing is touched (price and cost are not compared: a green bill is locked, and what Abbas typed in the row must stay)
+      var haveM = oldM.map(function (n) { var r = mv[n - 1]; return [acctKey(r[1]), +r[2] || 0, +r[3] || 0, custKey(r[7])].join('|'); }).sort().join('\n');
+      var wantM = want.filter(function (w) { return w.l.dz; }).map(function (w) { return [w.dk, ret ? w.l.pcs : 0, ret ? 0 : w.l.pcs, custKey(acctTxt(cust))].join('|'); }).sort().join('\n');
+      var haveF = oldF.map(function (n) { var r = ff[n - 1]; return [acctKey(r[4]), +r[5] || 0, custKey(r[3]), String(r[15] || '').trim().toUpperCase()].join('|'); }).sort().join('\n');
+      var wantF = want.map(function (w) { return [w.dk, ret ? -w.l.pcs : w.l.pcs, custKey(acctTxt(cust)), w.from].join('|'); }).sort().join('\n');
+      if (haveM === wantM && haveF === wantF) res = want.length ? 'same' : '';
+      else {
+        step = 'moves';                                           // the new lines first ...
+        var addM = want.filter(function (w) { return w.l.dz; }).map(function (w) { var l = w.l;
+          return [day, w.name, ret ? l.pcs : '', ret ? '' : l.pcs, w.c, ref, (ret ? 'return' : 'sale') + (w.c === '' ? ' - NOT IN THE STOCK LIST / NO COST' : ''), acctTxt(cust), acctTxt(vals[7] || ''), now, w.rate, l.cols.join(' ')]; });
+        if (addM.length) { var rm = M.getLastRow() + 1; acctRoom(M, rm + addM.length, 12); M.getRange(rm, 1, addM.length, 12).setValues(addM); }
+        step = '50-50';
+        if (want.length) { var r0 = F.getLastRow() + 1; acctRoom(F, r0 + want.length, 18);
+          F.getRange(r0, 1, want.length, 18).setValues(want.map(function (w, i) { var r = r0 + i, l = w.l;
+            return [day, ref, ret ? 'return' : 'sale', acctTxt(cust), acctTxt(w.name), ret ? -l.pcs : l.pcs, w.c, w.rate,
+              w.mid !== null ? w.mid : '=IF(OR(G' + r + '="",H' + r + '=""),"",ROUND((G' + r + '+H' + r + ')/2,2))',
+              '=IF(I' + r + '="","",F' + r + '*I' + r + ')', '=F' + r + '*H' + r, '=IF(G' + r + '="","",F' + r + '*G' + r + ')', '=IF(OR(J' + r + '="",L' + r + '=""),"",J' + r + '-L' + r + ')', '=IF(J' + r + '="","",K' + r + '-J' + r + ')',
+              ret ? '=IF(G' + r + '="","NEEDS COST","ok")' : '=IF(G' + r + '="","NEEDS COST",IF(H' + r + '=0,"NO PRICE - check",IF(H' + r + '<G' + r + ',"below cost","ok")))', w.from, w.note, now]; })); }
+        step = 'clean'; acctDel(M, oldM); acctDel(F, oldF);       // ... then the old ones go (they sit above the new ones: their row numbers have not moved)
+        res = want.length ? 'ok ' + want.length : 'removed';
+      }
+      try { if (acctRetry(P).indexOf(ref) >= 0) acctRetry(P, ref, false); } catch (eR) {}
+      return res;
     } finally { if (lock) lock.releaseLock(); }
-  } catch (e) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' ' + ref + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} return 'err'; }
+  } catch (e) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' ' + ref + ' (' + step + ') ' + String(e.message || e).slice(0, 200)); acctRetry(P, ref, true); } catch (e2) {} return 'err ' + step; }
+}
+function acctHourly(P) {                                        // every hour: bills that could not be written are tried again; a return follows its sale (a cost typed on the sale later)
+  var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), todo = acctRetry(P).slice(0, 10), n = 0;
+  if (todo.length) { var book = custBook(P); todo.forEach(function (ref) { try { if (!/^err/.test(String(acctFromBills(P, book, ref)))) { acctRetry(P, ref, false); n++; } } catch (e) {} }); }
+  var F = ss.getSheetByName(ACCT_FF); if (!F) return n;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var ff = F.getDataRange().getValues(), sale = {};
+    ff.forEach(function (r, i) { if (i && r[2] === 'sale') sale[String(r[1]).trim().toUpperCase() + '|' + acctKey(r[4]) + '|' + r[7]] = sale[String(r[1]).trim().toUpperCase() + '|' + acctKey(r[4])] = r; });
+    ff.forEach(function (r, i) { if (!i || r[2] !== 'return' || !String(r[15] || '').trim()) return; var b = String(r[15]).trim().toUpperCase(), s = sale[b + '|' + acctKey(r[4]) + '|' + r[7]] || sale[b + '|' + acctKey(r[4])]; if (!s) return;
+      var c = typeof s[6] === 'number' ? s[6] : '', mid = typeof s[8] === 'number' ? s[8] : '';
+      if (r[6] !== c) { F.getRange(i + 1, 7).setValue(c); n++; }
+      if (mid !== '' && r[8] !== mid) { F.getRange(i + 1, 9).setValue(mid); n++; } });
+  } finally { lock.releaseLock(); }
+  return n;
+}
+// NEW GOODS (Abbas, 29 Nov 2026: "when a card gets to finish the cost bill goes to #purchasebill-factory - go there, pick the design up
+// and put it in the stock; the cost must be the AVERAGE like my accounting app: 20 pcs left at 55 + new ones at 75 = one figure").
+// Every hour (08:00-23:00 Dubai, one Slack call a page) the relay reads the cost bills posted after the trial's opening stock: lines
+// "SJ-12164 | 24 pcs | 146.625 = 3,519.00" under a COST BILL heading. Each line ONCE (ref CB-<slack ts>): it is first noted in "SJ Goods in"
+// with the stock and cost before and the new average (that note is the plan: a run that dies half-way is finished from it, never averaged
+// twice), then the design's cost in "SJ Stock" is set, then the pieces go IN on the moves tab. New average = (pcs in stock x cost + new pcs x
+// batch cost) / total; a design that is new, empty or below zero takes the batch cost. A line that cannot be read, or whose pieces x cost is
+// not its total, is written as COULD NOT READ and changes nothing. The bot (SJ Memo) must be in the channel.
+var ACCT_GOODS_CH = 'C0C406W7D7A', ACCT_GOODS_FROM = 1795959900;   // #purchasebill-factory; bills posted after 29 Nov 2026 13:45 UTC (the opening stock holds everything before)
+var ACCT_GOODS_HEAD = ['Date', 'Design', 'Pieces in', 'Cost per pc (this batch)', 'Value', 'In stock before (pcs)', 'Cost before', 'NEW average cost', 'Cost bill', 'Written at', 'Note'];
+function acctGoodsParse(text) {                                 // -> {date, lines: [{dz, pcs, cost}], bad: [text]}
+  var t = String(text || '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&'), res = { date: '', lines: [], bad: [] };
+  if (!/^[\s>*_`]*COST\s+BILL/i.test(t)) return res;
+  var dm = /COST\s+BILL[^0-9]{0,12}(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/i.exec(t); if (dm) res.date = dm[3] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[1]).slice(-2);
+  var by = {};
+  t.split('\n').forEach(function (ln) {
+    var s = ln.replace(/^[\s>`•*_-]+/, '').replace(/[*_`]/g, ''); if ((s.match(/\|/g) || []).length < 2 || /^TOTAL/i.test(s)) return;
+    var m = /^([^|]*?)\s*\|\s*([\d,]+)\s*(?:pcs?|pieces?)?\b[^|]*\|\s*(?:AED\s*)?([\d,]*\.?\d+)\s*(?:=|x\s*[\d,]+\s*=)\s*(?:AED\s*)?([\d,]*\.?\d+)/i.exec(s);
+    var nm = m ? m[1].replace(/\(\s*sample\s*\)/i, '').trim() : '', pcs = m ? +m[2].replace(/,/g, '') : 0, c = m ? +m[3].replace(/,/g, '') : 0, tot = m ? +m[4].replace(/,/g, '') : 0;
+    if (!m || !/\d/.test(nm) && !/^[A-Za-z]/.test(nm) || !nm || !(pcs > 0) || !(c > 0) || Math.abs(pcs * c - tot) > 0.01 * pcs + 0.011) { res.bad.push(s.slice(0, 120)); return; }
+    var dz = acctKey(nm), k = dz + '|' + c; if (!by[k]) { by[k] = { dz: dz, pcs: 0, cost: c }; res.lines.push(by[k]); } by[k].pcs += pcs;
+  });
+  return res;
+}
+function acctGoods(P) {
+  if (P.getProperty('ACCT_OFF')) return 'off';
+  var tok = P.getProperty('SLACK_BOT_TOKEN'); if (!tok) return 'no token';
+  var from = Math.max(+(P.getProperty('ACCT_GOODS_FROM') || ACCT_GOODS_FROM), +(P.getProperty('ACCT_GOODS_TS') || 0)), ch = P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH;
+  var msgs = [], cur = '', err = '';
+  for (var pg = 0; pg < 15; pg++) { var a = { channel: ch, oldest: String(from), limit: 200 }; if (cur) a.cursor = cur;
+    var j = slackApi(tok, 'conversations.history', a, true); if (!j.ok) { err = j.error || 'error'; break; }
+    msgs = msgs.concat(j.messages || []); cur = j.has_more && j.response_metadata && j.response_metadata.next_cursor || ''; if (!cur) break; }
+  var ss = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID), G = ss.getSheetByName('SJ Goods in'), stamp = new Date().toISOString();
+  if (!G) { G = ss.insertSheet('SJ Goods in'); G.appendRow(['New goods from the factory cost bills (#purchasebill-factory). Written by itself every hour.']); G.appendRow(['']); G.appendRow(ACCT_GOODS_HEAD); G.setFrozenRows(3); }
+  if (err) { var why = 'COULD NOT READ the cost bills at ' + stamp + ': Slack said ' + err + (err === 'not_in_channel' || err === 'channel_not_found' ? ' - invite the bot into #purchasebill-factory (/invite @SJ Memo)' : ''); G.getRange(2, 1).setValue(why); P.setProperty('ACCT_GOODS_ERR', why); return 'err ' + err; }
+  msgs.sort(function (x, y) { return +x.ts - +y.ts; });
+  var M = ss.getSheetByName('SJ Stock moves'), St = ss.getSheetByName('SJ Stock'); if (!M || !St) return 'no tab';
+  var n = 0, bad = 0, newest = from, left = +(P.getProperty('ACCT_GOODS_MAX') || 20), more = false, lock = LockService.getScriptLock();
+  var room = function (sh, r, c) { acctRoom(sh, r, c); return r; };
+  for (var mi = 0; mi < msgs.length && !more; mi++) {
+    var m = msgs[mi], ref = 'CB-' + m.ts, p = acctGoodsParse(m.text), day = p.date || new Date(+m.ts * 1000).toISOString().slice(0, 10);
+    if (p.lines.length + p.bad.length) {
+      lock.waitLock(20000);                                       // one bill at a time under the lock, so a green button never waits long
+      try {
+        var moved = {}, plan = {}, at = acctStock(St);
+        M.getDataRange().getValues().forEach(function (r) { var f = String(r[5]).trim(); if (f === ref) moved[acctKey(r[1]) + '|' + (+r[4] || 0)] = 1; });
+        G.getDataRange().getValues().forEach(function (r, i) { if (i < 3 || String(r[8] || '').trim() !== ref) return; if (typeof r[7] === 'number') plan[acctKey(r[1]) + '|' + (+r[3] || 0)] = { avg: r[7] }; else plan['BAD|' + String(r[10] || '')] = 1; });
+        p.bad.forEach(function (b) { var note = acctTxt('COULD NOT READ - nothing was changed: ' + b); if (plan['BAD|' + note]) return; plan['BAD|' + note] = 1; bad++;
+          G.getRange(room(G, G.getLastRow() + 1, 11), 1, 1, 11).setValues([[day, '', '', '', '', '', '', '', ref, stamp, note]]); });
+        for (var li = 0; li < p.lines.length; li++) {
+          var l = p.lines[li], dz = acctResolve(l.dz, at), k = dz + '|' + l.cost; if (moved[k]) continue;
+          if (left <= 0) { more = true; break; } left--;
+          var c0 = at[dz], pl = plan[k], avg, had = c0 ? c0.now : 0, old = c0 ? c0.cost : 0, name = c0 ? c0.name : dz;
+          if (pl) avg = pl.avg;                                   // a run that died half-way: finish it from the note, do not average again
+          else { avg = c0 && had > 0 && old > 0 ? Math.round((had * old + l.pcs * l.cost) / (had + l.pcs) * 10000) / 10000 : l.cost;
+            G.getRange(room(G, G.getLastRow() + 1, 11), 1, 1, 11).setValues([[day, acctTxt(name), l.pcs, l.cost, Math.round(l.pcs * l.cost * 100) / 100, had, old || '', avg, ref, stamp, '']]); }
+          if (c0) { St.getRange(c0.row, 3).setValue(avg); c0.now = had + l.pcs; c0.cost = avg; }
+          else { var r = room(St, St.getLastRow() + 1, 9); St.getRange(r, 1, 1, 9).setValues([[acctTxt(name), 0, avg, 0, "=SUMIFS('SJ Stock moves'!$C:$C,'SJ Stock moves'!$B:$B,$A" + r + ")", "=SUMIFS('SJ Stock moves'!$D:$D,'SJ Stock moves'!$B:$B,$A" + r + ")", '=B' + r + '+E' + r + '-F' + r, '=G' + r + '*C' + r, 'new design - first goods in ' + day]]); at[dz] = { row: r, now: l.pcs, cost: avg, name: name }; }
+          M.getRange(room(M, M.getLastRow() + 1, 12), 1, 1, 12).setValues([[day, acctTxt(name), l.pcs, '', l.cost, ref, 'goods made - average cost now ' + avg + (had > 0 && old > 0 ? ' (was ' + old + ' on ' + had + ' pcs)' : ''), 'factory cost bill', 'auto', stamp, '', '']]);
+          moved[k] = 1; n++;
+        }
+      } finally { lock.releaseLock(); }
+    }
+    if (!more && +m.ts > newest) { newest = +m.ts; P.setProperty('ACCT_GOODS_TS', m.ts); }      // a bill counts as read only when every line of it is in
+  }
+  G.getRange(2, 1).setValue('Last read ' + stamp + ' - ' + (n ? n + ' new line(s) written' : 'nothing new') + (bad ? ' - ' + bad + ' line(s) COULD NOT BE READ, see below' : '') + (more ? ' - more bills are waiting, they follow in a minute' : ''));
+  P.deleteProperty('ACCT_GOODS_ERR');
+  return 'ok ' + n + (bad ? ' bad ' + bad : '') + (more ? ' more' : '');
+}
+function acctGoodsTick(P) {
+  if (!tickDue('goods', 60)) return; UF.src = 'timer:goods';
+  try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
+  try { acctHourly(P); } catch (e3) {}
 }
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }
 function bills(reqText, P) {
@@ -2690,14 +2860,14 @@ function bills(reqText, P) {
       var lock = LockService.getScriptLock(); lock.waitLock(15000);
       try {
         rows = S.getDataRange().getDisplayValues().slice(1); idx = -1; rows.forEach(function (r, i) { if (r[0] === ref) idx = i; });
-        var old = idx >= 0 ? row(rows[idx]) : null, st = String(req.status || 'draft').slice(0, 12), rank = { draft: 0, sent: 1, included: 2 };
+        var old = idx >= 0 ? row(rows[idx]) : null, st = String(req.status || 'draft').slice(0, 12), acc = '', rank = { draft: 0, sent: 1, included: 2 };
         if (old && old.dev && req.dev && old.dev !== String(req.dev) && custKey(old.name) !== custKey(req.name) && !req.force) return out({ ok: false, clash: true, error: ref + ' is already used on another phone (for ' + (old.name || 'another customer') + ')' });   // bill numbers run per phone
         if (old && !req.force && (rank[old.status] || 0) > (rank[st] || 0)) st = old.status;      // a bill never goes back from sent/included by itself
         var vals = [ref, String(req.type || 'inv').slice(0, 4), String(req.name || '').slice(0, 80), st, String(req.total || '').slice(0, 20), String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)];
         for (var i = 0; i < 6; i++) { var ch = data.slice(i * 45000, (i + 1) * 45000); vals.push(ch ? 'J' + ch : ''); }   // 'J' in front: a cell can never be read as a formula
         if (idx < 0) S.appendRow(vals); else S.getRange(idx + 2, 1, 1, vals.length).setValues([vals]);
-      } finally { lock.releaseLock(); }
-      var acc = st === 'included' || (old && old.status === 'included') ? acctBill(P, ref, vals[1], st, data, vals) : '';          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
+        if (String(req.status) === 'included' || (req.force && old && old.status === 'included')) acc = acctBill(P, ref, vals[1], st, data, vals, true);   // 29 Nov 2026: the accounts sheet follows the bill - only a save that SAYS included (or a forced step back), inside this lock
+      } finally { lock.releaseLock(); }          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
       return out({ ok: true, ref: ref, status: st, acct: acc });
     }
     if (op === 'next') {                                          // 21 Oct 2026: ONE number series for the whole shop. When a bill is finalised (green button / Send) the phone
