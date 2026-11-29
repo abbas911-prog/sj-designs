@@ -14,6 +14,7 @@ import base64, datetime, hashlib, hmac, json, os, re, sys, urllib.parse, urllib.
 KEY = os.environ.get('TRELLO_KEY', '83fea3748717dd1e3fe28a15f2371759')
 API = 'https://api.trello.com/1'
 READY, FINISH = '66254dc6f8ade3c3a0c9b7d4', '66254dd30f4c624619d009d8'
+MUKHAWAR = '689b79d3903a0253bb115a44'  # 29 Nov 2026: the MUKHAWAR list is sold from the app like READY; a sold-out card goes to FINISH, a return brings it back to MUKHAWAR
 SAMPLES = '6824cdd97bb99de098f1b7ae'   # one sample piece per card (7 Oct 2026): selling it moves the card to FINISH, a return moves it back
 
 # ---------- the card title: same reading as memo.html parseTitle(), but keeping where each number sits ----------
@@ -94,7 +95,7 @@ def find_card(no):
     m = re.match(r'\d{3,6}', no)
     if not m: return None
     base, suf = m.group(), no[len(m.group()):]
-    for lst in (READY, SAMPLES, FINISH):
+    for lst in (READY, MUKHAWAR, SAMPLES, FINISH):
         if lst not in _LISTS: _LISTS[lst] = call('GET', '/lists/%s/cards' % lst, fields='name,idList,closed')
         hits = [c for c in _LISTS[lst] if parse(c['name'])['no'] == base]
         if suf: hits = [c for c in hits if (base + suf) in c['name'].replace(' ', '')]
@@ -114,7 +115,7 @@ def run(req):
             if not cid and op == 'retbill':
                 try: cid = find_card(l.get('no', '')) or ''
                 except Exception as e: cid = ''
-                if not cid: out.append({'card': '', 'no': str(l.get('no', '')), 'err': 'no Trello card found for SJ-%s on READY / SAMPLES / FINISH' % l.get('no', '')}); continue
+                if not cid: out.append({'card': '', 'no': str(l.get('no', '')), 'err': 'no Trello card found for SJ-%s on READY / MUKHAWAR / SAMPLES / FINISH' % l.get('no', '')}); continue
             by_card.setdefault(cid, []).append((int(l['c']), int(l['pcs']), str(l.get('no', ''))))
     for cid, lines in by_card.items():
         r = {'card': cid, 'no': lines[0][2]}
@@ -164,9 +165,12 @@ def run(req):
                 call('PUT', '/cards/' + cid, name=name)
             moved = ''
             if op == 'sell' and sum(new) == 0 and card['idList'] != FINISH:
-                call('PUT', '/cards/' + cid, idList=FINISH, pos='top'); moved = 'moved to FINISH (sold out)'
+                call('PUT', '/cards/' + cid, idList=FINISH, pos='top'); moved = 'moved to FINISH (sold out)' + (' from MUKHAWAR' if card['idList'] == MUKHAWAR else '')
             if op in ('return', 'retbill') and card['idList'] == FINISH and sum(new) > 0:
-                call('PUT', '/cards/' + cid, idList=READY, pos='top'); moved = 'moved back to READY'
+                # where it was sold out from: the newest "moved to FINISH" note of this card says so (notes come newest first)
+                last = next((n for n in notes if 'moved to FINISH' in n), '')
+                home = MUKHAWAR if 'from MUKHAWAR' in last else READY
+                call('PUT', '/cards/' + cid, idList=home, pos='top'); moved = 'moved back to ' + ('MUKHAWAR' if home == MUKHAWAR else 'READY')
             head = ('SOLD' if op == 'sell' else 'RETURN BILL' if op == 'retbill' else 'RETURNED') + ' · %s%s · from the order memo' % (ref, ' · ' + who if who else '')
             text = '\n'.join([head] + desc + ([moved] if moved else []) + ['%d pcs left' % sum(new), tag])
             call('POST', '/cards/%s/actions/comments' % cid, text=text)

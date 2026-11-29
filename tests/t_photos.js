@@ -12,9 +12,13 @@ const cards = [
   { id: 'c4', idShort: 4, list: 'r', name: 'Sj = **(57026)** (38) pcs __ Colour= (6)__(0-3/14-3/16-3/0-3/8-3//0-3)', attachments: [att('shopC', '2026-07-02T00:00:00Z')] },
   { id: 'c5', idShort: 5, list: 'r', name: 'Sj= (40032) ..(60) pcs colour= 1 ___(60)', attachments: [att('shopD', '2026-07-02T00:00:00Z')] },
   { id: 'c6', idShort: 6, list: 'r', name: 'Sj = **(51862)** (48) pcs __ colour _(5)__(8/4/12/8)_(16)', attachments: [att('shopE', '2026-07-02T00:00:00Z')] },
-  { id: 'c7', idShort: 7, list: 'r', name: 'Sj 83942 (8pcs) 1 colour', attachments: [att('shopF', '2026-07-02T00:00:00Z')] }
+  { id: 'c7', idShort: 7, list: 'r', name: 'Sj 83942 (8pcs) 1 colour', attachments: [att('shopF', '2026-07-02T00:00:00Z')] },
+  // 29 Nov 2026, the real SJ-28463 card: shop 3 flower dresses, shop 4 leopard dresses, then the two JAMAL pictures made by ChatGPT (file_....png);
+  // the sorter called the first of them a plain line-up (logo too soft) and the second a cover
+  { id: 'c8', idShort: 8, list: 'r', name: 'Sj = **(28463)** (42) pcs __ colour= (7)__(6/6/6/6)__(6/6/6)', attachments: [att('flo3', '2026-11-19T07:11:03Z'), att('leo4', '2026-11-19T07:21:02Z'),
+    { id: 'aiflo3', mimeType: 'image/png', date: '2026-11-22T14:01:33Z', name: 'file_00000000e878820a8d6f5df73dd3043e.png' }, { id: 'aileo4', mimeType: 'image/png', date: '2026-11-22T14:01:37Z', name: 'file_000000001d308211a159ea8499cf7868.png' }] }
 ];
-const roles = { shopC: ['lineup'], shopD: ['lineup'], shopE: ['lineup'], shopF: ['lineup'], shot1: ['shot'], shop3: ['lineup'], shop6: ['lineup', 0.7], jam3: ['lineup', 0.973, 'jamal'], jam6: ['lineup', 1.0, 'jamal'], jamA: ['lineup', 0.9, 'jamal'], coverA: ['cover', 0.9], coverB: ['cover', 0.9], detB: ['detail'] };
+const roles = { flo3: ['lineup', 0.879], leo4: ['lineup', 0.844], aiflo3: ['lineup', 0.808], aileo4: ['cover', 0.814], shopC: ['lineup'], shopD: ['lineup'], shopE: ['lineup'], shopF: ['lineup'], shot1: ['shot'], shop3: ['lineup'], shop6: ['lineup', 0.7], jam3: ['lineup', 0.973, 'jamal'], jam6: ['lineup', 1.0, 'jamal'], jamA: ['lineup', 0.9, 'jamal'], coverA: ['cover', 0.9], coverB: ['cover', 0.9], detB: ['detail'] };
 const enc = lock({ updated: new Date().toISOString(), cards });
 const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0];
   if (u === '/memo-data.enc') { rs.setHeader('content-type', 'application/json'); return rs.end(JSON.stringify(enc)); }
@@ -42,6 +46,9 @@ const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0];
   ok('83942 "(8pcs) 1 colour" = 1 colour of 8, no "check card", pickable', /8 pcs · 1 colour/.test(await meta('83942')) && !/check card/.test(await meta('83942')) && !!(await pg.$('.design[data-no="83942"] .step button')));
   ok('51862 "colour _(5)__(8/4/12/8)_(16)" = 5 colours, 48 pcs (the (16) is the 5th colour; the (5) is not)', /5 colours/.test(await meta('51862')) && !/check card/.test(await meta('51862')));
   ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);
+  const g28 = await pg.$$eval('.design[data-no="28463"] .ph', L => L.map(e => [...e.querySelectorAll('.nums span')].map(s => s.textContent).join(',')));
+  const s28 = await pg.evaluate(() => { const a = document.querySelector('.design[data-no="28463"]'); return a ? a.dataset.sig : ''; });
+  ok('28463: colours 1-4 on the shop photo of the 4 leopard dresses, 5-7 on the 3 flower dresses - the ChatGPT-made JAMAL picture is not a shop photo', g28.length === 2 && g28[0] === '1,2,3,4' && g28[1] === '5,6,7' && /\|leo4,flo3$/.test(s28));
   // which attachments got the numbers for 79623: the article's signature ends with the photo ids in order
   const ids = await pg.evaluate(() => { const a = document.querySelector('.design[data-no="79623"]'); return a ? a.dataset.sig : ''; });
   ok('79623: the numbered photos are shop6 then shop3 (newest shop photo = first group)', /\|shop6,shop3$/.test(ids));

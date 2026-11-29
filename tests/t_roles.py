@@ -18,6 +18,13 @@ try:
     L = json.load(open('thumbs/logo.json')); assert len(L) == 5 and L['6a58efd612e8e3518909c3bb'] >= 0.9 and L['6a38168c84e0eb6464b9ab4d'] < 0.55, L
     # second run: nothing new to check, nothing changes
     assert roles.jamal_pass(ids, R, {}) == 0
+    # 29 Nov 2026, SJ-28463: a line-up whose file name says ChatGPT (ids in thumbs/ai.json, from the photo job) is a JAMAL picture
+    json.dump(['6a381658df3773d1ea5397da', '6a368bee72fb291b1477f713'], open('thumbs/ai.json', 'w'))
+    assert hasattr(roles, 'ai_pass'), 'the sorter does not know ChatGPT-made JAMAL pictures'
+    assert roles.jamal_pass(ids, R, {}) == 1
+    assert R['6a381658df3773d1ea5397da'][0] == 'lineup' and R['6a381658df3773d1ea5397da'][2] == 'jamal', R
+    assert R['6a368bee72fb291b1477f713'] == ['shot'] and R['6a38168c84e0eb6464b9ab4d'] == ['lineup'], R
+    assert roles.jamal_pass(ids, R, {}) == 0
     print('t_roles: both JAMAL photos of 79623 = lineup (jamal), shop photos untouched, logo checked once — ok')
 finally:
     os.chdir(cwd); shutil.rmtree(T, ignore_errors=True)

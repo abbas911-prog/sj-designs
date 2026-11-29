@@ -37,6 +37,18 @@ def jamal_pass(ids, roles, labels):
     for i in ids:
         if logos.get(i, 0) >= JAMAL_MIN and (i not in roles or roles[i][0] != 'lineup' or len(roles[i]) < 3):
             roles[i] = ['lineup', logos[i], 'jamal']; n += 1
+    return n + ai_pass(ids, roles)
+
+AI = 'thumbs/ai.json'         # ids of the photos whose file name says "made by ChatGPT" (written by tools/thumbs.py, which sees the names)
+def ai_pass(ids, roles):
+    """29 Nov 2026 (Abbas, SJ-28463: colours 1-4 stood on the picture of 3 flower dresses, 5-7 on the 4 leopard dresses): the JAMAL picture
+    of the 3 dresses is a ChatGPT export (file_....png); its drawn logo scored 0.48 (< 0.6), so it stayed a plain 'lineup' = a shop photo, came
+    first as the newest one and took the first colour group. A line-up whose file name says ChatGPT is a JAMAL picture."""
+    ai = set(load(AI, [])); n = 0
+    for i in ids:
+        r = roles.get(i)
+        if i in ai and r and r[0] == 'lineup' and len(r) < 3:
+            roles[i] = ['lineup', r[1] if len(r) > 1 else 0, 'jamal']; n += 1
     return n
 
 def main():
@@ -88,6 +100,7 @@ def main():
                 vote[rr[j]] = vote.get(rr[j], 0) + float(row[j]) ** 4
             best = max(vote, key=vote.get)
             roles[i] = [best, round(float(row[top[0]]), 3)]
+    ai_pass(ids, roles)                             # a photo sorted just now may be a ChatGPT-made JAMAL picture
     json.dump(roles, open(ROLES, 'w'), separators=(',', ':'), sort_keys=True)
     from collections import Counter
     print('sorted', len(todo), dict(Counter(v[0] for v in roles.values())))

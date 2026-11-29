@@ -28,6 +28,7 @@ from apply import apply as _apply
 KEY = os.environ.get('TRELLO_KEY', '83fea3748717dd1e3fe28a15f2371759')
 TOKEN = os.environ.get('TRELLO_TOKEN', '').strip()
 READY = '66254dc6f8ade3c3a0c9b7d4'
+MUKHAWAR = '689b79d3903a0253bb115a44'   # same kind of cards as READY (Abbas, 29 Nov 2026)
 BASE = 'https://abbas911-prog.github.io/sj-designs/'
 AUTH = {'Authorization': f'OAuth oauth_consumer_key="{KEY}", oauth_token="{TOKEN}"'}
 LOCAL = os.environ.get('CAT_LOCAL')          # test mode: a folder holding cards.json + photos, no Trello
@@ -45,7 +46,10 @@ def ready_cards():
     if LOCAL: return json.load(open(os.path.join(LOCAL, 'cards.json')))
     q = urllib.parse.urlencode({'fields': 'name,idShort,pos', 'attachments': 'true',
                                 'attachment_fields': 'id,name,mimeType,date,url,bytes', 'key': KEY, 'token': TOKEN})
-    return json.loads(get(f'https://api.trello.com/1/lists/{READY}/cards?{q}'))
+    cards = json.loads(get(f'https://api.trello.com/1/lists/{READY}/cards?{q}'))
+    try: cards += json.loads(get(f'https://api.trello.com/1/lists/{MUKHAWAR}/cards?{q}'))   # 29 Nov 2026: the MUKHAWAR list is in the app too
+    except Exception as e: print('MUKHAWAR list not read (%s: %s)' % (type(e).__name__, str(e)[:80]), file=sys.stderr)
+    return cards
 
 def photo(a):
     if LOCAL: return ImageOps.exif_transpose(Image.open(os.path.join(LOCAL, a['id'] + '.jpg'))).convert('RGB')

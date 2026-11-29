@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-29c';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-29d';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1617,25 +1617,35 @@ function fac0(reqText, P) {
 // quantity or colors are remaining"). The memo asks for the READY + SAMPLES cards right now; this reads them from Trello with the
 // TRELLO script property (a read token, typed in by Abbas) and returns the same card shape as memo-data.enc. Only a request signed
 // with the shop password gets an answer, and only if it is less than 10 minutes old. The Trello key never leaves Google.
-var LIVE_LISTS = { r: '66254dc6f8ade3c3a0c9b7d4', s: '6824cdd97bb99de098f1b7ae' };
+// 29 Nov 2026 (Abbas: "there is a list of MUKHAWAR in SJTC, also add that in the app"): the MUKHAWAR list is a third list (cards marked
+// list 'm'). It changes rarely, so its cards are read from Trello at most once a minute for ALL phones together (cache LIVE_M) - the phones
+// ask for the live list every 30 s each, and every read is an outside call against Google's daily 20,000. The answer says which lists it
+// carries (`lists`), so an app in front of an older relay keeps the MUKHAWAR cards it got from the photo job.
+var LIVE_LISTS = { r: '66254dc6f8ade3c3a0c9b7d4', s: '6824cdd97bb99de098f1b7ae', m: '689b79d3903a0253bb115a44' };
 function live(reqText, P) {
   var req = JSON.parse(reqText);
   if (Math.abs(Date.now() - (+req.t || 0)) > 10 * 60 * 1000) return out({ ok: false, error: 'request too old - check the phone clock' });
   var tok = P.getProperty('TRELLO');
   if (!tok) return out({ ok: false, error: 'the relay has no TRELLO key yet' });
   var q = '/cards?fields=name,pos,idShort&attachments=true&attachment_fields=id,name,mimeType,date&key=' + TKEY + '&token=' + tok;
-  var rs = ufFetchAll([LIVE_LISTS.r, LIVE_LISTS.s].map(function (id) { return { url: 'https://api.trello.com/1/lists/' + id + q, muteHttpExceptions: true }; }));
-  var cards = [];
+  var cache = CacheService.getScriptCache(), muk = null;
+  try { muk = JSON.parse(bigGet(cache, 'LIVE_M') || 'null'); } catch (e) { muk = null; }
+  if (!Array.isArray(muk)) muk = null;
+  var marks = ['', 's'], ids = [LIVE_LISTS.r, LIVE_LISTS.s];
+  if (!muk) { marks.push('m'); ids.push(LIVE_LISTS.m); }
+  var rs = ufFetchAll(ids.map(function (id) { return { url: 'https://api.trello.com/1/lists/' + id + q, muteHttpExceptions: true }; }));
+  var cards = [], fresh = [];
   for (var i = 0; i < rs.length; i++) {
     if (rs[i].getResponseCode() !== 200) return out({ ok: false, error: 'Trello said ' + rs[i].getResponseCode() });
     JSON.parse(rs[i].getContentText()).forEach(function (c) {
       var o = { id: c.id, name: c.name, pos: c.pos, idShort: c.idShort, attachments: (c.attachments || []).filter(function (a) { return /^image\//.test(a.mimeType || ''); })
         .map(function (a) { return { id: a.id, name: a.name || '', mimeType: a.mimeType || '', date: a.date || '' }; }) };
-      if (i === 1) o.list = 's';
-      cards.push(o);
+      if (marks[i]) o.list = marks[i];
+      if (marks[i] === 'm') fresh.push(o); else cards.push(o);
     });
   }
-  return out({ ok: true, t: new Date().toISOString(), cards: cards });
+  if (!muk) { muk = fresh; try { bigPut(cache, 'LIVE_M', JSON.stringify(muk), 60); } catch (e) {} }
+  return out({ ok: true, t: new Date().toISOString(), lists: 'rsm', cards: cards.concat(muk) });
 }
 // ORDER TRACKER (Abbas, 10 Oct 2026: "four processes for a sale to be done ... checkers, in which I click ... I get to know that
 // this order has been processed by my employee completely"). Each order sent from the memo is kept here (script properties,

@@ -10,6 +10,7 @@ KEY = os.environ.get('TRELLO_KEY', '83fea3748717dd1e3fe28a15f2371759')
 TOKEN = os.environ['TRELLO_TOKEN'].strip()
 API = os.environ.get('TRELLO_API', 'https://api.trello.com')
 LIST = '66254dc6f8ade3c3a0c9b7d4'
+MUKHAWAR = '689b79d3903a0253bb115a44'  # MUKHAWAR list (29 Nov 2026, Abbas: "there is a list of mukhawar in SJTC, also add that in the app"): cards like READY, own tab
 SAMPLES = '6824cdd97bb99de098f1b7ae'   # SAMPLES list (7 Oct 2026): one sample piece per card, shown in the memo's SAMPLES tab
 OUT = 'thumbs'
 PASSWORD = os.environ.get('MEMO_PASSWORD', '')
@@ -40,12 +41,17 @@ def stale(att_id, want, now=None):
     except ValueError: return True
     return (now or datetime.datetime.now(datetime.timezone.utc).timestamp()) - made > 180 * 86400
 
+def ai_name(name):
+    "a picture exported from ChatGPT (the JAMAL pictures are made there): file_0000....png, ChatGPT Image ....png"
+    n = str(name or '').lower()
+    return n.startswith('file_') or n.startswith('chatgpt')
+
 def publish(cards):
     """Write memo-data.enc only when the list content changed (so there is no commit every 20 min for nothing)."""
     if not PASSWORD:
         print('MEMO_PASSWORD not set - list not published')
         return
-    slim = [{'id': c['id'], 'name': c['name'], 'pos': c.get('pos'), 'idShort': c.get('idShort'), **({'list': 's'} if c.get('_s') else {}),
+    slim = [{'id': c['id'], 'name': c['name'], 'pos': c.get('pos'), 'idShort': c.get('idShort'), **({'list': 's'} if c.get('_s') else {'list': 'm'} if c.get('_m') else {}),
              'attachments': [{'id': a['id'], 'name': a.get('name', ''), 'mimeType': a.get('mimeType', ''), 'date': a.get('date', '')}
                              for a in c.get('attachments', []) if str(a.get('mimeType', '')).startswith('image/')]} for c in cards]
     body = json.dumps(slim, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
@@ -78,6 +84,13 @@ def main():
     for c in samples:
         c['_s'] = True
     cards += samples
+    try:
+        muk = json.loads(get(f'{API}/1/lists/{MUKHAWAR}/cards?{q}'))
+    except Exception as e:            # the list was closed / renamed away: the rest of the app must not stop
+        print('MUKHAWAR list not read:', type(e).__name__, str(e)[:80], file=sys.stderr); muk = []
+    for c in muk:
+        c['_m'] = True
+    cards += muk
     want, made, failed = set(), 0, 0
     for c in cards:
         for a in c.get('attachments', []):
@@ -103,6 +116,12 @@ def main():
     gone = [f for f in os.listdir(OUT) if f.endswith('.jpg') and stale(f[:-4], want)]
     for f in gone:
         os.remove(os.path.join(OUT, f))
+    # 29 Nov 2026 (SJ-28463): the photos whose file name says "made by ChatGPT" (file_....png) = JAMAL pictures; the roles job reads this list
+    # (ids only; it has no names). Kept for photos that left the lists too, while their thumbnail is kept.
+    try: old_ai = set(json.load(open(os.path.join(OUT, 'ai.json'))))
+    except Exception: old_ai = set()
+    ai = {a['id'] for c in cards for a in c.get('attachments', []) if ai_name(a.get('name'))} | {i for i in old_ai if i not in want and os.path.exists(os.path.join(OUT, i + '.jpg'))}
+    if ai != old_ai or not os.path.exists(os.path.join(OUT, 'ai.json')): json.dump(sorted(ai), open(os.path.join(OUT, 'ai.json'), 'w'), separators=(',', ':'))
     publish(cards)
     print(f'cards {len(cards)} photos {len(want)} new {made} failed {failed} removed {len(gone)}')
 

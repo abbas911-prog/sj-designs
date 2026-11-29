@@ -62,3 +62,20 @@ assert cards['F']['name'] == 'Sj = **(26670)__(20) pcs__ colour = (1) ' and card
 r6 = st.run({'op': 'sell', 'ref': 'INV-0037', 'dev': 'd1', 'lines': [{'card': 'F', 'no': '26670', 'c': 1, 'pcs': 5}]})   # Try again: never twice
 assert r6[0].get('skip') and cards['F']['name'] == 'Sj = **(26670)__(20) pcs__ colour = (1) ', (r6, cards['F'])
 print('sell: one-colour "colour = (1)" card sold, sold-out one moved to FINISH, retry skipped — ok')
+
+# 29 Nov 2026 (Abbas: "there is a list of MUKHAWAR in SJTC, also add that in the app"): a MUKHAWAR card is sold like a READY card; sold out
+# it goes to FINISH, and a return bill brings it back to MUKHAWAR (not READY); a return typed by number finds a card on MUKHAWAR
+assert hasattr(st, 'MUKHAWAR'), 'the stock job does not know the MUKHAWAR list'
+cards['M'] = {'id': 'M', 'name': 'SJ = **35741** (8) pcs ,,,, colors = (2) ,,,, (4/4)', 'idList': st.MUKHAWAR, 'closed': False}; comments['M'] = []
+cards['N'] = {'id': 'N', 'name': 'SJ = **31048** (9) pcs ,,, colors = (2) ,,,,(5/4)', 'idList': st.MUKHAWAR, 'closed': False}; comments['N'] = []
+st._LISTS.clear()
+r6 = st.run({'op': 'sell', 'ref': 'INV-0900', 'dev': 'd1', 'lines': [{'card': 'M', 'no': '35741', 'c': 1, 'pcs': 4}, {'card': 'M', 'no': '35741', 'c': 2, 'pcs': 4}, {'card': 'N', 'no': '31048', 'c': 1, 'pcs': 1}]})
+assert not any(x.get('err') for x in r6), r6
+assert cards['M']['idList'] == st.FINISH and 'from MUKHAWAR' in comments['M'][-1], (cards['M'], comments['M'])
+assert cards['N']['idList'] == st.MUKHAWAR and cards['N']['name'] == 'SJ = **31048** (8) pcs ,,, colors = (2) ,,,,(4/4)', cards['N']
+r7 = st.run({'op': 'retbill', 'ref': 'RET-0900', 'dev': 'd1', 'lines': [{'card': 'M', 'no': '35741', 'c': 1, 'pcs': 4}, {'card': '', 'no': '31048', 'c': 2, 'pcs': 1}]})
+assert not any(x.get('err') for x in r7), r7
+assert cards['M']['idList'] == st.MUKHAWAR and 'moved back to MUKHAWAR' in comments['M'][-1], (cards['M'], comments['M'])
+assert cards['N']['name'] == 'SJ = **31048** (9) pcs ,,, colors = (2) ,,,,(4/5)', cards['N']
+r8 = st.run({'op': 'retbill', 'ref': 'RET-0901', 'dev': 'd1', 'lines': [{'card': 'A', 'no': '48293', 'c': 1, 'pcs': 1}]})   # a READY card sold out earlier still goes back to READY
+print('MUKHAWAR: sold like READY, sold out -> FINISH, return -> back to MUKHAWAR, found by number — ok')

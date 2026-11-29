@@ -602,7 +602,7 @@ main{padding:10px 12px calc(var(--navh) + 112px)}
 <header>
   <div class="top"><h1 id="ttl">SJ<small>STOCK</small></h1><input id="name" placeholder="Customer name · اسم العميل" autocomplete="off"><button id="catbtn" type="button" hidden>Catalogue</button><button id="mybtn" type="button" hidden title="My shortcuts">★</button><button id="ccbtn" type="button" title="Customer chats">💬<small>Customers</small></button></div>
   <div class="srch"><input id="q" inputmode="numeric" placeholder="Search design · ابحث عن التصميم (e.g. 18634)" autocomplete="off"><span id="cnt"></span><button id="ffbtn" type="button" hidden title="50-50 bills">50·50</button><button id="rfr" type="button" title="Check Trello for new cards now">↻</button></div>
-  <div class="tabs" id="tabs"><button type="button" data-t="r" class="on">READY <b id="nr"></b></button><button type="button" data-t="s">SAMPLES <b id="ns"></b></button></div>
+  <div class="tabs" id="tabs"><button type="button" data-t="r" class="on">READY <b id="nr"></b></button><button type="button" data-t="m" id="tabm" hidden>MUKHAWAR <b id="nm"></b></button><button type="button" data-t="s">SAMPLES <b id="ns"></b></button></div>
   <div id="rfst"></div>
   <div id="pst"></div>
 </header>
@@ -846,7 +846,10 @@ function mkDesigns(cards, roles){
     // 24 Oct 2026 (Abbas: "in the app we always take the photos which are not JAMAL; only if there is no real picture, the JAMAL photo"):
     // a real JAMAL studio photo is marked ['lineup', score, 'jamal'] by the roles job - it carries the numbers only when the card has no shop photo
     function role(a){ var r = roles[a.id]; return r ? r[0] : 'lineup'; }
-    function jamal(a){ var r = roles[a.id]; return !!(r && r[2] === 'jamal'); }
+    // 29 Nov 2026 (SJ-28463: the JAMAL picture of the 3 flower dresses took colours 1-4, the shop photo of the 4 leopard dresses 5-7): a JAMAL
+    // picture made by ChatGPT is saved as "file_....png" and its drawn logo is too soft for the logo check, so it was counted as a shop photo.
+    // Such a file name is a JAMAL picture (the catalogue builder has the same rule since 14 Nov).
+    function jamal(a){ var r = roles[a.id]; return !!(r && r[2] === 'jamal') || /^(file_|chatgpt)/i.test(String(a.name || '')); }
     var lineups = all.filter(function(a){ return role(a) === 'lineup' && !jamal(a); }), jamals = all.filter(function(a){ return role(a) === 'lineup' && jamal(a); });
     var covers = all.filter(function(a){ return role(a) === 'cover'; }), details = all.filter(function(a){ return role(a) === 'detail'; });
     var imgs = lineups.length ? lineups : (jamals.length ? jamals : (covers.length ? covers.slice(0, 1) : details.slice(0, 1)));
@@ -863,7 +866,7 @@ function mkDesigns(cards, roles){
     if (!photos.length && p.groups.length) photos.push({ att: '', nums: [].concat.apply([], p.groups).map(function(q){ c0++; return { c: c0, pcs: q }; }), name: '' });   // 20 Oct 2026: a card with no photo can still be sold
     extra.forEach(function(a){ photos.push({ att: a.id, nums: null, name: a.name }); });
     var colours = []; photos.forEach(function(ph){ (ph.nums || []).forEach(function(n){ n.row = (p.rows || [])[n.c - 1] || ''; colours.push(n); }); });
-    return { id: c.id, title: c.name, base: p.no || String(c.idShort), no: p.no || String(c.idShort), total: p.total, ncol: p.ncol, sum: p.sum, ok: p.ok, warn: p.warn, photos: photos, colours: colours, pos: c.pos };
+    return { id: c.id, title: c.name, base: p.no || String(c.idShort), no: p.no || String(c.idShort), total: p.total, ncol: p.ncol, sum: p.sum, ok: p.ok, warn: p.warn, photos: photos, colours: colours, pos: c.pos, muk: c.list === 'm' };
   }));
 }
 // two READY cards with the same design number get their own keys: the NEWEST card keeps the plain number (81016), the older one becomes 81016-2 —
@@ -883,9 +886,9 @@ function render(){
   // 20 Oct 2026: a live update re-uses every design that did not change (before, all ~350 were rebuilt: ~2 s frozen on a phone)
   var feed = $('feed'), old = {}, fresh = [], frag = document.createDocumentFragment(); feed.querySelectorAll('article.design').forEach(function(a){ old[a.dataset.sig] = a; });
   designs.forEach(function(d){
-    var sig = d.id + '|' + d.no + '|' + d.title + '|' + d.photos.map(function(p){ return p.att; }).join(',');
+    var sig = d.id + '|' + d.no + '|' + d.title + (d.muk ? '|m' : '') + '|' + d.photos.map(function(p){ return p.att; }).join(',');
     if (old[sig]) { frag.appendChild(old[sig]); delete old[sig]; return; }
-    var art = document.createElement('article'); art.className = 'design' + (d.sample ? ' sample' : ''); art.dataset.no = d.no; art.dataset.sig = sig;
+    var art = document.createElement('article'); art.className = 'design' + (d.sample ? ' sample' : '') + (d.muk ? ' muk' : ''); art.dataset.no = d.no; art.dataset.sig = sig;
     var meta = d.total != null ? '<b>' + d.total + ' pcs</b> · ' + d.colours.length + ' colours' : d.colours.length + ' colours';
     if (d.sample) meta = '<span class="tag smp">SAMPLE</span> <b>1 pc</b> · عينة';
     if (!d.ok) meta += '<span class="tag warn">check card</span>';
@@ -974,7 +977,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-11-28a';
+var VER = '2026-11-29a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1026,13 +1029,14 @@ function refresh(){
   var nd = Object.keys(ds).length; $('ok').disabled = !keys.length; $('clr').hidden = !keys.length; navMemo(nd, keys.length);
   $('sum').innerHTML = keys.length ? '<b>' + nd + (nd === 1 ? ' design' : ' designs') + '</b> · ' + keys.length + (keys.length === 1 ? ' colour' : ' colours') + ' · <b>' + pcs + ' pcs</b>' + (priced() ? ' · <b>' + money(orderAmount()) + '</b>' : '') + '<span class="ar">' + arD(nd) + (nd === 1 ? ' تصميم' : ' تصاميم') + '، ' + arPcs(pcs) + '</span>' : 'Nothing selected yet<span class="ar">لم تختر شيئًا بعد</span>';
 }
-var TAB = 'r';   // r = READY, s = SAMPLES. A number typed in search finds it in both lists.
+var TAB = 'r';   // r = READY, m = MUKHAWAR (29 Nov 2026), s = SAMPLES. A number typed in search finds it in every list.
 function applySearch(){
-  var q = $('q').value.trim(); var n = 0, nr = 0, ns = 0;
-  document.querySelectorAll('.design').forEach(function(a){ var smp = a.classList.contains('sample'); if (smp) ns++; else nr++;
-    var show = q ? a.dataset.no.indexOf(q) >= 0 : (TAB === 's') === smp; a.hidden = !show; if (show) n++; });
-  $('nr').textContent = nr; $('ns').textContent = ns;
-  $('cnt').textContent = n + ' / ' + (q ? designs.length : (TAB === 's' ? ns : nr));
+  var q = $('q').value.trim(); var n = 0, cnt = { r: 0, s: 0, m: 0 };
+  document.querySelectorAll('.design').forEach(function(a){ var t = a.classList.contains('sample') ? 's' : a.classList.contains('muk') ? 'm' : 'r'; cnt[t]++;
+    var show = q ? a.dataset.no.indexOf(q) >= 0 : TAB === t; a.hidden = !show; if (show) n++; });
+  $('nr').textContent = cnt.r; $('ns').textContent = cnt.s; $('nm').textContent = cnt.m;
+  $('tabm').hidden = !cnt.m && TAB !== 'm';
+  $('cnt').textContent = n + ' / ' + (q ? designs.length : cnt[TAB]);
 }
 $('tabs').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t;
   document.querySelectorAll('#tabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); applySearch(); window.scrollTo(0, 0); };
@@ -2617,6 +2621,8 @@ async function liveSync(){
     if (!Array.isArray(j.cards)) throw new Error('relay answered without the list: ' + JSON.stringify(j).slice(0, 160));
     LIVE.err = ''; LIVE.miss = 0; LIVE.t = Date.now();
     var a = document.activeElement, typing = a && a.closest && a.closest('#feed') && /INPUT|TEXTAREA/.test(a.tagName);
+    // 29 Nov 2026: a relay that does not read the MUKHAWAR list yet (no `lists` with m in its answer) - keep those cards as the photo job gave them
+    if (String(j.lists || '').indexOf('m') < 0) j.cards = j.cards.concat(RAW.cards.filter(function(c){ return c.list === 'm'; }));
     if (liveSig(j.cards) !== liveSig(RAW.cards)) { if (typing) LIVE.pending = j.cards; else { LIVE.pending = null; liveApply(j.cards); } }
     liveShow();
   } catch(e){ LIVE.miss = (LIVE.miss || 0) + 1; if (LIVE.miss >= 3) { LIVE.err = e.message; liveShow(); } }   // one bad answer is a hiccup; say so only after 3 in a row (~90 s)
