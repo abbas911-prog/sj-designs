@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-30d';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-30e';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -478,6 +478,48 @@ function facPRoom(P, FT, s, name, ch) {                            // make (or l
   CacheService.getScriptCache().remove('FAC_CHANS'); m = facJson(P, 'FAC_DMP'); m[s] = { ch: pick.id, name: pick.name, n: name }; P.setProperty('FAC_DMP', JSON.stringify(m));
   try { slackApi(FT, 'chat.postMessage', { channel: pick.id, text: '→ *DIRECT CHAT* · Abbas ↔ ' + name + ' · private, from the factory app' }); } catch (e) {}
   return m[s];
+}
+// ===== 30 Nov 2026 (Abbas): THE FACTORY'S BOOKS, LIVE IN THE APP =====
+// More -> Sheets (Abbas only): MAIN CASH (the vendor ledger's tab: all the cash together), and from the "AL MUTAGADED GARMENTS" Google Sheet
+// CASH BOOK, SALES and every worker's tab ("W - Name"). Read only - nothing is ever written. The sheets are private and belong to the relay's
+// own Google account, so their ids open nothing for anyone else (FAC_GS_SHEET / ACCT_VL_SHEET override them). A tab is kept 45 s, the list 5 min.
+var FAC_GS_ID = '11AZ9d6FvyDnloE6X-eY3tT8jb2ldcYQET8tSPl6XBiQ';
+function facGsBook(P, which) { return SpreadsheetApp.openById(which === 'vl' ? (P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID) : (P.getProperty('FAC_GS_SHEET') || FAC_GS_ID)); }
+// one tab as the phone shows it: the lines above the headings (title, notes), the headings, the lines (oldest first; the newest `lim` are sent),
+// and the figure to show big: MAIN CASH's "TOTAL CASH NOW", else the last filled cell of the balance column.
+function facGsGrid(sh, lim) {
+  var v = sh.getDataRange().getDisplayValues(), W = 0, last = -1, full = function (r) { return r.filter(function (x) { return String(x).trim() !== ''; }).length; };
+  v.forEach(function (r, i) { for (var c = r.length - 1; c >= 0; c--) if (String(r[c]).trim() !== '') { if (c + 1 > W) W = c + 1; last = i; break; } });
+  W = Math.min(W, 10); v = v.slice(0, last + 1).map(function (r) { return r.slice(0, W).map(function (x) { return String(x == null ? '' : x).slice(0, 240); }); });
+  var hi = -1, i; for (i = 0; i < Math.min(8, v.length) && hi < 0; i++) if (full(v[i]) >= 3 && /\bdate\b/i.test(v[i].join(' '))) hi = i;
+  for (i = 0; i < Math.min(8, v.length) && hi < 0; i++) if (full(v[i]) >= 3) hi = i;
+  var top = v.slice(0, Math.max(hi, 0)).filter(full), head = hi >= 0 ? v[hi] : [], body = v.slice(hi + 1).filter(full), bal = '', ball = '';
+  top.forEach(function (r) { if (!bal && /total cash now/i.test(r.join(' '))) { var f = r.filter(function (x) { return String(x).trim() !== ''; }); bal = f[f.length - 1]; ball = 'TOTAL CASH NOW'; } });
+  if (!bal) { var bc = -1; head.forEach(function (h, c) { if (/balance/i.test(h)) bc = c; }); if (bc >= 0) { for (i = body.length - 1; i >= 0 && !bal; i--) if (String(body[i][bc]).trim() !== '') bal = body[i][bc]; ball = head[bc]; } }
+  return { top: top.slice(0, 4), head: head, rows: body.slice(-lim), n: body.length, bal: String(bal), ball: String(ball) };
+}
+function facGsTabs(P, fresh) {
+  var cache = CacheService.getScriptCache(), hit = fresh ? null : bigGet(cache, 'FAC_GS_TABS'); if (hit) return JSON.parse(hit);
+  try {
+    var ss = facGsBook(P, 'fac'), tabs = [{ k: 'main', t: 'MAIN CASH', g: 'cash' }], ws = [];
+    ss.getSheets().forEach(function (sh) { var n = String(sh.getName()).trim(); if (sh.isSheetHidden && sh.isSheetHidden()) return;
+      if (/^cash book$/i.test(n)) tabs.push({ k: 'cash', t: n, g: 'cash' }); else if (/^sales$/i.test(n)) tabs.push({ k: 'sales', t: n, g: 'sales' });
+      else if (/^W\s*-\s*\S/i.test(n)) { var g = facGsGrid(sh, 1), lr = g.rows[0] || []; ws.push({ k: 'w:' + n, t: n.replace(/^W\s*-\s*/i, ''), g: 'w', bal: g.bal, n: g.n, last: String(lr[0] || '') }); } });
+    ws.sort(function (a, b) { return a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1; });
+    var r = { ok: true, name: String(ss.getName()), tabs: tabs.concat(ws), t: Date.now() }; try { bigPut(cache, 'FAC_GS_TABS', JSON.stringify(r), 300); } catch (e) {} return r;
+  } catch (e) { return { ok: false, error: 'the Google Sheet did not open: ' + String(e && e.message || e).slice(0, 160) }; }
+}
+function facGsTab(P, k, all, fresh) {
+  var cache = CacheService.getScriptCache(), ck = 'FAC_GS_T_' + k.replace(/[^\w]/g, '_').slice(0, 60) + (all ? '_A' : ''), hit = fresh ? null : bigGet(cache, ck); if (hit) return JSON.parse(hit);
+  try {
+    var sh = null, re = k === 'cash' ? /^cash book$/i : k === 'sales' ? /^sales$/i : null;
+    if (k === 'main') sh = facGsBook(P, 'vl').getSheetByName('MAIN CASH');
+    else if (re) facGsBook(P, 'fac').getSheets().forEach(function (x) { if (!sh && re.test(String(x.getName()).trim())) sh = x; });
+    else if (/^w:W\s*-\s*\S/i.test(k)) sh = facGsBook(P, 'fac').getSheetByName(k.slice(2));
+    if (!sh) return { ok: false, error: 'that tab is not in the sheet any more', gone: true };
+    var g = facGsGrid(sh, all ? 1500 : 150), r = { ok: true, k: k, name: String(sh.getName()), top: g.top, head: g.head, rows: g.rows, n: g.n, bal: g.bal, ball: g.ball, t: Date.now() };
+    try { bigPut(cache, ck, JSON.stringify(r), 45); } catch (e) {} return r;
+  } catch (e) { return { ok: false, error: 'the Google Sheet did not open: ' + String(e && e.message || e).slice(0, 160) }; }
 }
 function facOwner(who) { return /^abbas/.test(facWho1(who)); }
 function facXRoom(P, FT, k) {
@@ -1571,6 +1613,10 @@ function fac0(reqText, P) {
       if (!facOwner(req.who)) return out({ ok: false, error: 'only Abbas can see the salaries', noaccess: true });
       if (req.op === 'salset') { var ss = {}, sin = req.sal && typeof req.sal === 'object' ? req.sal : {}; Object.keys(sin).slice(0, 60).forEach(function (n) { var k = String(n).trim().toUpperCase().slice(0, 30), v = +sin[n]; if (k && v > 0 && v < 10000000) ss[k] = Math.round(v); }); P.setProperty('FAC_SAL', JSON.stringify(ss)); }
       return out({ ok: true, sal: facSal(P) });
+    }
+    if (req.op === 'gsheet') {                               // 30 Nov 2026 (Abbas: "each worker's tab live from the AL MUTAGADED sheet, the main cash sheet and the sales"): read only, Abbas only (money); no outside call - not counted in the 20,000
+      if (!facOwner(req.who)) return out({ ok: false, error: 'only Abbas can see the sheets', noaccess: true });
+      return out(req.k ? facGsTab(P, String(req.k), !!req.all, !!req.fresh) : facGsTabs(P, !!req.fresh));
     }
     if (req.op === 'usage') { var us = ufStat(); us.ok = true; return out(us); }   // 22 Nov 2026: outside calls counted by the relay (last 24 h, today, per hour, per source)
     if (req.op === 'mat') return out({ ok: true, items: facMat(P), low: facMatLow(P) });   // 22 Oct 2026: materials (thread, labels, elastic …)

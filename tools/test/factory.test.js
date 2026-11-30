@@ -370,13 +370,14 @@ async function suite(fast, browser) {
       ja = await page.evaluate(d => window.__call({ op: 'attset', day: d, name: 'Rifat', kind: 'out', at: '18:00' }), yd); ok(ja.ok && ja.att.RIFAT.out - ja.att.RIFAT.in === 9.5 * 3600000, 'out 18:00 (9.5 h on the clock, 8.2 h net of breaks)');
       ok(!(await page.evaluate(d => window.__call({ op: 'attset', day: d, name: 'Rifat', kind: 'in', at: '9h' }), yd)).ok, 'a bad time is refused');
       await page.click('#monbtn'); await until(async () => /Rifat/.test(await page.textContent('#monbody')) && (await page.locator('#monbody tr[data-w="Rifat"]').count()) === 1, 10000, 'month screen');
-      const mrt = (await page.locator('#monbody tr[data-w="Rifat"]').textContent()).replace(/\s+/g, ''); ok(/Rifat20[12]·\d+min/.test(mrt), 'Rifat: 2 days, 0 absent, late once (yesterday) or twice (today too, if the test runs after 08:15 Dubai): ' + mrt);
+      const mrt = (await page.locator('#monbody tr[data-w="Rifat"]').textContent()).replace(/\s+/g, ''); const d1 = new Date(Date.now() + 4 * 3600000).getUTCDate() === 1;   // 30 Nov 2026: on the 1st of a month (Dubai) "yesterday" is on LAST month's screen - the test failed every 1st
+      ok(d1 ? /Rifat10/.test(mrt) : /Rifat20[12]·\d+min/.test(mrt), 'Rifat: 2 days (1 on the 1st of a month), 0 absent, late once (yesterday) or twice (today too, if the test runs after 08:15 Dubai): ' + mrt);
       const art = (await page.locator('#monbody tr[data-w="Arif"]').textContent()).replace(/\s+/g, ''); ok(/Arif010/.test(art), 'Arif: 0 days, 1 absent: ' + art);
       await page.click('#saledit'); await until(() => page.locator('#sale').isVisible(), 3000); await page.fill('#saletxt', 'Rifat 3000\nArif 3000'); await page.click('#salego');
       await until(async () => /2900/.test(await page.locator('#monbody tr[data-w="Arif"]').textContent()), 8000, 'Arif pay = 3000 − 1 × 100 = 2900');
       ok(/30003000$/.test((await page.locator('#monbody tr[data-w="Rifat"]').textContent()).replace(/\s+/g, '')), 'Rifat pay 3000');
       ok(T.relay.P.FAC_SAL === '{"RIFAT":3000,"ARIF":3000}', 'salaries on the relay only: ' + T.relay.P.FAC_SAL);
-      await page.click('#monbody tr[data-w="Rifat"]'); await until(async () => /in 08:30 ⏰ late 30 min → out 18:00 · 8\.2 h/.test(await page.textContent('#mondays')), 5000, 'his day list');
+      if (!d1) { await page.click('#monbody tr[data-w="Rifat"]'); await until(async () => /in 08:30 ⏰ late 30 min → out 18:00 · 8\.2 h/.test(await page.textContent('#mondays')), 5000, 'his day list'); }
       await page.click('#monx');
       await page.click('#matedit'); await until(() => page.locator('#mate').isVisible(), 3000); const mr = page.locator('#materows .mrow').first();
       await mr.locator('input[data-f="n"]').fill('Thread black'); await mr.locator('input[data-f="q"]').fill('2'); await mr.locator('input[data-f="u"]').fill('cones'); await mr.locator('input[data-f="low"]').fill('5'); await page.click('#matego');
@@ -753,7 +754,8 @@ async function staffSuite(browser) {
       await page.click('#tmore'); await until(() => page.locator('#home section[data-t="more"]').isVisible(), 3000, 'More');
       ok(await page.locator('#mpeople').isHidden() && await page.locator('#mrep').isHidden() && await page.locator('#bfac').isVisible() && await page.locator('#mret').isVisible(), 'owner tiles hidden, the rest there');
       ok(/Factory/.test(await page.textContent('#mrole')) && !/Owner/.test(await page.textContent('#mrole')), 'profile: ' + await page.textContent('#mrole'));
-      await page.click('#tabs button[data-t="home"]'); await until(() => page.locator('#hm h1').count(), 5000, 'Home'); ok(/Ibrahim/.test(await page.textContent('#hm h1')) && !/phone/.test(await page.textContent('#hneeds')), 'Home for a staff phone: ' + await page.textContent('#hm h1'));
+      await page.click('#tabs button[data-t="home"]'); await until(() => page.locator('#hm h1').count(), 5000, 'Home'); ok(/Ibrahim/.test(await page.textContent('#hm h1')) && !/phone/.test(await page.textContent('#hneeds')), 'Home for a staff phone: ' + await page.textContent('#hm h1')); ok((await page.locator('#hbooks').count()) === 0 && await page.locator('#mgsh').isHidden(), 'no Sheets row / tile on a staff phone');
+      const gs = await page.evaluate(() => window.__f.call({ op: 'gsheet', k: 'cash' })), gl = await page.evaluate(() => window.__f.call({ op: 'gsheet' })); ok(gs && gs.ok === false && gs.noaccess && gl && gl.ok === false && gl.noaccess, 'the relay itself refuses the sheets to anyone but Abbas: ' + JSON.stringify(gs).slice(0, 100));
       await page.click('#tabs button[data-t="cards"]');
     });
     await test('staff: Factory screen without salaries or Post now; salaries and daily post refused; attendance allowed', async () => {
@@ -1152,6 +1154,44 @@ async function lookSuite(browser) {
       try { await page.evaluate(() => { window.__f.HM.at = 0; }); await page.click('#tabs button[data-t="cards"]'); await page.click('#tabs button[data-t="home"]');
         await until(() => page.evaluate(() => { const a = Date.now() - window.__f.HM.at; return a > 700000 && a < 900000; }), 30000, 'the failed read is due again in about a minute');
       } finally { T.relayDown = false; }
+    });
+    await test('Sheets (Abbas): Main cash, Cash book, Sales and every worker\'s tab, read live from the Google Sheets; Back walks out step by step', async () => {   // 30 Nov 2026
+      const rect = rows => { const w = Math.max(...rows.map(r => r.length), 1); return rows.map(r => r.concat(Array(w - r.length).fill(''))); };
+      const BOOK = { 'LABOUR ADVANCES': rect([['LABOUR ADVANCES'], ['NAME', 'ADVANCE'], ['Arif', '500']]),
+        'CASH BOOK': rect([['AL MUTAGADED GARMENTS - CASH BOOK'], [], ['DATE', 'DESCRIPTION', 'REF', 'CASH IN (AED)', 'CASH OUT (AED)', 'BALANCE (AED)'], ['31-Jul-2026', 'Opening Balance', '', '0', '', '0'], ['01-Aug-2026', 'Cash received from customer Al-Mu', 'JV-001', '114', '', '114'], ['03-Aug-2026', 'Advance - Nahid', 'JV-007', '', '250', '-136']]),
+        'SALES': rect([['AL MUTAGADED GARMENTS - SALES REGISTER'], ['Auto-populated from the Slack channel'], [], ['DATE', 'INVOICE REF', 'CUSTOMER', 'DESCRIPTION', 'AMOUNT (AED)', 'BALANCE (AED)', 'PAYMENT TYPE', 'STATUS'], ['01-Aug-2026', 'STITCH-001', 'Al-Mu', 'Stitching Bill 01/08/2026 - SJ-66425 (18 pcs)', '1986', '1986', 'Credit', 'ACTIVE']]),
+        'W - Dildar': rect([['WORKER ACCOUNT - DILDAR'], [], ['DATE', 'DESCRIPTION', 'ADVANCE / DEBIT (AED)', 'SALARY / CREDIT (AED)', 'BALANCE (AED)'], ['01-Jan-2026', 'Opening Balance', '', '', '155'], ['31-Oct-2026', 'Salary - Oct 2026', '', '1450', '33'], ['02-Nov-2026', 'Advance', '300', '0', '333']]),
+        'W - Arif': rect([['WORKER ACCOUNT - ARIF'], [], ['DATE', 'DESCRIPTION', 'ADVANCE / DEBIT (AED)', 'SALARY / CREDIT (AED)', 'BALANCE (AED)'], ['30-Sep-2026', 'Salary - Sep 2026', '', '1435', '-117']]),
+        'W - Newman': rect([['WORKER ACCOUNT - NEWMAN'], [], ['DATE', 'DESCRIPTION', 'ADVANCE / DEBIT (AED)', 'SALARY / CREDIT (AED)', 'BALANCE (AED)']]), 'Sheet2': [['']] };
+      const many = []; for (let i = 1; i <= 170; i++) many.push(['0' + (1 + i % 9) + '/08/26', i % 2 ? 'BUSINESS' : 'PURCHASE', 'line ' + i, i % 2 ? '-45.00' : '10,000.00', '1,645.00', String(i) + '.50']);
+      const VL = { 'MAIN CASH': rect([['MAIN CASH - ALL CASH, ALL THREE POCKETS TOGETHER (SM + SJ + factory)'], ['TOTAL CASH NOW', '', 'business account + purchase account', '29991.5'], ['Date', 'Account', 'Description', 'Amount (AED)', 'Balance on that tab', 'Running TOTAL CASH', 'Check']].concat(many)) };
+      const sh = (n, rows) => ({ getName: () => n, isSheetHidden: () => false, getDataRange: () => ({ getDisplayValues: () => rows.map(r => r.slice()) }) }), book = (nm, b) => ({ getName: () => nm, getSheets: () => Object.keys(b).map(n => sh(n, b[n])), getSheetByName: n => b[n] ? sh(n, b[n]) : null });
+      let opened = 0; T.relay.ctx.SpreadsheetApp = { openById: id => { opened++; if (id === '11AZ9d6FvyDnloE6X-eY3tT8jb2ldcYQET8tSPl6XBiQ') return book('AL MUTAGADED GARMENTS', BOOK); if (id === '1SdVRWsmmZSdBMXFCfBlxRNQftT59mIAzzPj-ohOQr5c') return book('SJ VENDOR LEDGER (LIVE)', VL); throw new Error('no such sheet'); } };
+      await page.evaluate(() => { document.querySelectorAll('.sheet:not([hidden])').forEach(x => { x.hidden = true; }); }); await page.click('#tabs button[data-t="home"]');
+      await until(() => page.locator('#hbooks .need').count(), 5000, 'BOOKS row on Home'); ok(/Sheets/.test(await page.textContent('#hbooks')) && /শিট/.test(await page.textContent('#hbooks')), 'row: ' + await page.textContent('#hbooks'));
+      const uf0 = W.ufetch || 0; await page.click('#hbooks .need'); await until(() => page.locator('#gsh').isVisible(), 3000, 'Sheets screen');
+      await until(async () => /29,991\.50/.test(await page.textContent('#gshbody')), 10000, 'TOTAL CASH NOW, written like money'); const mc = await page.textContent('#gshbody');
+      ok(/TOTAL CASH NOW/.test(mc) && /MAIN CASH - ALL CASH/.test(mc) && /live/.test(mc), 'main cash header: ' + mc.slice(0, 160));
+      const first = await page.locator('#gshbody .gsr').first().textContent(); ok(/line 170/.test(first) && /170\.50/.test(first) && /Running TOTAL CASH/i.test(first), 'newest line first, each amount under its heading: ' + first);
+      ok(await page.evaluate(() => { const b = document.getElementById('gshbody'); return b.scrollWidth <= b.clientWidth + 1 && [...b.querySelectorAll('.gsr')].every(r => r.getBoundingClientRect().right <= innerWidth + 1); }), 'nothing runs off the side of the phone');
+      ok((await page.locator('#gshbody .gsr').count()) === 150 && /newest 150 of 170/.test(mc), 'the newest 150 of the 170 lines'); ok(await page.locator('#gshbody .gsr .v.neg').count() > 0, 'money out is red');
+      await page.click('#gshall'); await until(async () => (await page.locator('#gshbody .gsr').count()) === 170, 8000, 'Show all brings every line');
+      await page.click('#gshseg button[data-gk="cash"]'); await until(async () => /Advance - Nahid/.test(await page.textContent('#gshbody')), 8000, 'cash book lines');
+      ok(/-136/.test(await page.locator('#gshbody .gsbal b').textContent()) && await page.locator('#gshbody .gsbal b.neg').count() === 1, 'cash book balance now = the last line\'s, red when below zero');
+      await page.click('#gshseg button[data-gk="sales"]'); await until(async () => /STITCH-001/.test(await page.textContent('#gshbody')), 8000, 'sales lines'); ok(/SALES REGISTER/.test(await page.textContent('#gshbody')) && /1,986/.test(await page.locator('#gshbody .gsbal b').textContent()), 'sales title + balance');
+      await page.click('#gshseg button[data-gk="w"]'); await until(() => page.locator('#gshbody .gsw').count(), 8000, 'workers list');
+      const wl = await page.$$eval('#gshbody .gsw', b => b.map(x => x.textContent)); ok(wl.length === 3 && /^A?Arif/.test(wl[0]) && /-117/.test(wl[0]) && /Dildar/.test(wl[1]) && /333/.test(wl[1]) && /Newman/.test(wl[2]) && /no lines yet/.test(wl[2]), 'three workers, by name, each with his balance: ' + wl.join(' | '));
+      ok(!/LABOUR|Sheet2/.test(wl.join(' ')), 'other tabs are not listed');
+      await page.click('#gshbody .gsw[data-gw="w:W - Dildar"]'); await until(async () => /Salary - Oct 2026/.test(await page.textContent('#gshbody')), 8000, 'Dildar\'s account');
+      ok(/WORKER ACCOUNT - DILDAR/.test(await page.textContent('#gshbody')) && (await page.locator('#gshbody .gsbal b').textContent()).trim() === '333', 'his balance now');
+      BOOK['W - Dildar'].push(['30-Nov-2026', 'Advance', '200', '', '533']); await page.click('#gshrf'); await until(async () => (await page.locator('#gshbody .gsbal b').textContent()).trim() === '533', 8000, '↻ reads the sheet again: the new line is there');
+      ok((W.ufetch || 0) === uf0, 'no Slack / Trello call was made for it (' + ((W.ufetch || 0) - uf0) + ')'); const ops = T.relayCalls.filter(o => o === 'gsheet').length; ok(ops >= 6 && opened > 0, 'read through the relay (' + ops + ' requests)');
+      const gone = await page.evaluate(() => window.__f.call({ op: 'gsheet', k: 'w:LABOUR ADVANCES' })); ok(gone && gone.ok === false, 'only W - tabs open by name: ' + JSON.stringify(gone).slice(0, 100));
+      await page.goBack(); await until(() => page.locator('#gshbody .gsw').count(), 3000, 'Back from a worker = the workers list'); ok(await page.locator('#gsh').isVisible(), 'screen still open');
+      await page.goBack(); await until(() => page.locator('#gsh').isHidden(), 3000, 'Back again closes the screen');
+      const old = await page.evaluate(() => { const D = window.__f.D, rv = D.rv; D.rv = '2026-11-22a'; document.getElementById('tmore').click(); document.getElementById('mgsh').click(); const t = document.getElementById('gshbody').textContent; D.rv = rv; document.getElementById('gshx').click(); return t; });
+      ok(/needs the newest relay code/.test(old) && /2026-11-30e/.test(old), 'an old relay: the screen says what to copy: ' + old.slice(0, 90));
+      ok(await page.locator('#mgsh').isVisible(), 'tile under More for the owner'); await page.click('#tabs button[data-t="home"]');
     });
     await test('Google\'s daily limit reached: the app says so in plain words (English + Bengali), not Google\'s sentence, and Home shows it', async () => {   // 21 Nov 2026
       W.quota = true;
