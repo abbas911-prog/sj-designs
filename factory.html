@@ -259,7 +259,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
     <div class="tiles3"><button class="tl" id="bfac"><i>📅</i><b>Attendance</b><small id="tn-att">হাজিরা</small></button><button class="tl" id="bwork"><i>👷</i><b>Workers</b><small id="tn-wk">কর্মী</small></button><button class="tl" id="mlate"><i>⏰</i><b>Late</b><small>দেরি · due dates</small><em id="te-late"></em></button>
       <button class="tl" id="mmat"><i>📦</i><b>Materials</b><small>মাল</small><em id="te-mat"></em></button><button class="tl" id="mrep" hidden><i>📊</i><b>Reports</b><small>রিপোর্ট</small></button><button class="tl" id="mdaily"><i>📒</i><b>Daily closing</b><small>দিনের হিসাব</small></button></div>
     <div class="sect">PEOPLE · লোকজন</div>
-    <div class="tiles3"><button class="tl" id="mpeople" hidden><i>📱</i><b>People &amp; phones</b><small id="tn-pp">লোকজন ও ফোন</small><em id="te-pp"></em></button><button class="tl" id="mmonth"><i>🗓</i><b>Month</b><small>মাস · days · pay</small></button><button class="tl" id="mgsh" hidden><i>📗</i><b>Sheets</b><small>শিট · cash · sales · workers</small></button><button class="tl" id="mret"><i>↩️</i><b>Returns</b><small>ফেরত</small><em id="tbret"></em></button></div>
+    <div class="tiles3"><button class="tl" id="mpeople" hidden><i>📱</i><b>People &amp; phones</b><small id="tn-pp">লোকজন ও ফোন</small><em id="te-pp"></em></button><button class="tl" id="mmonth"><i>🗓</i><b>Month</b><small>মাস · days · pay</small></button><button class="tl" id="mgsh"><i>📗</i><b>Sheets</b><small>শিট · cash · sales · workers</small></button><button class="tl" id="mret"><i>↩️</i><b>Returns</b><small>ফেরত</small><em id="tbret"></em></button></div>
     <div class="sect">NEW · নতুন</div>
     <div class="tiles3"><button class="tl" id="badd"><i>＋</i><b>New card</b><small>নতুন কার্ড</small></button><button class="tl" id="bstar"><i>⭐</i><b>New sample</b><small>নতুন স্যাম্পল</small></button><button class="tl" id="bretm"><i>↩️</i><b>New return</b><small>নতুন ফেরত</small></button></div>
     <div class="sect">SETTINGS · সেটিংস</div>
@@ -331,7 +331,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-11-30e';
+var VER = '2026-12-01a';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -682,11 +682,11 @@ function homeDraw(){ var el = $('hm'); if (!el || !D.cards || !D.cards.length) r
     + '<div class="hlab">FACTORY NOW · কারখানা<b>' + act + ' design' + (act === 1 ? '' : 's') + ' in work</b></div><div class="groups" id="hgroups">' + groupsHtml(-1) + '</div>'
     + (function(){ var rs = D.cards.filter(function(c){ return lname(c.l) === 'RETURNS'; }), ru = rs.reduce(function(x, c){ return x + (unread(c) ? 1 : 0); }, 0);   // 21 Nov 2026 (Abbas: "why have you removed the return process?"): Returns is back in front - on Home and in the bottom bar
       return '<div class="hlab">RETURNS · ফেরত</div><div class="hsec" id="hret"><button class="need" data-go="returns"><div class="ic amb">↩️</div><div class="t"><b>Returns · alter pieces · sample requests</b><small>' + (rs.length ? rs.length + ' at the factory · কারখানায়' : 'Nothing at the factory · কিছু নেই') + ' · ফেরত · অল্টার · স্যাম্পল</small></div>' + (ru ? '<span class="newb">NEW ' + ru + '</span>' : '') + '<span class="n amb">' + rs.length + '</span></button></div>'; })()
-    + (isOwner() ? '<div class="hlab">BOOKS · হিসাব</div><div class="hsec" id="hbooks"><button class="need" data-go="gsh"><div class="ic blue">📗</div><div class="t"><b>Sheets · live</b><small>Main cash · Cash book · Sales · every worker · শিট</small></div><span class="n blue">›</span></button></div>' : '')
+    + '<div class="hlab">BOOKS · হিসাব</div><div class="hsec" id="hbooks"><button class="need" data-go="gsh"><div class="ic blue">📗</div><div class="t"><b>Sheets · live</b><small>' + (isOwner() ? 'Main cash · ' : '') + 'Cash book · Sales · every worker · শিট' + (isOwner() ? '' : ' · view only · শুধু দেখা') + '</small></div><span class="n blue">›</span></button></div>'   // 1 Dec 2026 (Abbas: "not owner only - my worker can see it as well, but he cannot write"): every phone; Main cash stays his
     + '<div class="hlab">TODAY · আজ</div><div class="htiles"><button class="htile" data-go="work"><b style="color:var(--green)">' + (WKR ? tod : '…') + '</b><span>pcs done · আজ হয়েছে</span></button><button class="htile" data-go="work"><b>' + (WKR ? busy : '…') + '</b><span>working · কাজে</span></button><button class="htile" data-go="work"><b style="color:#c98a12">' + (WKR ? free : '…') + '</b><span>free · ফাঁকা</span></button></div>'; }
 $('hm').onclick = function(e){ var g = e.target.closest('.gp'); if (g) { groupGo(+g.dataset.g); return; } var b = e.target.closest('[data-go]'); if (!b) return; var go = b.dataset.go;
   if (go === 'chats') setTab('chats'); else if (go === 'relaycode') window.open('relaycode.html', '_blank'); else if (go === 'uf') ufShow(); else if (go === 'gsh') gshShow(); else if (go === 'returns') setTab('returns'); else if (go === 'work') wksShow(); else facShow(go); };
-function moreDraw(){ var own = isOwner(); $('mrep').hidden = !own; $('mpeople').hidden = !own; $('mgsh').hidden = !own; $('mrole').textContent = (own ? 'Owner · মালিক' : 'Factory · কারখানা') + ' · app ' + VER; $('tmore').textContent = String(WHO || '').trim().split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '☰';
+function moreDraw(){ var own = isOwner(); $('mrep').hidden = !own; $('mpeople').hidden = !own; $('mgsh').hidden = false; $('mrole').textContent = (own ? 'Owner · মালিক' : 'Factory · কারখানা') + ' · app ' + VER; $('tmore').textContent = String(WHO || '').trim().split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '☰';
   var late = D.cards ? D.cards.filter(function(c){ var d = dueDays(c); return d !== null && d < 0 && !AGEOFF.test(lname(c.l)); }).length : 0; $('te-late').textContent = late ? String(late) : '';
   var ws = (WKR && WKR.workers) || []; $('tn-wk').textContent = WKR ? ws.filter(function(w){ return (w.hand || []).length; }).length + ' working · কাজে' : 'কর্মী';
   var low = (WKR && WKR.low) || []; $('te-mat').textContent = low.length ? String(low.length) : ''; var upm = ufPct(); $('te-uf').textContent = upm != null ? upm + '%' : '';
@@ -1593,15 +1593,16 @@ function ufShow(){ $('ufs').hidden = false;
   $('ufbody').innerHTML = '<div class="empty">Loading… · লোড হচ্ছে</div>';
   call({ op: 'usage' }).then(function(j){ if ($('ufs').hidden) return; if (!j || !j.ok) { $('ufbody').innerHTML = '<div class="empty">' + esc((j && j.error) || 'no answer') + '</div>'; return; } D.uf = j.h24; D.ufl = j.lim; ufDraw(j); moreDraw(); }); }
 // ===== 30 Nov 2026 (Abbas: "one small area where we see every worker's tab live from the AL MUTAGADED sheet, the main cash sheet and the sales") =====
-// More -> 📗 Sheets (and a row on Home), Abbas only: 💰 Main cash · 📒 Cash book · 🧾 Sales · 👷 Workers (each with his balance; tap = his tab).
+// More -> 📗 Sheets (and a row on Home), every phone, VIEW ONLY (1 Dec 2026; 💰 Main cash = Abbas only): 💰 Main cash · 📒 Cash book · 🧾 Sales · 👷 Workers (each with his balance; tap = his tab).
 // Read only, straight from the Google Sheets through the relay (op gsheet - no Slack / Trello call); the open tab is read again every minute.
 var GSH = { tabs: null, k: 'main', w: '', data: {}, all: {}, at: 0, tm: 0, n: 0 };
-function gshShow(){ $('gsh').hidden = false; if (!history.state || !history.state.gsh) history.pushState({ gsh: 1 }, ''); gshDraw(); gshLoad(false);
+function gshShow(){ $('gsh').hidden = false; if (!isOwner() && GSH.k === 'main') GSH.k = 'cash'; if (!history.state || !history.state.gsh) history.pushState({ gsh: 1 }, ''); gshDraw(); gshLoad(false);
   clearInterval(GSH.tm); GSH.tm = setInterval(function(){ if ($('gsh').hidden) { clearInterval(GSH.tm); return; } if (!document.hidden && !quotaHit()) gshLoad(false, true); }, 60000); }
 function gshHide(){ $('gsh').hidden = true; clearInterval(GSH.tm); }
 function gshBack(){ if (GSH.k === 'w' && GSH.w) { GSH.w = ''; history.pushState({ gsh: 1 }, ''); gshDraw(); gshLoad(false); return; } gshHide(); }   // Back inside a worker's tab = the workers list
+function gshNeed(){ return isOwner() ? 'gsheet' : 'gsheet2'; }
 function gshKey(){ return GSH.k === 'w' ? (GSH.w || '') : GSH.k; }
-async function gshLoad(fresh, quiet){ if (!rvOk('gsheet')) { gshDraw(); return; } var n = ++GSH.n;
+async function gshLoad(fresh, quiet){ if (!rvOk(gshNeed())) { gshDraw(); return; } var n = ++GSH.n;
   if (!GSH.tabs || fresh || (GSH.k === 'w' && !GSH.w && Date.now() - (GSH.tabs.t0 || 0) > 300000)) { var jt = await call({ op: 'gsheet', fresh: fresh ? 1 : 0 }); if (jt && jt.ok) { jt.t0 = Date.now(); GSH.tabs = jt; GSH.err = ''; } else if (!GSH.tabs) GSH.err = (jt && jt.error) || 'no answer'; if (n === GSH.n) gshDraw(); }
   var k = gshKey(); if (!k) return; var j = await call({ op: 'gsheet', k: k, all: GSH.all[k] ? 1 : 0, fresh: fresh ? 1 : 0 });
   if (j && j.ok) { j.t0 = Date.now(); GSH.data[k] = j; } else if (!GSH.data[k] || !quiet) GSH.data[k] = { err: (j && j.error) || 'no answer' };
@@ -1610,9 +1611,9 @@ function gshNum(x){ var t = String(x == null ? '' : x).trim(); return /^\(?-?[\d
 function gshNeg(x){ var t = String(x == null ? '' : x).trim(); return gshNum(t) && (/^-/.test(t) || /^\(.*\)$/.test(t)) && /[1-9]/.test(t); }
 function gshFmt(x){ var t = String(x == null ? '' : x).trim(); if (!/^-?\d+(\.\d+)?$/.test(t)) return t; var p = t.replace('-', '').split('.'), i = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (/^-/.test(t) ? '-' : '') + i + (p[1] ? '.' + (p[1] + '0').slice(0, 2) : ''); }   // a plain number of the sheet (29991.5) reads as 29,991.50 in the big figure
 function gshTime(t){ var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-function gshDraw(){ var el = $('gshbody'), segs = [['main', '💰 Main cash', 'মূল ক্যাশ'], ['cash', '📒 Cash book', 'ক্যাশ বই'], ['sales', '🧾 Sales', 'বিক্রি'], ['w', '👷 Workers', 'কর্মী']];
+function gshDraw(){ var el = $('gshbody'), segs = [['main', '💰 Main cash', 'মূল ক্যাশ'], ['cash', '📒 Cash book', 'ক্যাশ বই'], ['sales', '🧾 Sales', 'বিক্রি'], ['w', '👷 Workers', 'কর্মী']]; if (!isOwner()) segs.shift();   // Main cash (all three companies' cash) = Abbas's phone only
   $('gshseg').innerHTML = segs.map(function(s){ return '<button data-gk="' + s[0] + '"' + (GSH.k === s[0] ? ' class="on"' : '') + '>' + s[1] + '<small style="display:block;font-weight:600;font-size:10.5px">' + s[2] + '</small></button>'; }).join('');
-  if (!rvOk('gsheet')) { el.innerHTML = '<div class="empty">This screen needs the newest relay code (version ' + RV_NEED.gsheet + ').<br>Copy it once into SJ memo, then open this again.<br>রিলের নতুন কোড দরকার<br><br><button class="lnk" id="gshcopy">Open the copy page · কপি পেজ</button></div>'; return; }
+  if (!rvOk(gshNeed())) { el.innerHTML = '<div class="empty">This screen needs the newest relay code (version ' + RV_NEED[gshNeed()] + ').<br>' + (isOwner() ? 'Copy it once into SJ memo, then open this again.' : 'Abbas has to copy it once - then it opens here.') + '<br>রিলের নতুন কোড দরকার<br><br><button class="lnk" id="gshcopy">Open the copy page · কপি পেজ</button></div>'; return; }
   if (GSH.k === 'w' && !GSH.w) { var T = GSH.tabs; if (!T) { el.innerHTML = '<div class="empty">' + (GSH.err ? '✗ ' + esc(GSH.err) : 'Loading… · লোড হচ্ছে') + '</div>'; return; }
     var ws = (T.tabs || []).filter(function(x){ return x.g === 'w'; });
     el.innerHTML = '<div class="gsnote">' + ws.length + ' workers · কর্মী — tap a name for his account · নাম চাপুন<br>● read ' + gshTime(T.t0 || Date.now()) + ' from “' + esc(T.name || 'the sheet') + '”</div>'
@@ -1629,7 +1630,7 @@ function gshDraw(){ var el = $('gshbody'), segs = [['main', '💰 Main cash', '�
         head.forEach(function(h, c){ var v = String(r[c] == null ? '' : r[c]).trim(); if (!v || c === 0 || c === desc) return;
           if (numc[c]) nums += '<span class="v' + (gshNeg(v) ? ' neg' : '') + (c === balc ? ' bal' : '') + '">' + esc(v) + '<small>' + esc(hs[c]) + '</small></span>'; else meta.push(v); });
         return '<div class="gsr"><div class="l"><b>' + esc(r[0] || '') + '</b>' + (meta.length ? '<span>' + esc(meta.join(' · ')) + '</span>' : '') + (desc > 0 && r[desc] ? '<p>' + esc(r[desc]) + '</p>' : '') + '</div><div class="r">' + nums + '</div></div>'; }).join('') + '</div>' : '<div class="empty">No lines yet · এখনো কিছু নেই</div>')
-    + '<div class="gsnote">Newest first · নতুন আগে' + (j.n > rows.length ? ' — the newest ' + rows.length + ' of ' + j.n + ' lines<br><button id="gshall">Show all ' + j.n + ' lines · সব দেখুন</button>' : j.n ? ' — all ' + j.n + ' lines' : '') + '<br>To change anything, open the Google Sheet · বদলাতে হলে শিট খুলুন</div>'; }
+    + '<div class="gsnote">Newest first · নতুন আগে' + (j.n > rows.length ? ' — the newest ' + rows.length + ' of ' + j.n + ' lines<br><button id="gshall">Show all ' + j.n + ' lines · সব দেখুন</button>' : j.n ? ' — all ' + j.n + ' lines' : '') + '<br>' + (isOwner() ? 'To change anything, open the Google Sheet · বদলাতে হলে শিট খুলুন' : '👁 View only - nothing can be changed here · শুধু দেখা যায়, বদলানো যায় না') + '</div>'; }
 $('gshseg').onclick = function(e){ var b = e.target.closest('button[data-gk]'); if (!b) return; GSH.k = b.dataset.gk; GSH.w = ''; gshDraw(); $('gshbody').scrollTop = 0; gshLoad(false); };
 $('gshbody').onclick = function(e){ var w = e.target.closest('[data-gw]'); if (w) { GSH.w = w.dataset.gw; gshDraw(); $('gshbody').scrollTop = 0; gshLoad(false); return; }
   if (e.target.closest('#gshws')) { GSH.w = ''; gshDraw(); gshLoad(false); return; } if (e.target.closest('#gshretry')) { delete GSH.data[gshKey()]; gshDraw(); gshLoad(true); return; }
@@ -2031,8 +2032,8 @@ async function checkVer(){ if (busyWork()) { if (!VBUSY) VBUSY = setTimeout(func
 $('who').textContent = WHO;
 thcLoad(); oload(); setInterval(function(){ if (OUT.length && !OUTRUN) outRun(); }, 10000);
 // 24 Oct 2026: the relay tells its version (rv); the app shows it under More and refuses a button the deployed relay does not know yet
-var RV_LATEST = '2026-11-30e';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
-var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', close: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-11-30e' };
+var RV_LATEST = '2026-12-01a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
+var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', close: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-11-30e', gsheet2: '2026-12-01a' };   // gsheet2 = the sheets for a staff phone
 function rvSet(v){ D.rv = String(v || ''); ls('sj_fac_rv', D.rv); verLine(); }
 function rvOk(k){ return !RV_NEED[k] || (D.rv || ls('sj_fac_rv') || '') >= RV_NEED[k]; }
 function verLine(){ var rv = D.rv || ls('sj_fac_rv') || ''; $('verline').textContent = 'AL MUTAGADED GARMENTS · app ' + VER + (rv ? ' · relay ' + rv + (rv >= RV_LATEST ? ' ✓ newest' : ' ⚠ old - newest is ' + RV_LATEST) : ' · relay ?'); }

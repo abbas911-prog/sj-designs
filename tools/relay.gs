@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-30e';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-01a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -480,7 +480,7 @@ function facPRoom(P, FT, s, name, ch) {                            // make (or l
   return m[s];
 }
 // ===== 30 Nov 2026 (Abbas): THE FACTORY'S BOOKS, LIVE IN THE APP =====
-// More -> Sheets (Abbas only): MAIN CASH (the vendor ledger's tab: all the cash together), and from the "AL MUTAGADED GARMENTS" Google Sheet
+// More -> Sheets (every signed-in phone, read only; MAIN CASH = Abbas only): MAIN CASH (the vendor ledger's tab: all the cash together), and from the "AL MUTAGADED GARMENTS" Google Sheet
 // CASH BOOK, SALES and every worker's tab ("W - Name"). Read only - nothing is ever written. The sheets are private and belong to the relay's
 // own Google account, so their ids open nothing for anyone else (FAC_GS_SHEET / ACCT_VL_SHEET override them). A tab is kept 45 s, the list 5 min.
 var FAC_GS_ID = '11AZ9d6FvyDnloE6X-eY3tT8jb2ldcYQET8tSPl6XBiQ';
@@ -1614,9 +1614,12 @@ function fac0(reqText, P) {
       if (req.op === 'salset') { var ss = {}, sin = req.sal && typeof req.sal === 'object' ? req.sal : {}; Object.keys(sin).slice(0, 60).forEach(function (n) { var k = String(n).trim().toUpperCase().slice(0, 30), v = +sin[n]; if (k && v > 0 && v < 10000000) ss[k] = Math.round(v); }); P.setProperty('FAC_SAL', JSON.stringify(ss)); }
       return out({ ok: true, sal: facSal(P) });
     }
-    if (req.op === 'gsheet') {                               // 30 Nov 2026 (Abbas: "each worker's tab live from the AL MUTAGADED sheet, the main cash sheet and the sales"): read only, Abbas only (money); no outside call - not counted in the 20,000
-      if (!facOwner(req.who)) return out({ ok: false, error: 'only Abbas can see the sheets', noaccess: true });
-      return out(req.k ? facGsTab(P, String(req.k), !!req.all, !!req.fresh) : facGsTabs(P, !!req.fresh));
+    if (req.op === 'gsheet') {                               // 30 Nov 2026 (Abbas: "each worker's tab live from the AL MUTAGADED sheet, the main cash sheet and the sales"): read only; no outside call - not counted in the 20,000
+      // 1 Dec 2026 (Abbas: "it's not owner only - my worker can see it as well, but he cannot write anything"): every signed-in phone reads the factory's own
+      // sheet (CASH BOOK, SALES, the workers' tabs). MAIN CASH is the cash of all three companies together (SM + SJ + factory) - that one stays Abbas's.
+      var gown = facOwner(req.who); if (String(req.k || '') === 'main' && !gown) return out({ ok: false, error: 'only Abbas can see the main cash', noaccess: true });
+      if (req.k) return out(facGsTab(P, String(req.k), !!req.all, !!req.fresh));
+      var gt = facGsTabs(P, !!req.fresh); if (gt.ok && !gown) { gt = JSON.parse(JSON.stringify(gt)); gt.tabs = gt.tabs.filter(function (x) { return x.k !== 'main'; }); } return out(gt);
     }
     if (req.op === 'usage') { var us = ufStat(); us.ok = true; return out(us); }   // 22 Nov 2026: outside calls counted by the relay (last 24 h, today, per hour, per source)
     if (req.op === 'mat') return out({ ok: true, items: facMat(P), low: facMatLow(P) });   // 22 Oct 2026: materials (thread, labels, elastic …)
