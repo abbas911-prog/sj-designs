@@ -392,7 +392,7 @@ header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate
 #nc{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
 #nc .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(var(--navh) + 20px);max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #nc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#nc .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#nc .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700;padding:8px}
-#nc .miss{color:#9a3b1e;font-size:13px}.ncg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncg .svtot{margin:0}.ncg .svtot b{font-size:21px}#nchand{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:14px;background:#2f6b4f;color:#fff;font:inherit;font-weight:800;font-size:16px}#nc .ncl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:4px 12px;margin:10px 0}#nc .ncl div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}#nc .ncl div:last-child{border:0}#nc .nca{display:flex;gap:8px;flex-wrap:wrap}#nc .nca a{flex:1;text-align:center;padding:12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
+#nc .miss{color:#9a3b1e;font-size:13px}.ncg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncg .svtot{margin:0}.ncg .svtot b{font-size:21px}.ncg3{grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0 12px}.ncg3 .svtot b{font-size:17px}#nchand{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:14px;background:#2f6b4f;color:#fff;font:inherit;font-weight:800;font-size:16px}#nc .ncl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:4px 12px;margin:10px 0}#nc .ncl div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}#nc .ncl div:last-child{border:0}#nc .nca{display:flex;gap:8px;flex-wrap:wrap}#nc .nca a{flex:1;text-align:center;padding:12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
 #cb{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
 #cb .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(22px + env(safe-area-inset-bottom));max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #cb .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#cb .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#cb .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700}
@@ -982,7 +982,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-11-30b';
+var VER = '2026-11-30c';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -3641,6 +3641,7 @@ function cbDraw(){
     ls2.sort(so === 'big' ? function(a, b){ return b.bal - a.bal; } : so === 'new' ? function(a, b){ return String(b.last || '') < String(a.last || '') ? -1 : String(b.last || '') > String(a.last || '') ? 1 : 0; } : function(a, b){ return a.name.localeCompare(b.name); });
     h += '<div class="svtot cbsum"><small>Customers owe us · العملاء مدينون</small><b>' + amt(owe) + ' AED</b><small>Advance we hold · دفعات مقدمة <span class="adv">' + amt(adv) + ' AED</span> · ' + all.length + ' customer' + (all.length === 1 ? '' : 's') + '</small></div>';
     // 30 Nov 2026 (Abbas: "show me the cash of SM in the app, only for me, so at night when I'm closing I just see it"): the relay sends it to the owner's phone only
+    if (CU.sm && isBoss()) h += cashBox(CU.sm);
     if (CU.sm && isBoss()) h += '<div class="svtot cbsum" id="smcash"><small>SM cash now · نقد SM الآن</small><b>' + amt(CU.sm.cash) + ' AED</b><small>Received today <span class="adv">' + amt(CU.sm.today) + '</span> · received since the start ' + amt(CU.sm.recv) + ' · handed to SJ ' + amt(CU.sm.handed) + '</small><small>To hand it to SJ: Bills → Payment → name <b>SJ</b> → Send</small></div>';
     h += '<input id="cbq" placeholder="Search: #50 or name · بحث" autocomplete="off" value="' + esc(CU.q) + '">';
     h += '<div class="cbbar">' + [['all', 'All'], ['owe', 'Owe us'], ['adv', 'Advance']].map(function(x){ return '<button type="button" data-cbf="' + x[0] + '" class="' + (f === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '<span></span>' +
@@ -3675,10 +3676,15 @@ async function ncOpen(){ if (!isBoss()) return; navCloseAll(); $('nc').hidden = 
   try { var j = await custCall({ op: 'list' }); if (!j.ok) throw new Error(j.error || 'refused'); NC.d = j.sm || null; NC.owe = (j.list || []).reduce(function(a, c){ return a + (c.bal > 0 ? c.bal : 0); }, 0);
     if (!j.sm || j.sm.sales === undefined) NC.err = 'The relay needs its new version (2026-11-30c) for this screen — copy it once.'; }
   catch(e){ NC.err = 'Could not read it: ' + e.message; } ncDraw(); }
+function cashBox(d){ if (!d || d.main === undefined || d.main === null) return d && d.boxErr ? '<p class="miss">Cash box: ' + esc(d.boxErr) + '</p>' : '';
+  var c = function(v){ return '<b' + (v < 0 ? ' style="color:var(--bad,#c0392b)"' : '') + '>' + amt(v) + '</b>'; };
+  return '<div class="svtot" id="cashbox"><small>Cash I have now (all together) · النقد الآن</small>' + c(d.main).replace('<b', '<b id="cbmain"') + '<small>AED · same figure as MAIN CASH in the vendor sheet</small></div>'
+    + '<div class="ncg ncg3"><div class="svtot"><small>SM cash</small>' + c(d.cash) + '</div><div class="svtot"><small>SJ cash</small>' + c(d.sj) + '</div><div class="svtot"><small>Factory cash</small>' + c(d.factory) + '</div></div>'; }
 function ncDraw(){ var el = $('ncbody'), d = NC.d, h = '';
   if (!d && !NC.err) { el.innerHTML = '<div class="ffempty">Reading today…</div>'; return; }
   if (NC.err) h += '<p class="miss">' + esc(NC.err) + '</p>';
   if (d) {
+    h += cashBox(d);
     h += '<div class="svtot" id="nccash"><small>Cash in SM now · نقد SM الآن</small><b>' + amt(d.cash) + ' AED</b><small>received since the start ' + amt(d.recv) + ' · handed to SJ ' + amt(d.handed) + '</small></div>';
     h += '<div class="ncg"><div class="svtot"><small>Sales today · مبيعات اليوم</small><b>' + amt(d.sales || 0) + '</b><small>' + (d.bills || 0) + ' bill' + (d.bills === 1 ? '' : 's') + '</small></div><div class="svtot"><small>Received today · المستلم اليوم</small><b>' + amt(d.today) + '</b><small>' + (d.list || []).length + ' receipt' + ((d.list || []).length === 1 ? '' : 's') + '</small></div></div>';
     if (d.cash > 0) h += '<button type="button" id="nchand">Hand ' + amt(d.cash) + ' to SJ now · تسليم إلى SJ<br><small style="font-weight:500">opens a Payment voucher to SJ — check the amount, then Send</small></button>';

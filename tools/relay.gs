@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-11-30c';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-11-30d';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2534,7 +2534,7 @@ function cust(reqText, P) {
         return out(o);
       }
       if (op === 'list') {                   // 11 Oct 2026: his employee sees the balances too (any phone with the shop password)
-        var smc = null; if (owner) { try { smc = acctCash(P, ss, L); } catch (eSm) { smc = null; } }   // 30 Nov 2026: the owner's phone also gets SM's cash (received, handed to SJ, still in SM)
+        var smc = null; if (owner) { try { smc = acctCash(P, ss, L); } catch (eSm) { smc = null; } if (smc) { try { var bx = acctBox(P, smc.cash); smc.main = bx.main; smc.factory = bx.factory; smc.sj = bx.sj; } catch (eBx) { smc.boxErr = String(eBx && eBx.message || eBx).slice(0, 120); } } }   // 30 Nov 2026: the owner's phone also gets SM's cash (received, handed to SJ, still in SM)
         return out({ ok: true, sheet: ss.getUrl(), sm: smc, list: L.cs.map(function (c) { var b = custBal(L, c.key); var last = b.es.map(function (e) { return e.date; }).sort().pop() || c.odate;
           return { name: c.name, bal: b.bal, n: b.n, last: last }; }) });
       }
@@ -2945,6 +2945,19 @@ function acctVendor(P, sj) {
   if (last > rows.length + 4) F.getRange(rows.length + 5, 1, last - rows.length - 4, 3).clearContent();
   P.setProperty('ACCT_VL_SIG', sig);
   return 1;
+}
+// 30 Nov 2026 (Abbas: "a box in the app: the cash I am having on top, and below it SJ cash, SM cash and factory cash"): the three pockets, owner only.
+// main = MASTER's TOTAL CASH of the vendor sheet (what MAIN CASH shows); factory = every row of CASH (PURCHASE ACCOUNT) since the start;
+// SM = received from customers less what was handed to SJ (acctCash); SJ = the rest, so the three always add up to the main cash. Reads only, no outside call.
+function acctBox(P, smCash) {
+  var vl = SpreadsheetApp.openById(P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID), num = function (v) { return typeof v === 'number' && isFinite(v) ? v : custNum(v); }, r2 = function (x) { return Math.round(x * 100) / 100; };
+  var iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Dubai', 'yyyy-MM-dd'); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v).trim()); return m ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : String(v).slice(0, 10); };
+  var main = null, M = vl.getSheetByName('MASTER');
+  if (M) M.getRange(1, 2, Math.min(M.getLastRow(), 80), 2).getValues().forEach(function (r) { if (String(r[0]).trim().toUpperCase() === 'TOTAL CASH') main = num(r[1]); });
+  if (main === null) throw new Error('TOTAL CASH not found on MASTER');
+  var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), fac = 0, C = vl.getSheetByName('CASH (PURCHASE ACCOUNT)');
+  if (C && C.getLastRow() > 2) C.getRange(3, 1, C.getLastRow() - 2, 3).getValues().forEach(function (r) { var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; fac += a; });
+  return { main: r2(main), factory: r2(fac), sj: r2(main - (smCash || 0) - fac) };
 }
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
