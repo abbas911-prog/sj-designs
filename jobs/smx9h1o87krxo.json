@@ -1,0 +1,33 @@
+{
+ "id": "smx9h1o87krxo",
+ "op": "sell",
+ "ref": "INV-0092",
+ "ok": true,
+ "cards": [
+  {
+   "card": "68da99eb40c4dcbda5f4851b",
+   "no": "6669",
+   "before": "SJ-6669 , pcs (33) ,colors = 5 ,  SIZE = M,L,XL,XXL….(0/0/6/20/7)",
+   "after": "SJ-6669 , pcs (25) ,colors = 5 ,  SIZE = M,L,XL,XXL….(0/0/2/20/3)",
+   "left": 25,
+   "lines": [
+    "colour 3: 6 → 2 (−4)",
+    "colour 5: 7 → 3 (−4)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "68f394bb41c6dc0c7d488e23",
+   "no": "47268",
+   "before": "SJ-47268 , (47)  pcs , COLORS =5 (8-1/14-1/9-1/8-1/8-1)",
+   "after": "SJ-47268 , (39)  pcs , COLORS =5 (8-1/14-1/5-1/4-1/8-1)",
+   "left": 39,
+   "lines": [
+    "colour 3: 9 → 5 (−4)",
+    "colour 4: 8 → 4 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
