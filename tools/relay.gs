@@ -115,7 +115,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-01b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-04a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2514,9 +2514,14 @@ function doSchedTick0() {                                   // every minute whil
 function setupSheets() { var ss = custBook(PropertiesService.getScriptProperties()); console.log('Customer balances sheet: ' + ss.getUrl()); }
 function custKey(n) { return String(n || '').trim().replace(/\s+/g, ' ').toUpperCase(); }
 function custNum(v) { var x = parseFloat(String(v == null ? '' : v).replace(/[,\s]/g, '')); return isFinite(x) ? Math.round(x * 100) / 100 : 0; }
+// 4 Dec 2026: at 23:57 Dubai one openById failed for a moment and the old code made a NEW, EMPTY customer book and pointed the relay at it -
+// the Stock app showed "No customers yet" and SM cash 0. Now a book that is set is never replaced: a failed open throws (the next request tries again),
+// a new book is made only when none was ever set, and the empty book made that night is mapped back to the real one by itself.
+var CUST_WRONG = { '12OQVHEjMSUtLcvykaFiI9I7zJUtCYha9bqNi8ncit-c': '1TJfwlodlnFslGDMzXZMtNnkn4ZoQOY1X4x2SOdaY3GI' };
 function custBook(P) {
   var id = P.getProperty('CUST_SHEET'), ss = null;
-  if (id) try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; }
+  if (id && CUST_WRONG[id]) { id = CUST_WRONG[id]; P.setProperty('CUST_SHEET', id); }
+  if (id) { var err = null; for (var t = 0; t < 3 && !ss; t++) { try { ss = SpreadsheetApp.openById(id); } catch (e) { err = e; if (t < 2) Utilities.sleep(800); } } if (!ss) throw new Error('customer book could not be opened, try again (' + String(err && err.message || err).slice(0, 80) + ')'); return ss; }
   if (!ss) {
     ss = SpreadsheetApp.create('SJ Customer Balances (order memo app)');
     var c = ss.getSheets()[0]; c.setName('CUSTOMERS'); c.appendRow(['KEY', 'CUSTOMER', 'OPENING', 'OPENING DATE', 'ADDED', 'BY']); c.setFrozenRows(1);
