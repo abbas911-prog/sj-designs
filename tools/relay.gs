@@ -61,7 +61,11 @@ function tickDue(name, mins) {
   var h = new Date(Date.now() + 4 * 3600000).getUTCHours(); if (h < 8 || h >= 23) return false;
   var c = CacheService.getScriptCache(), k = 'TICK_' + name; if (c.get(k)) return false; c.put(k, '1', Math.max(30, mins * 60 - 30)); return true;
 }
-function doPost(e) { try { return doPost0(e); } finally { try { ufFlush(); } catch (x) {} } }
+// 5 Dec 2026 (Abbas: "I want it automated - when a cost bill comes there you grab it and put it in the sheet"): the hourly accounts work
+// (new goods from #purchasebill-factory, the copies between the SJ / SM / vendor sheets) hung on the 1-minute timer alone, and that timer was
+// not running - nothing was read for a week. Now any request of the Stock app (stock list, bills, customers, orders, chats) also starts it, at most once an hour (the same `tickDue('goods')`
+// mark, 08:00-23:00 Dubai), after the phone's own answer is ready. It never stops or changes that answer.
+function doPost(e) { try { return doPost0(e); } finally { try { if (/^(live|cust|bills|orders|cchat|vault)$/.test(String(UF.src))) acctGoodsTick(PropertiesService.getScriptProperties()); } catch (g) {} try { ufFlush(); } catch (x) {} } }
 function doPost0(e) {
   try {
     var b = JSON.parse(e.postData.contents); UF.src = b.type === 'event_callback' ? 'slack-event' : String(b.job || b.type || '?');
@@ -115,7 +119,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-04a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-05a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],

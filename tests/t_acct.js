@@ -271,4 +271,14 @@ const bx = relay.ctx.acctBox(P1, 500);
 ok('cash box: main = MASTER total cash, factory = cash rows since the start, the three pockets add up to the main cash (' + JSON.stringify(bx) + ')', bx.main === 900 && bx.factory === -3900 && bx.sj === 900 - 500 + 3900 && Math.abs(bx.sj + 500 + bx.factory - bx.main) < 0.005);
 acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', name: 'Nasir', status: 'included', total: '1', date: '2026-11-29', by: 'M', dev: 'aaa', data: JSON.stringify({ d: { sold: [{ no: '41862', c: 1, pcs: 1, rate: 170 }] } }) });
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
+// 5 Dec 2026: the hourly accounts work no longer hangs on the timer alone - any Stock-app request starts it, at most once an hour
+acctBroken = false; W.slack.ch[GCH] = W.slack.ch[GCH] || { id: GCH, name: 'purchasebill-factory', member: true, msgs: [] }; W.slack.ch[GCH].member = true;
+let due = 0; relay.ctx.tickDue = n => n === 'goods' && due-- > 0;
+costBill('05/12/2026', ['SJ-90001 | 7 pcs | 50 = 350.00']); const nb = MOVES.length;
+call('fac', { op: 'ping' }); due = 1; call('fac', { op: 'ping' });
+ok('a factory-app request does not start the hourly accounts work', MOVES.length === nb && due === 1);
+call('cust', { op: 'names', dev: 'aaa' });
+ok('a Stock-app request starts it: the waiting cost bill is in the stock (' + (MOVES.length - nb) + ' new line)', MOVES.some(r => r[1] === 'SJ-90001' && r[2] === 7 && r[4] === 50) && due === 0);
+const nb2 = MOVES.length; call('cust', { op: 'names', dev: 'aaa' });
+ok('not again before the hour is over, and never twice for one bill', MOVES.length === nb2);
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
