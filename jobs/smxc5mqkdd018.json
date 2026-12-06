@@ -1,0 +1,25 @@
+{
+ "id": "smxc5mqkdd018",
+ "op": "sell",
+ "ref": "INV-0096",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6ae231d43feb6608c448be31",
+   "no": "46594",
+   "before": "Sj = **(46594)**__(36) pcs__ colour= (6)__(8-3/8-3/8-3)_(4-3/4-3/4-3)",
+   "after": "Sj = **(46594)**__(12) pcs__ colour= (6)__(4-3/4-3/4-3)_(0-3/0-3/0-3)",
+   "left": 12,
+   "lines": [
+    "colour 1: 8 → 4 (−4)",
+    "colour 2: 8 → 4 (−4)",
+    "colour 3: 8 → 4 (−4)",
+    "colour 4: 4 → 0 (−4)",
+    "colour 5: 4 → 0 (−4)",
+    "colour 6: 4 → 0 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
