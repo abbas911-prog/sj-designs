@@ -78,16 +78,22 @@ function doPost0(e) {
     if (!pw) return out({ ok: false, error: 'Relay not set up (script properties missing)' });
     if (b.job === 'fastchk') {                                // 16 Oct 2026: the FAST LANE worker (Cloudflare) asks "is this phone key right?" - key = sha256("sjfast|" + password)
       var fcC = CacheService.getScriptCache(), fcN = +(fcC.get('FASTCHK_N') || 0); if (fcN > 30) return out({ ok: false, error: 'slow down' });
-      var fk = String(b.k || ''), okk = [P.getProperty('FACTORY_PASSWORD'), pw].some(function (k) { return k && hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'sjfast|' + k, Utilities.Charset.UTF_8)) === fk; });
-      if (!okk) { var fpm = facJson(P, 'FAC_PEOPLE'); okk = Object.keys(fpm).some(function (s) { return fpm[s].k && facKeyHex('sjfast|' + fpm[s].k) === fk; }); }   // 21 Nov 2026: a phone signed in with its own key
+      var fk = String(b.k || ''), fcz = facClosed(P), fpwin = +P.getProperty('FAC_OWNER_PW_UNTIL') > Date.now();   // 6 Dec 2026: while the app is closed for the employees only Abbas's own key opens the fast lane
+      var okk = (!fcz || fpwin) && [P.getProperty('FACTORY_PASSWORD'), pw].some(function (k) { return k && hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'sjfast|' + k, Utilities.Charset.UTF_8)) === fk; });
+      if (!okk) { var fpm = facJson(P, 'FAC_PEOPLE'); okk = Object.keys(fpm).some(function (s) { return (!fcz || facOwner(fpm[s].n || s)) && [fpm[s].k, fpm[s].k2].some(function (k) { return k && facKeyHex('sjfast|' + k) === fk; }); }); }   // 21 Nov 2026: a phone signed in with its own key
       if (!okk) fcC.put('FASTCHK_N', String(fcN + 1), 60); return out({ ok: okk });
     }
     if (b.job === 'fac') {                                    // FACTORY APP (12 Oct 2026): its own password (FACTORY_PASSWORD), or the shop password
       if (typeof b.req !== 'string' || b.req.length > 25000000) return out({ ok: false, error: 'bad request' });
+      // 6 Dec 2026 (Abbas: "block the employees' access to the app" - the whole factory app): while FAC_OWNERONLY is set every name but Abbas's is
+      // refused whatever it signs with (its phone signs itself out), and the shared passwords open nothing - the employees know them and could type
+      // his name - so Abbas comes in with his own key (his phones have it) or his own code (People -> My code). Switched from People (act close).
+      var fcl = facClosed(P), fwho = ''; if (fcl) { try { fwho = String(JSON.parse(b.req).who || ''); } catch (e) {} if (!facOwner(fwho)) return out({ ok: false, off: true, closed: true, error: 'The factory app is closed for now - Abbas has switched it off · অ্যাপটি এখন বন্ধ আছে' }); }
       var fpw = P.getProperty('FACTORY_PASSWORD'), sg = String(b.sig), okf = [fpw, pw].some(function (k) { return k && hex(Utilities.computeHmacSha256Signature(b.req, k, Utilities.Charset.UTF_8)) === sg; });
+      if (okf && fcl && !(+P.getProperty('FAC_OWNER_PW_UNTIL') > Date.now())) return out({ ok: false, needcode: true, closed: true, error: 'The app is closed for the employees: the password opens nothing now. Type YOUR OWN CODE in the password box (People -> My code, on a phone of yours that is still signed in) · নিজের কোড লিখুন' });
       var amode = okf ? 'pw' : '';
       if (!okf) { var ka = facKeyAuth(P, b.req, sg); if (ka === 'off') return out({ ok: false, off: true, error: 'Abbas removed this name from the app · এই নাম অ্যাপ থেকে বাদ দেওয়া হয়েছে' }); if (ka === 'ok') { okf = true; amode = 'key'; } }   // 21 Nov 2026: each person's own key
-      return okf ? fac(b.req, P, amode) : out({ ok: false, error: 'wrong password' });
+      return okf ? fac(b.req, P, amode, fcl) : out({ ok: false, error: 'wrong password' });
     }
     if (typeof b.req !== 'string' || b.req.length > (b.job === 'slackpdf' || b.job === 'slackpdf2' || b.job === 'dorder' || b.job === 'cash' || b.job === 'cchat' || b.job === 'bills' ? 25000000 : b.job === 'timo' ? 2000000 : 20000)) return out({ ok: false, error: 'bad request' });   // a memo PDF can be a few MB
     if (hex(Utilities.computeHmacSha256Signature(b.req, pw, Utilities.Charset.UTF_8)) !== String(b.sig)) return out({ ok: false, error: 'wrong password' });
@@ -119,7 +125,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-05a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-06a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -231,7 +237,8 @@ function facWpSend(P, nm, o) {                                   // true when at
 }
 function facNotifyScan(P, why) {
   var map = JSON.parse(P.getProperty('FNTFY') || '{}'), wpn = Object.keys(P.getProperties()).filter(function (k) { return k.indexOf('FWP_') === 0; }).map(function (k) { return k.slice(4); });
-  var names = Object.keys(map).concat(wpn.filter(function (n) { return !map[n]; })); if (!names.length) return 0;
+  var names = Object.keys(map).concat(wpn.filter(function (n) { return !map[n]; })); if (P.getProperty('FAC_OWNERONLY')) names = names.filter(function (n) { return facOwner(n); });   // 6 Dec 2026: closed for the employees = no notification to their phones either
+  if (!names.length) return 0;
   var FT = P.getProperty('SLACK_FACTORY_TOKEN'); if (!FT) return 0;
   var lock = LockService.getScriptLock(); if (!lock.tryLock(200)) return 0;          // one scan at a time - never two notifications for one message
   var sent = 0;
@@ -427,12 +434,17 @@ function isXRoom(k) { return FAC_XROOMS.some(function (x) { return x.k === k; })
 function facSlug(who) { return String(who || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30); }
 function facJson(P, k) { try { return JSON.parse(P.getProperty(k) || '{}') || {}; } catch (e) { return {}; } }
 function facKeyHex(t) { return hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)); }
+// 6 Dec 2026: THE APP CLOSED FOR THE EMPLOYEES. FAC_OWNERONLY = '1' -> only Abbas (facOwner) gets in. The first request after this code is
+// deployed switches it ON by itself (Abbas asked for the block; FAC_CLOSE_V marks that it was done once) - from then on it is his switch.
+function facClosed(P) { if (!P.getProperty('FAC_CLOSE_V')) { P.setProperty('FAC_OWNERONLY', '1'); P.setProperty('FAC_CLOSE_V', '1'); } return !!P.getProperty('FAC_OWNERONLY'); }
+// EMERGENCY, run from the Apps Script editor (Abbas cannot get in: new phone and no code): for 15 minutes his name + the factory password opens the app again
+function facOwnerReset() { var P = PropertiesService.getScriptProperties(); P.setProperty('FAC_OWNER_PW_UNTIL', String(Date.now() + 15 * 60000)); return 'For the next 15 minutes: open the factory app, sign in as Abbas with the factory password, then People -> My code.'; }
 function facKeyAuth(P, reqText, sig) {                             // 'ok' = signed with this person's own key, 'off' = a removed name, '' = no
   var who = ''; try { who = String(JSON.parse(reqText).who || ''); } catch (e) { return ''; }
   var s = facSlug(who); if (s.length < 2) return '';
   var rec = facJson(P, 'FAC_PEOPLE')[s], c = CacheService.getScriptCache();
   if (rec && rec.k) { var bad = +(c.get('FKA_' + s) || 0); if (bad > 60) return '';                // a wrong key 60 times in 5 min: wait (a 6-digit code cannot be guessed by trying)
-    if (hex(Utilities.computeHmacSha256Signature(reqText, rec.k, Utilities.Charset.UTF_8)) === sig) return 'ok'; c.put('FKA_' + s, String(bad + 1), 300); }
+    if ([rec.k, rec.k2].some(function (k) { return k && hex(Utilities.computeHmacSha256Signature(reqText, k, Utilities.Charset.UTF_8)) === sig; })) return 'ok'; c.put('FKA_' + s, String(bad + 1), 300); }   // k2 = Abbas's own code for another phone of his (6 Dec 2026)
   return facJson(P, 'FAC_OFF')[s] ? 'off' : '';
 }
 function facGate(P, req, amode) {                                  // what a request signed with the SHARED password may still do
@@ -458,8 +470,8 @@ function facPhoneSeen(P, req) {                                    // from the p
 function facPeopleList(P, extra) {                                 // for Abbas: everyone with a key or a phone, the removed names, the lock
   var PM = facJson(P, 'FAC_PEOPLE'), PH = facJson(P, 'FAC_PHONES'), OFF = facJson(P, 'FAC_OFF'), DMP = facJson(P, 'FAC_DMP'), all = {};
   Object.keys(PM).concat(Object.keys(PH)).forEach(function (s) { if (!OFF[s]) all[s] = 1; });
-  var r = { ok: true, t: Date.now(), lock: !!P.getProperty('FAC_KEYSONLY'), people: Object.keys(all).map(function (s) { var a = PM[s] || {}, h = PH[s] || {}, n = a.n || h.n || s;
-      return { s: s, n: n, c: a.c || '', key: !!a.k, at: a.at || 0, own: facOwner(n), dm: facDmOk(P, n), room: !!DMP[s], d: Object.keys(h.d || {}).map(function (x) { return h.d[x]; }).sort(function (x, y) { return y.at - x.at; }) }; })
+  var r = { ok: true, t: Date.now(), lock: !!P.getProperty('FAC_KEYSONLY'), closed: !!P.getProperty('FAC_OWNERONLY'), people: Object.keys(all).map(function (s) { var a = PM[s] || {}, h = PH[s] || {}, n = a.n || h.n || s;
+      return { s: s, n: n, c: a.c || '', c2: facOwner(n) ? (a.c2 || '') : '', key: !!a.k, at: a.at || 0, own: facOwner(n), dm: facDmOk(P, n), room: !!DMP[s], d: Object.keys(h.d || {}).map(function (x) { return h.d[x]; }).sort(function (x, y) { return y.at - x.at; }) }; })
     .sort(function (x, y) { return (y.own ? 1 : 0) - (x.own ? 1 : 0) || ((y.d[0] || {}).at || 0) - ((x.d[0] || {}).at || 0) || (x.n < y.n ? -1 : 1); }),
     off: Object.keys(OFF).map(function (s) { return { s: s, n: OFF[s].n || s, at: OFF[s].at || 0 }; }) };
   if (extra) Object.keys(extra).forEach(function (k) { r[k] = extra[k]; }); return r;
@@ -1059,13 +1071,13 @@ function setupFacWatch() {                                     // Abbas runs thi
 // 15 Oct 2026 audit: a phone that lost the answer (LTE, locked screen) retries - for a post / upload / new card that used to do it TWICE.
 // Every action now carries a once-only id (rid): the first answer is kept 10 min and any retry gets that same answer.
 var FAC_ONCE = /^(post|up|upfin|move|edit|copy|add|attach|sample|dmnew|dmset|later|retnew|retset|workset|report|workers|sheetset|attset|matset|salset|daily)$/;
-function fac(reqText, P, amode) {
+function fac(reqText, P, amode, closed) {
   var rq0 = {}; try { rq0 = JSON.parse(reqText); } catch (e) {}
   var gate = facGate(P, rq0, amode); if (gate) return out(gate);
   var rid = FAC_ONCE.test(rq0.op || '') ? String(rq0.rid || '').replace(/[^\w-]/g, '').slice(0, 40) : '', cR = CacheService.getScriptCache();
   if (rid) { var prev = cR.get('FRID_' + rid); if (prev === 'busy') return out({ ok: false, busy: true, error: 'still sending - one moment' }); if (prev) return ContentService.createTextOutput(prev).setMimeType(ContentService.MimeType.JSON); cR.put('FRID_' + rid, 'busy', 120); }
   var res = fac0(reqText, P);
-  if (amode === 'pw' && rq0.op === 'ping') { try { var pj = JSON.parse(res.getContent()), gk = pj.ok ? facKeyGive(P, rq0.who) : ''; if (gk) { pj.key = gk; res = out(pj); } } catch (e) {} }   // 21 Nov 2026: a phone still on the shared password gets its own key (it signs with that from now on)
+  if (rq0.op === 'ping' && (amode === 'pw' || closed)) { try { var pj = JSON.parse(res.getContent()), gk = pj.ok && amode === 'pw' ? facKeyGive(P, rq0.who) : ''; if (gk) pj.key = gk; if (closed) pj.closed = 1; if (gk || closed) res = out(pj); } catch (e) {} }   // 21 Nov 2026: a phone still on the shared password gets its own key (it signs with that from now on)
   if (rid) { try { var txt = res.getContent(), jj = JSON.parse(txt); if (jj.ok && txt.length < 90000) cR.put('FRID_' + rid, txt, 21600); else cR.remove('FRID_' + rid);
     if (jj.ok && /^[0-9a-f]{24}$/.test(String(rq0.card || ''))) { var hm = {}; hm[rq0.card] = String(jj.ts || Date.now() / 1000); facHotAdd(P, hm); } } catch (e) { cR.remove('FRID_' + rid); } }   // 31 Oct 2026: a line the relay wrote into a card's chat makes it hot
   return res;
@@ -1173,7 +1185,7 @@ function fac0(reqText, P) {
     if (req.op === 'people') {                               // 21 Nov 2026: Abbas's People screen - phones, codes, remove, who sees which direct chat
       if (!facOwner(req.who)) return out({ ok: false, error: 'only Abbas can do this', noaccess: true });
       var pact = String(req.act || 'list'), pnm = String(req.name || '').replace(/[*\n]/g, ' ').trim().slice(0, 40), ps = facSlug(pnm), PM = facJson(P, 'FAC_PEOPLE'), OFF = facJson(P, 'FAC_OFF'), pex = {};
-      if (pact !== 'list' && pact !== 'lock' && ps.length < 2) return out({ ok: false, error: 'type a name · নাম লিখুন' });
+      if (pact !== 'list' && pact !== 'lock' && pact !== 'close' && pact !== 'mycode' && ps.length < 2) return out({ ok: false, error: 'type a name · নাম লিখুন' });
       if (pact === 'add' || pact === 'code') {
         if (pact === 'add' && PM[ps] && PM[ps].k) return out({ ok: false, error: pnm + ' is already on the list - use 🔑 New code' });
         var pcode = String(Math.floor(100000 + Math.random() * 900000)); PM[ps] = { n: (PM[ps] || {}).n || pnm, k: facKeyHex('sjfac|' + ps + '|' + pcode), c: pcode, at: (PM[ps] || {}).at || Date.now() };
@@ -1185,6 +1197,10 @@ function fac0(reqText, P) {
         try { var gk = gone.trim().toUpperCase().slice(0, 40), nmp = facJson(P, 'FNTFY'); if (nmp[gk]) { delete nmp[gk]; P.setProperty('FNTFY', JSON.stringify(nmp)); } P.deleteProperty('FWP_' + gk); } catch (e) {}   // no more notifications to his phone
         pex.removed = gone;
       } else if (pact === 'lock') { if (req.on) P.setProperty('FAC_KEYSONLY', '1'); else P.deleteProperty('FAC_KEYSONLY');
+      } else if (pact === 'close') { P.setProperty('FAC_CLOSE_V', '1'); if (req.on) P.setProperty('FAC_OWNERONLY', '1'); else P.deleteProperty('FAC_OWNERONLY'); facBump();   // 6 Dec 2026: the whole app closed for the employees / open again
+      } else if (pact === 'mycode') {                          // Abbas's own code for another phone of his: a second secret, the phone in his hand stays signed in
+        var ms = facSlug(req.who), mk = facKeyGive(P, req.who), mcode = String(Math.floor(100000 + Math.random() * 900000)); PM = facJson(P, 'FAC_PEOPLE');
+        if (!mk || !PM[ms]) return out({ ok: false, error: 'could not make the code - try again' }); PM[ms].k2 = facKeyHex('sjfac|' + ms + '|' + mcode); PM[ms].c2 = mcode; P.setProperty('FAC_PEOPLE', JSON.stringify(PM)); pex.code = mcode; pex.name = PM[ms].n;
       } else if (pact === 'dmok') {
         var DL = facDmOkList(P); if (!DL) DL = Object.keys(PM).filter(function (s) { return !facOwner(PM[s].n) && s.indexOf('ibrahim') >= 0; });   // the first change writes the list down
         DL = DL.filter(function (s) { return s !== ps; }); if (req.on) DL.push(ps); P.setProperty('FAC_DMOK', JSON.stringify(DL)); facBump();

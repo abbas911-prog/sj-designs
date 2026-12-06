@@ -5,7 +5,7 @@ const F = require('./fakes');
 const PW_PATH = process.env.PW_MODULE || '/opt/node22/lib/node_modules/playwright';
 const { chromium } = require(PW_PATH);
 const FASTURL = 'https://sj-fast.test.workers.dev';
-const PROPS = { MEMO_PASSWORD: 'shop-test-pw', FACTORY_PASSWORD: 'fac-test-pw', TRELLO: 'tr-read', TRELLO_W: 'tr-write', SLACK_FACTORY_TOKEN: 'xoxb-factory-test', SLACK_BOT_TOKEN: 'xoxb-memo-test' };
+const PROPS = { MEMO_PASSWORD: 'shop-test-pw', FACTORY_PASSWORD: 'fac-test-pw', TRELLO: 'tr-read', TRELLO_W: 'tr-write', SLACK_FACTORY_TOKEN: 'xoxb-factory-test', SLACK_BOT_TOKEN: 'xoxb-memo-test', FAC_CLOSE_V: '1' };   // FAC_CLOSE_V: the app was closed for the employees once already (6 Dec 2026) - the tests start with it open
 
 function serve(T) {
   return new Promise(ok => { const s = http.createServer((q, r) => { if (T && T.offline) { q.socket.destroy(); return; } const p = path.join(F.ROOT, decodeURIComponent(q.url.split('?')[0]));

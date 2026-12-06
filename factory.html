@@ -198,6 +198,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 .xl td.tx{white-space:normal;min-width:98px;max-width:240px}.xl td.num{text-align:right;font-variant-numeric:tabular-nums}.xl td.neg{color:#c0243f}
 .xl tr.cl th{position:sticky;top:0;z-index:3;background:#f1f3f4;color:#5f6368;font-size:11px;text-align:center;height:21px;box-sizing:border-box;padding:3px 6px;font-weight:500}.xl th.rn{position:sticky;left:0;z-index:2;background:#f1f3f4;color:#5f6368;font-size:11px;text-align:center;min-width:20px;padding:5px 2px;font-weight:500}.xl tr.cl th.rn{z-index:4}
 .xl tr.h td{position:sticky;top:21px;z-index:1;background:#e8f0fe;font-weight:700;font-size:10px;white-space:normal;max-width:58px;line-height:1.2;vertical-align:bottom}.xl tr.h td.tx{max-width:240px}.xl tr.t td{font-weight:700}.xl td.ttl{font-size:13.5px;font-weight:700;white-space:normal}.xl tr.tot td{font-weight:700;background:#fef7e0;border-top:2px solid #9aa0a6}
+.ppclose{background:#eef6ee;border:1px solid #cfe5cf;border-radius:14px;padding:11px 12px;margin:0 0 10px}.ppclose.on{background:#fdecea;border-color:#f3c1bb}.ppclose b{display:block;font-size:14.5px}.ppclose small{display:block;font-size:12px;color:var(--mute);margin-top:3px;line-height:1.4}.ppclose button{display:block;width:100%;margin-top:9px;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:800;font-size:14px;background:#111;color:#fff}.ppclose button.g{background:#f0e9dd;color:#6e4f1e}
 .gsw{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin-bottom:8px;font:inherit;text-align:left}.gsw .t{flex:1;min-width:0}.gsw .t b{display:block;font-size:15px}.gsw .t small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}.gsw em{font-style:normal;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}.gsw em.neg{color:#c0243f}.gsw em small{display:block;font-size:10px;color:var(--mute);font-weight:600;text-align:right}
 .gsnote{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 14px;line-height:1.45}.gsnote button{border:0;background:#f0e9dd;color:#6e4f1e;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;margin-top:6px}
 .dtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.dtile{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 6px;text-align:center}.dtile b{display:block;font-size:22px;line-height:1.1}.dtile small{display:block;font-size:11px;color:var(--mute);margin-top:3px;line-height:1.2}.dtile.g b{color:#1f8a4c}.dtile.a b{color:#c4561a}
@@ -334,7 +335,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-05a';
+var VER = '2026-12-06a';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -348,7 +349,10 @@ var PW = ls('sj_fac_pw') || '', WHO = ls('sj_fac_who') || '';
 var DEV = ls('sj_fac_dev') || ''; if (!DEV) { DEV = Math.random().toString(36).slice(2, 10); ls('sj_fac_dev', DEV); }
 function slugOf(n){ return String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30); }
 async function sha256hex(t){ var d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(d)).map(function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
-function authLost(j){ if (!PW) return; PW = ''; ls('sj_fac_pw', null); FAST.k = ''; try { showLogin(); $('lerr').textContent = j.off ? 'Abbas removed this name from the app · এই নাম বাদ দেওয়া হয়েছে' : j.needcode ? 'Type your own code (ask Abbas) · নিজের কোড লিখুন (আব্বাসের কাছে চান)' : 'Sign in again · আবার ঢুকুন'; } catch(e){} }
+// 6 Dec 2026 (Abbas: "block the employees' access to the app" - the whole factory app): the relay refuses every name but his (closed) and their phones
+// sign themselves out. Until that relay code is deployed this app does it by itself: a name that is not his, in front of an older relay, is signed out.
+var CLOSEDTXT = 'The factory app is closed for now — Abbas has switched it off · অ্যাপটি এখন বন্ধ আছে';
+function authLost(j){ if (!PW) return; PW = ''; ls('sj_fac_pw', null); FAST.k = ''; try { showLogin(); $('lerr').textContent = j.closed && j.off ? CLOSEDTXT : j.closed ? 'The password opens nothing while the app is closed — type YOUR OWN CODE here (People → My code) · নিজের কোড লিখুন' : j.off ? 'Abbas removed this name from the app · এই নাম বাদ দেওয়া হয়েছে' : j.needcode ? 'Type your own code (ask Abbas) · নিজের কোড লিখুন (আব্বাসের কাছে চান)' : 'Sign in again · আবার ঢুকুন'; } catch(e){} }
 
 // ----- stages: the ALM production lists (ids come from the relay); hand-work lists are one chip -----
 var CHIPS = [['SAMPLES', ['SAMPLES'], 'স্যাম্পল'], ['SAMPLE DONE', ['SAMPLE DONE'], 'স্যাম্পল হয়ে গেছে'],
@@ -663,6 +667,7 @@ setInterval(function(){ if ((TAB === 'home' || TAB === 'cards') && !document.hid
 function homeNeeds(){ var N = [], tot = totUnread();
   var rvn = D.rv || ls('sj_fac_rv') || ''; if (isOwner() && rvn && rvn < RV_LATEST) N.push({ ic: '🧩', c: 'red', n: '!', t: 'The relay still runs old code · রিলে পুরনো', s: 'it has ' + rvn + ' — copy version ' + RV_LATEST + ' into SJ memo · tap to open the copy page', go: 'relaycode' });
   var up = ufPct(); if (up != null && up >= 70 && !quotaHit()) N.push({ ic: '📊', c: up >= 90 ? 'red' : 'amb', n: up + '%', t: 'Google calls: ' + nfmt(D.uf) + ' of ' + nfmt(D.ufl) + ' used · দৈনিক সীমা', s: up >= 90 ? 'almost at the daily limit — the relay may stop until it resets' : 'the relay\'s daily allowance is filling up · tap to see who uses it', go: 'uf' });
+  if (isOwner() && D.closed) N.push({ ic: '🔒', c: 'pur', n: '!', t: 'The app is closed for the employees · কর্মীদের জন্য বন্ধ', s: 'only you can use it · tap to let them in again', go: 'people' });
   if (quotaHit()) N.push({ ic: '⏳', c: 'amb', n: '!', t: "Google's daily limit is used up · দৈনিক সীমা শেষ", s: 'new cards / Work / Sheet wait until it comes back by itself · chats still work', go: 'chats' });
   if (tot) { var top = null; Object.keys(D.th || {}).forEach(function(k){ var t = D.th[k]; if (t && t.n && (!top || +t.last > +top.last)) top = { k: k, last: t.last, tx: t.tx }; }); var tc = top && D.byId[top.k];
     N.push({ ic: '💬', c: 'blue', n: tot, t: tot + ' new message' + (tot > 1 ? 's' : '') + ' · নতুন মেসেজ', s: (tc ? (tc.dm ? tc.title : cardTitle(tc).replace(/<[^>]+>/g, '')) + ' · ' : '') + String((top && top.tx) || '').slice(0, 60), go: 'chats' }); }
@@ -1023,14 +1028,16 @@ async function ppDo(act, n, b){ var o = { op: 'people', act: act, name: n };
   if (act === 'add') { n = (prompt('Name of the new person · নতুন লোকের নাম', '') || '').trim(); if (!n) return; o.name = n; }
   else if (act === 'code' && !confirm('New code for ' + n + '?\nHis phone is signed out until he types the new code.\n' + n + ' · নতুন কোড? পুরোনো ফোন বের হয়ে যাবে।')) return;
   else if (act === 'remove' && !confirm('Remove ' + n + ' from the app?\nHis phone is signed out now, and from now on new people need a code from you.\n' + n + ' · অ্যাপ থেকে বাদ দেবেন?')) return;
+  else if (act === 'close') { o.on = (FD.people || {}).closed ? 0 : 1; if (!confirm(o.on ? 'Block EVERY employee from the factory app?\nTheir phones are signed out now and nobody but you can sign in.\nসব কর্মীর জন্য অ্যাপ বন্ধ করবেন?' : 'Let the employees use the factory app again?\nThey sign in again with their name and password / code.\nকর্মীদের জন্য আবার খুলে দেবেন?')) return; }
   else if (act === 'back') o.act = 'add';
   else if (act === 'chat') o.act = 'room';
   else if (act === 'lock') { o.on = (FD.people || {}).lock ? 0 : 1; if (o.on && !confirm('From now on nobody new can sign in with the factory password alone — you add each new person here and give him his code. People already signed in stay signed in. OK?\nনতুন লোকের জন্য আপনার দেওয়া কোড লাগবে।')) return; }
   else if (act === 'dmok') { var x = ((FD.people || {}).people || []).filter(function(y){ return y.n === n; })[0]; o.on = x && x.dm ? 0 : 1; if (!confirm(o.on ? n + ' will see the main Direct chat with ALL its old messages. OK?\n' + n + ' মূল চ্যাট ও পুরোনো সব মেসেজ দেখবে।' : n + ' will no longer see the main Direct chat. OK?\n' + n + ' মূল চ্যাট আর দেখবে না।')) return; }
   if (b) b.disabled = true; var j = await call(o); if (b) b.disabled = false;
   if (!j.ok) { alertBox('✗ ' + (n || ''), j.error || 'not done'); return; }
-  FD.people = j; facDraw();
-  if (j.code) alertBox('🔑 ' + j.name, 'Tell ' + j.name + ' — only him:\n\n1. Open the factory app\n2. Name: ' + j.name + '\n3. Code: ' + j.code + '\n\nThe code stays visible in this list.\n' + j.name + ' · নাম ও কোড শুধু তাকেই দিন।');
+  FD.people = j; if (act === 'close') { D.closed = !!j.closed; if (TAB === 'home') homeDraw(); } facDraw();
+  if (j.code && act === 'mycode') alertBox('🔑 Your own code', 'For another phone of YOURS (keep it to yourself):\n\n1. Open the factory app there\n2. Name: ' + j.name + '\n3. In the password box type: ' + j.code + '\n\nThis phone stays signed in. The code stays visible here, in People.');
+  else if (j.code) alertBox('🔑 ' + j.name, 'Tell ' + j.name + ' — only him:\n\n1. Open the factory app\n2. Name: ' + j.name + '\n3. Code: ' + j.code + '\n\nThe code stays visible in this list.\n' + j.name + ' · নাম ও কোড শুধু তাকেই দিন।');
   if (j.removed) alertBox('✓ ' + j.removed + ' removed · বাদ দেওয়া হয়েছে', j.removed + ' is signed out and cannot sign in again.\n\nONE MORE STEP: he still knows the factory password. Change it now: SJ Stock → More → Owner tools ★ → factory password.\nNobody else is signed out by that — every phone has its own key now.\n\nএকটি কাজ বাকি: ফ্যাক্টরি পাসওয়ার্ড বদলে দিন।');
   if (j.room) { if (!(D.rooms || []).some(function(r){ return r.k === j.room.k; })) D.rooms = (D.rooms || []).concat([{ k: j.room.k, ch: j.room.ch, name: j.room.name, title: '💬 ' + n }]); xrooms().forEach(function(c){ D.byId[c.id] = c; }); var rc = D.byId[j.room.k]; if (rc) { facHide(); openCard(rc); } }
 }
@@ -1054,7 +1061,11 @@ function facDraw(){ var el = $('facbody'), now = Date.now(), today = isoDay(now)
   if (isOwner()) H.push('<div class="fsec" id="fs-sal"><h3>💵 SALARIES<small>বেতন · Abbas only · monthly salary, days, late, hours, pay estimate</small><button id="salbtn">🗓 Month · মাস</button></h3><div style="font-size:12.5px;color:var(--mute)">The workers are on monthly salary: the 🗓 Month screen shows each one\'s days, absences, late arrivals and hours, with the salary and the pay estimate (salary − absent days × salary ÷ 30). Tap 💵 Salaries there to enter them.</div></div>');   // 22 Oct 2026 (Abbas): "my workers are on salary, not piece rates"
   if (isOwner()) { var pp = FD.people;
     H.push('<div class="fsec" id="fs-people"><h3>👥 PEOPLE & PHONES<small>লোকজন ও ফোন · Abbas only</small><button data-pp="add">＋ Add · নতুন</button></h3>' + (!rvOk('people') ? '<div class="empty">Needs the new relay code first (relaycode.html) · রিলে আপডেট দরকার</div>' : !pp ? '<div class="empty">Loading… · লোড হচ্ছে</div>'
-      : pp.people.map(ppRow).join('') + (pp.off.length ? '<div class="ppoff">Removed · বাদ দেওয়া: ' + pp.off.map(function(o){ return '<span>' + esc(o.n) + ' <button data-pp="back" data-n="' + esc(o.n) + '">↩ back</button></span>'; }).join(' ') + '</div>' : '')
+      : (rvOk('close') ? '<div class="ppclose' + (pp.closed ? ' on' : '') + '"><b>' + (pp.closed ? '🔒 The app is CLOSED for the employees — only you can use it' : '🔓 The employees can use the app') + '</b><small>' + (pp.closed ? 'Their phones are signed out and nobody but you can sign in — not with the factory password either. · কর্মীদের জন্য অ্যাপ বন্ধ' : 'Everyone on this list can sign in and work. · কর্মীরা অ্যাপ ব্যবহার করতে পারে') + '</small>'
+          + '<button data-pp="close">' + (pp.closed ? '🔓 Let the employees in again · আবার খুলে দিন' : '🔒 Block every employee · সবাইকে বন্ধ করুন') + '</button>'
+          + (pp.closed ? '<button data-pp="mycode" class="g">🔑 My code for another phone of mine · আমার কোড</button>' + (function(){ var me = pp.people.filter(function(x){ return x.own && x.c2; })[0]; return me ? '<small>Your own code: <b class="ppc" id="ppmy">' + esc(me.c2) + '</b> — on another phone: name ' + esc(me.n) + ', and this code in the password box.</small>' : ''; })() : '') + '</div>'
+        : '<div class="ppclose on"><b>🔒 The employees are blocked by the app</b><small>To lock it on the server too (and to get the switch that lets them in again), copy the newest relay code (version ' + RV_NEED.close + ') into SJ memo. · রিলের নতুন কোড কপি করুন</small></div>')
+      + pp.people.map(ppRow).join('') + (pp.off.length ? '<div class="ppoff">Removed · বাদ দেওয়া: ' + pp.off.map(function(o){ return '<span>' + esc(o.n) + ' <button data-pp="back" data-n="' + esc(o.n) + '">↩ back</button></span>'; }).join(' ') + '</div>' : '')
         + '<div class="tgl' + (pp.lock ? ' on' : '') + '" data-pp="lock" style="margin-top:8px"><i></i><span>🔒 New people need a code from you<small>' + (pp.lock ? 'ON — the factory password alone lets nobody new in · চালু' : 'off — anyone with the factory password can sign in · বন্ধ') + '</small></span></div>'
         + '<div style="font-size:11.5px;color:var(--mute);padding:6px 0 0">💬 = his private chat with you · 🔑 = a new code (his phone is signed out until he types it) · ✕ = remove him from the app. · 💬 ব্যক্তিগত চ্যাট · 🔑 নতুন কোড · ✕ বাদ দিন</div>') + '</div>');
     H.push('<div class="fsec" id="fs-rep"><h3>📊 PRODUCTION REPORTS<small>রিপোর্ট · cards in FINISH that never got their report on Trello</small></h3><div class="fbtns" style="margin-top:0"><button id="repfill"' + (FD.repBusy ? ' disabled style="opacity:.5"' : '') + '>📊 Write the missing reports · বাকি রিপোর্ট লিখুন</button></div>' + (FD.repMsg ? '<div style="font-size:12.5px;padding:8px 2px 0">' + esc(FD.repMsg) + '</div>' : '') + '</div>'); }
@@ -1918,6 +1929,7 @@ $('lgo').onclick = async function(){
   if (j.ok) pw = dk; else if (j.error === 'wrong password') j = await call({ op: 'list', who: nm }, pw);              // ... else the factory password
   this.disabled = false; this.textContent = 'Open · খুলুন';
   if (!j.ok) { $('lerr').textContent = j.error === 'wrong password' ? 'Wrong password or code · ভুল পাসওয়ার্ড / কোড' : j.error; return; }
+  if (!/^abbas/i.test(nm) && !(String(j.rv || '') >= RV_NEED.close)) { $('lerr').textContent = CLOSEDTXT; return; }   // an older relay does not close the app yet - the app does
   PW = pw; WHO = nm; FAST.k = ''; FAST.down = 0; ls('sj_fac_pw', pw); ls('sj_fac_who', nm); $('who').textContent = nm; $('login').hidden = true; ls('sj_fac_list', null); load(false);
 };
 document.querySelector('.mono').onclick = function(){ if (confirm('Sign out on this phone? · এই ফোন থেকে বের হবেন?')) { ls('sj_fac_pw', null); PW = ''; showLogin(); } };
@@ -1940,7 +1952,7 @@ async function ping(fresh){ if (!PW || !D.cards) return; if (PINGING && Date.now
   if (!j || !j.ok) hotBack(hq); if (PAGAIN) { PAGAIN = false; setTimeout(function(){ ping(false); }, 30); } if (!j || !j.ok) return;
   var th = j.th || {}; if (open && looking()) delete th[open.id];     // the open chat is being read right now
   if (j.uf != null) { D.uf = +j.uf || 0; D.ufl = +j.ufl || 20000; }   // 22 Nov 2026: outside calls the relay made in the last 24 h (Google's daily limit)
-  D.th = th; D.later = j.later || D.later || {}; if (j.dm !== undefined) D.dm = j.dm; if (j.dmno !== undefined) D.dmno = !!j.dmno; if (j.lais !== undefined) D.lais = j.lais; if (j.rooms !== undefined) { D.rooms = j.rooms || []; xrooms().forEach(function(c){ D.byId[c.id] = c; }); } if (j.lo !== undefined) { D.lo = j.lo || []; loSync(); } if (j.live) liveStart(j.live); if (j.fast !== undefined) fastSet(j.fast); if (j.rv) rvSet(j.rv); if (j.refs) refsSet(j.refs, true); if (j.act) D.act = j.act; draw(); alertNew(); liveMark(); prefetch(); }
+  D.closed = !!j.closed; D.th = th; D.later = j.later || D.later || {}; if (j.dm !== undefined) D.dm = j.dm; if (j.dmno !== undefined) D.dmno = !!j.dmno; if (j.lais !== undefined) D.lais = j.lais; if (j.rooms !== undefined) { D.rooms = j.rooms || []; xrooms().forEach(function(c){ D.byId[c.id] = c; }); } if (j.lo !== undefined) { D.lo = j.lo || []; loSync(); } if (j.live) liveStart(j.live); if (j.fast !== undefined) fastSet(j.fast); if (j.rv) rvSet(j.rv); if (j.refs) refsSet(j.refs, true); if (j.act) D.act = j.act; draw(); alertNew(); liveMark(); prefetch(); }
 // 15 Oct 2026 (Abbas: "you see how long it is taking refreshing? I run a business - when a message comes I want it as instant as possible, without
 // any long loading of the chats"): (a) the "anything new?" check no longer waits behind the card-list refresh; (b) the status line shows the
 // time of the last check ("● Live 16:46:05"); (c) the newest message text is shown right on the home screen; (d) the chats with new messages
@@ -2040,9 +2052,9 @@ async function checkVer(){ if (busyWork()) { if (!VBUSY) VBUSY = setTimeout(func
 $('who').textContent = WHO;
 thcLoad(); oload(); setInterval(function(){ if (OUT.length && !OUTRUN) outRun(); }, 10000);
 // 24 Oct 2026: the relay tells its version (rv); the app shows it under More and refuses a button the deployed relay does not know yet
-var RV_LATEST = '2026-12-05a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
-var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', close: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b' };
-function rvSet(v){ D.rv = String(v || ''); ls('sj_fac_rv', D.rv); verLine(); }
+var RV_LATEST = '2026-12-06a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
+var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', close: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b', close: '2026-12-06a' };
+function rvSet(v){ D.rv = String(v || ''); ls('sj_fac_rv', D.rv); verLine(); if (PW && !isOwner() && !rvOk('close')) authLost({ off: 1, closed: 1 }); }   // 6 Dec 2026: closed for the employees also before the new relay is deployed
 function rvOk(k){ return !RV_NEED[k] || (D.rv || ls('sj_fac_rv') || '') >= RV_NEED[k]; }
 function verLine(){ var rv = D.rv || ls('sj_fac_rv') || ''; $('verline').textContent = 'AL MUTAGADED GARMENTS · app ' + VER + (rv ? ' · relay ' + rv + (rv >= RV_LATEST ? ' ✓ newest' : ' ⚠ old - newest is ' + RV_LATEST) : ' · relay ?'); }
 setTab(TAB); verLine();

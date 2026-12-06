@@ -863,6 +863,58 @@ async function peopleSuite(browser) {                         // 21 Nov 2026: ea
       await until(() => page.locator('#login').isVisible(), 30000, 'the phone signs itself out'); ok(/removed/i.test(await page.textContent('#lerr')), 'and says why: ' + (await page.textContent('#lerr')));
       ok((await page.evaluate(() => localStorage.getItem('sj_fac_pw'))) === null, 'the key is gone from the phone');
     });
+    await test('the whole app closed for the employees: their phones sign out, no name but Abbas gets in - not with the factory password either; Abbas keeps working and can open it again', async () => {   // 6 Dec 2026 (Abbas: "block the employees' access to the app")
+      const signIn = async (name, secret) => { await page.waitForSelector('#login:not([hidden])', { timeout: 10000 }); await page.fill('#lname', name); await page.fill('#lpw', secret); await page.click('#lgo'); };
+      const inApp = () => page.waitForFunction(() => window.__f && window.__f.D.cards && window.__f.D.cards.length && document.getElementById('login').hidden, null, { timeout: 15000 });
+      const signOut = async () => { await page.evaluate(() => { localStorage.removeItem('sj_fac_pw'); localStorage.removeItem('sj_fac_who'); localStorage.removeItem('sj_fac_list'); }); await page.reload(); };
+      const abKey = JSON.parse(T.relay.P.FAC_PEOPLE).abbas.k, ad = rcall({ op: 'people', act: 'add', name: 'Salim', who: 'Abbas' }, abKey); ok(ad.ok && /^\d{6}$/.test(ad.code), 'an employee with a code');
+      const sk = sha('sjfac|salim|' + ad.code); ok(rcall({ op: 'ping', who: 'Salim' }, sk).ok && !T.relay.P.FAC_OWNERONLY, 'before: the employee works, the app is open');
+      await signIn('Salim', ad.code); await inApp();
+      // Abbas blocks everyone
+      const cl = rcall({ op: 'people', act: 'close', on: 1, who: 'Abbas' }, abKey); ok(cl.ok && cl.closed === true && T.relay.P.FAC_OWNERONLY === '1', 'closed on the relay');
+      await until(() => page.locator('#login').isVisible(), 40000, 'the employee\'s phone signs itself out'); ok(/closed for now/i.test(await page.textContent('#lerr')) && /বন্ধ/.test(await page.textContent('#lerr')), 'and says why: ' + await page.textContent('#lerr'));
+      ok((await page.evaluate(() => localStorage.getItem('sj_fac_pw'))) === null, 'his key is gone from the phone');
+      const e1 = rcall({ op: 'ping', who: 'Salim' }, sk), e2 = rcall({ op: 'list', who: 'Md ibrahimmiah' }), e3 = rcall({ op: 'post', card: 'dm', who: 'Md ibrahimmiah', text: 'still here?', rid: 'cl1' });
+      ok(!e1.ok && e1.off && e1.closed, 'an employee\'s own key: refused'); ok(!e2.ok && e2.off && e2.closed && !e3.ok && !W.slack.ch[DM].msgs.some(m => /still here\?/.test(m.text || '')), 'an employee with the factory password: refused, nothing is written');
+      const e4 = rcall({ op: 'list', who: 'Abbas' }), e5 = rcall({ op: 'list', who: 'Abbas Two' }), e6 = rcall({ op: 'people', act: 'close', on: 0, who: 'Abbas' });
+      ok(!e4.ok && e4.needcode && e4.closed && !e5.ok && !e6.ok && T.relay.P.FAC_OWNERONLY === '1', 'typing Abbas\'s name with the factory password opens nothing: ' + JSON.stringify(e4).slice(0, 120));
+      const a1 = rcall({ op: 'ping', who: 'Abbas' }, abKey); ok(a1.ok && a1.closed === 1, 'Abbas\'s own phone keeps working and knows the app is closed');
+      ok(!fastchk(sk) && !fastchk(PWD) && fastchk(abKey), 'the fast lane: only Abbas\'s key');
+      await signIn('Salim', ad.code); await until(async () => /closed for now/i.test(await page.textContent('#lerr')), 10000, 'signing in again as the employee: closed'); ok(await page.locator('#login').isVisible(), 'still at sign-in');
+      await signIn('Abbas', PWD); await until(async () => /YOUR OWN CODE/i.test(await page.textContent('#lerr')), 10000, 'Abbas\'s name + the factory password: refused, asks for his own code: ' + await page.textContent('#lerr')); ok(await page.locator('#login').isVisible(), 'still at sign-in');
+      // Abbas's own code for another phone of his: this phone (key) stays in, the other one signs in with the code
+      const mc = rcall({ op: 'people', act: 'mycode', who: 'Abbas' }, abKey); ok(mc.ok && /^\d{6}$/.test(mc.code) && rcall({ op: 'ping', who: 'Abbas' }, abKey).ok, 'his code is made, his first phone stays signed in');
+      ok(!rcall({ op: 'people', act: 'mycode', who: 'Salim' }, sk).ok, 'no employee can make one');
+      await signIn('Abbas', mc.code); await inApp(); ok((await page.evaluate(() => localStorage.getItem('sj_fac_pw'))) === sha('sjfac|abbas|' + mc.code), 'another phone of his signs in with name + his code');
+      // his phone shows it and has the switch
+      await page.click('#tabs button[data-t="home"]'); await until(async () => /closed for the employees/.test(await page.textContent('#hneeds')), 15000, 'Home says the app is closed for the employees');
+      await facOpen(page); await until(() => page.locator('#fs-people .ppclose.on').count(), 10000, 'People: CLOSED');
+      ok(/CLOSED for the employees/.test(await page.textContent('#fs-people .ppclose')) && (await page.textContent('#ppmy')) === mc.code, 'the state and his own code are shown');
+      await page.click('#fs-people [data-pp="close"]'); await until(() => !T.relay.P.FAC_OWNERONLY, 10000, 'Let the employees in again -> open on the relay');
+      await until(async () => (await page.locator('#fs-people .ppclose.on').count()) === 0 && /can use the app/.test(await page.textContent('#fs-people .ppclose')), 10000, 'People: open');
+      ok(rcall({ op: 'ping', who: 'Salim' }, sk).ok && fastchk(sk), 'the employee signs in again'); ok(rcall({ op: 'ping', who: 'Abbas' }, abKey).closed === undefined, 'Abbas\'s phone is told it is open');
+      await page.click('#fs-people [data-pp="close"]'); await until(() => T.relay.P.FAC_OWNERONLY === '1', 10000, 'Block every employee (the button) -> closed again'); ok(!rcall({ op: 'ping', who: 'Salim' }, sk).ok, 'refused again');
+      // the emergency way in from the script editor: 15 minutes of name + factory password
+      ok(/15 minutes/.test(T.relay.ctx.facOwnerReset()) && rcall({ op: 'ping', who: 'Abbas' }).ok && !rcall({ op: 'ping', who: 'Md ibrahimmiah' }).ok, 'facOwnerReset: Abbas + the password works for a while, an employee still does not');
+      T.relay.P.FAC_OWNER_PW_UNTIL = '1'; ok(!rcall({ op: 'ping', who: 'Abbas' }).ok, 'and it ends');
+    });
+    await test('deploying this relay closes the app once by itself; and before it is deployed the new app already keeps the employees out', async () => {   // 6 Dec 2026
+      const abKey = JSON.parse(T.relay.P.FAC_PEOPLE).abbas.k, sk = JSON.parse(T.relay.P.FAC_PEOPLE).salim.k;
+      delete T.relay.P.FAC_OWNERONLY; delete T.relay.P.FAC_CLOSE_V;                       // a relay that never ran this code
+      const m1 = rcall({ op: 'ping', who: 'Salim' }, sk); ok(!m1.ok && m1.closed && T.relay.P.FAC_OWNERONLY === '1' && T.relay.P.FAC_CLOSE_V === '1', 'the first request closes the app: ' + JSON.stringify(m1).slice(0, 90));
+      ok(rcall({ op: 'people', act: 'close', on: 0, who: 'Abbas' }, abKey).ok && rcall({ op: 'ping', who: 'Salim' }, sk).ok && rcall({ op: 'ping', who: 'Salim' }, sk).ok && !T.relay.P.FAC_OWNERONLY, 'once only: after Abbas opens it, it stays open');
+      // an OLDER relay (it closes nothing): the app itself refuses a name that is not Abbas's
+      const realVer = T.relay.ctx.RELAY_VER; T.relay.ctx.RELAY_VER = '2026-12-05a';
+      try {
+        await page.evaluate(() => { localStorage.removeItem('sj_fac_pw'); localStorage.removeItem('sj_fac_who'); localStorage.removeItem('sj_fac_list'); localStorage.removeItem('sj_fac_rv'); }); await page.reload();
+        await page.waitForSelector('#login:not([hidden])', { timeout: 10000 }); await page.fill('#lname', 'Salim'); await page.fill('#lpw', JSON.parse(T.relay.P.FAC_PEOPLE).salim.c); await page.click('#lgo');
+        await until(async () => /closed for now/i.test(await page.textContent('#lerr')), 10000, 'an employee cannot sign in in front of the old relay either'); ok(await page.locator('#login').isVisible() && (await page.evaluate(() => localStorage.getItem('sj_fac_pw'))) === null, 'not signed in');
+        await page.evaluate(k => { localStorage.setItem('sj_fac_pw', k); localStorage.setItem('sj_fac_who', 'Salim'); }, sk); await page.reload();   // a phone that was signed in before
+        await until(() => page.locator('#login').isVisible(), 30000, 'an employee\'s phone that was signed in signs itself out'); ok(/closed for now/i.test(await page.textContent('#lerr')), 'with the reason: ' + await page.textContent('#lerr'));
+        await page.evaluate(k => { localStorage.setItem('sj_fac_pw', k); localStorage.setItem('sj_fac_who', 'Abbas'); }, abKey); await page.reload();
+        await page.waitForFunction(() => window.__f && window.__f.D.cards && window.__f.D.cards.length && document.getElementById('login').hidden, null, { timeout: 15000 }); await page.waitForTimeout(6000); ok(await page.locator('#login').isHidden(), 'Abbas\'s own phone stays in');
+      } finally { T.relay.ctx.RELAY_VER = realVer; }
+    });
     await test('no page errors (people)', async () => { ok(!T.errors.length, T.errors.join('\n')); });
   } finally { await T.close(); }
 }
