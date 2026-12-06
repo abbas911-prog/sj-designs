@@ -103,14 +103,15 @@
   }
  ],
  "prices": 0,
- "fp": "b9d6d20aa05ff1fa",
- "built": "2026-12-06T13:33:03Z",
+ "fp": "0d4b867c3b4ae925",
+ "built": "2026-12-06T18:10:41Z",
  "backfilled": 1,
- "checked": "2026-12-06T13:33:03Z",
- "n": 10,
+ "checked": "2026-12-06T18:10:41Z",
+ "n": 11,
  "flags": [
   "SJ-54758 has 2 READY cards — used the newest: Sj = **(54758)**__(56) pcs colour=(4)___(12-5/11-5/11-5/10-5/12-5) (type \"54758 all\" for every card)",
   "SJ-6668-1: no JAMĀL photo for every colour group — shop photo used.",
+  "SJ-46594: 3 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo.",
   "SJ-57026: 3 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo.",
   "SJ-85974: 2 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo.",
   "SJ-90856: 4 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo.",
@@ -127,7 +128,6 @@
   "SJ-35091: no JAMĀL photo for every colour group — shop photo used.",
   "SJ-35091: 3 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo.",
   "SJ-35218: no JAMĀL photo for every colour group — shop photo used.",
-  "SJ-35218: 8 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo.",
-  "LEFT OUT (live): SJ-93810 is not in READY on Trello."
+  "SJ-35218: 8 sold-out colours cut out of the photo (numbers stay as on the card) — check the photo."
  ]
 }
