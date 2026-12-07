@@ -1,0 +1,49 @@
+{
+ "id": "smxdjflx5vvej",
+ "op": "sell",
+ "ref": "INV-0097",
+ "ok": false,
+ "cards": [
+  {
+   "card": "68e56594812aa42093a1a283",
+   "no": "6662",
+   "before": "Sj =  (6662)…. (2) pieces color= (5)__(0/2/0/0/0)",
+   "after": "Sj =  (6662)…. (0) pieces color= (5)__(0/0/0/0/0)",
+   "left": 0,
+   "lines": [
+    "colour 2: 2 → 0 (−2)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "68da99eb40c4dcbda5f4851b",
+   "no": "6669",
+   "before": "SJ-6669 , pcs (25) ,colors = 5 ,  SIZE = M,L,XL,XXL….(0/0/2/20/3)",
+   "after": "SJ-6669 , pcs (16) ,colors = 5 ,  SIZE = M,L,XL,XXL….(0/0/0/16/0)",
+   "left": 16,
+   "lines": [
+    "colour 3: 2 → 0 (−2)",
+    "colour 4: 20 → 16 (−4)",
+    "colour 5: 3 → 0 (−3)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "68f394bb41c6dc0c7d488e23",
+   "no": "47268",
+   "err": "card title does not add up (8+14+6+4+8 = 40, card says 39) — not changed"
+  },
+  {
+   "card": "6af48233b1959303e65142ad",
+   "no": "79869",
+   "before": "SJ-79869",
+   "after": "SJ-79869",
+   "left": 0,
+   "lines": [
+    "sample: 1 → 0 (−1)"
+   ],
+   "moved": "moved to FINISH (sample sold)"
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
