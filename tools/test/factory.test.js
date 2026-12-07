@@ -898,6 +898,33 @@ async function peopleSuite(browser) {                         // 21 Nov 2026: ea
       ok(/15 minutes/.test(T.relay.ctx.facOwnerReset()) && rcall({ op: 'ping', who: 'Abbas' }).ok && !rcall({ op: 'ping', who: 'Md ibrahimmiah' }).ok, 'facOwnerReset: Abbas + the password works for a while, an employee still does not');
       T.relay.P.FAC_OWNER_PW_UNTIL = '1'; ok(!rcall({ op: 'ping', who: 'Abbas' }).ok, 'and it ends');
     });
+    await test('one employee let in by name while everyone else stays blocked - only with the code Abbas gives him; Abbas can block him again', async () => {   // 7 Dec 2026 (Abbas: "I just want to let this one employee in")
+      const PM = () => JSON.parse(T.relay.P.FAC_PEOPLE), abKey = PM().abbas.k, oldSk = PM().salim.k; ok(T.relay.P.FAC_OWNERONLY === '1' && !rcall({ op: 'ping', who: 'Salim' }, oldSk).ok, 'the app is closed, Salim is out');
+      await facOpen(page); await until(() => page.locator('#fs-people .ppr[data-n="Salim"] [data-pp="letin"]').count(), 10000, 'a Let him in button on his row');
+      ok(/Let him in/.test(await page.textContent('#fs-people .ppr[data-n="Salim"] [data-pp="letin"]')) && (await page.locator('#fs-people .ppr[data-n="Abbas"] [data-pp="letin"]').count()) === 0, 'on an employee\'s row, not on Abbas\'s own');
+      await page.click('#fs-people .ppr[data-n="Salim"] [data-pp="letin"]'); await until(async () => /this code: \d{6}/.test(await page.textContent('#tgbody')), 10000, 'his new code is shown');
+      const lc = (await page.textContent('#tgbody')).match(/this code: (\d{6})/)[1], nk = sha('sjfac|salim|' + lc); ok(/Salim is let in/.test(await page.textContent('#tg h3')) && /everyone else stays blocked/.test(await page.textContent('#tgbody')), 'said in words');
+      await page.evaluate(() => { document.getElementById('tg').hidden = true; });
+      ok(JSON.parse(T.relay.P.FAC_OPENTO).join() === 'salim' && T.relay.P.FAC_OWNERONLY === '1', 'he is on the list, the app stays closed');
+      await until(async () => /Let in while the app is closed/.test(await page.textContent('#fs-people .ppr[data-n="Salim"] [data-pp="letin"]')), 10000, 'his row says he is let in'); ok((await page.locator('#fs-people .ppr[data-n="Salim"] .ppc').textContent()) === lc, 'his code stays in the list');
+      const a1 = rcall({ op: 'ping', who: 'Salim' }, nk), a2 = rcall({ op: 'ping', who: 'Salim' }, oldSk), a3 = rcall({ op: 'list', who: 'Salim' }), a4 = rcall({ op: 'list', who: 'Md ibrahimmiah' }), a5 = rcall({ op: 'ping', who: 'Karim' }, kk);
+      ok(a1.ok, 'Salim with his new code: in'); ok(!a2.ok, 'his old phone key: no'); ok(!a3.ok && a3.needcode && /code Abbas gave/.test(a3.error), 'his name with the factory password: no - it asks for the code: ' + JSON.stringify(a3).slice(0, 110));
+      ok(!a4.ok && a4.closed && a4.off && !a5.ok, 'everyone else stays out'); ok(fastchk(nk) && !fastchk(oldSk) && !fastchk(PWD), 'the fast lane: his new key only');
+      ok(rcall({ op: 'post', card: 'dm', who: 'Salim', text: 'x', rid: 'li1' }, nk).noaccess && rcall({ op: 'list', who: 'Salim' }, nk).ok && !rcall({ op: 'people', act: 'list', who: 'Salim' }, nk).ok, 'he is an ordinary employee inside - no owner screens');
+      // on his phone
+      await page.evaluate(() => { localStorage.removeItem('sj_fac_pw'); localStorage.removeItem('sj_fac_who'); localStorage.removeItem('sj_fac_list'); }); await page.reload();
+      await page.waitForSelector('#login:not([hidden])', { timeout: 10000 }); await page.fill('#lname', 'Salim'); await page.fill('#lpw', PWD); await page.click('#lgo');
+      await until(async () => /code Abbas gave/.test(await page.textContent('#lerr')), 10000, 'the factory password: refused, asks for his code'); ok(await page.locator('#login').isVisible(), 'still at sign-in');
+      await page.fill('#lpw', lc); await page.click('#lgo'); await page.waitForFunction(() => window.__f && window.__f.D.cards && window.__f.D.cards.length && document.getElementById('login').hidden, null, { timeout: 15000 });
+      ok((await page.evaluate(() => window.__call({ op: 'ping' }))).ok, 'he works in the app'); await page.waitForTimeout(5000); ok(await page.locator('#login').isHidden(), 'and stays in');
+      // Abbas blocks him again
+      const off = rcall({ op: 'people', act: 'letin', name: 'Salim', on: 0, who: 'Abbas' }, abKey); ok(off.ok && T.relay.P.FAC_OPENTO === '[]' && !off.people.find(x => x.n === 'Salim').in, 'taken off the list');
+      await until(() => page.locator('#login').isVisible(), 40000, 'his phone signs itself out again'); ok(/closed for now/i.test(await page.textContent('#lerr')), 'with the reason: ' + await page.textContent('#lerr'));
+      // a person ADDED while the app is closed is let in; removing him takes that back
+      const ad = rcall({ op: 'people', act: 'add', name: 'Nabil', who: 'Abbas' }, abKey), nb = sha('sjfac|nabil|' + ad.code); ok(ad.ok && ad.letin === 1 && rcall({ op: 'ping', who: 'Nabil' }, nb).ok, 'added while closed = let in');
+      ok(rcall({ op: 'people', act: 'remove', name: 'Nabil', who: 'Abbas' }, abKey).ok && !rcall({ op: 'ping', who: 'Nabil' }, nb).ok && T.relay.P.FAC_OPENTO === '[]', 'removed = out again');
+      ok(!rcall({ op: 'people', act: 'letin', name: 'Abbas', on: 1, who: 'Abbas' }, abKey).ok && !rcall({ op: 'people', act: 'letin', name: 'Salim', on: 1, who: 'Salim' }, PM().salim.k).ok, 'only Abbas lets people in');
+    });
     await test('deploying this relay closes the app once by itself; and before it is deployed the new app already keeps the employees out', async () => {   // 6 Dec 2026
       const abKey = JSON.parse(T.relay.P.FAC_PEOPLE).abbas.k, sk = JSON.parse(T.relay.P.FAC_PEOPLE).salim.k;
       delete T.relay.P.FAC_OWNERONLY; delete T.relay.P.FAC_CLOSE_V;                       // a relay that never ran this code

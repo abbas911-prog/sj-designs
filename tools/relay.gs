@@ -80,7 +80,7 @@ function doPost0(e) {
       var fcC = CacheService.getScriptCache(), fcN = +(fcC.get('FASTCHK_N') || 0); if (fcN > 30) return out({ ok: false, error: 'slow down' });
       var fk = String(b.k || ''), fcz = facClosed(P), fpwin = +P.getProperty('FAC_OWNER_PW_UNTIL') > Date.now();   // 6 Dec 2026: while the app is closed for the employees only Abbas's own key opens the fast lane
       var okk = (!fcz || fpwin) && [P.getProperty('FACTORY_PASSWORD'), pw].some(function (k) { return k && hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'sjfast|' + k, Utilities.Charset.UTF_8)) === fk; });
-      if (!okk) { var fpm = facJson(P, 'FAC_PEOPLE'); okk = Object.keys(fpm).some(function (s) { return (!fcz || facOwner(fpm[s].n || s)) && [fpm[s].k, fpm[s].k2].some(function (k) { return k && facKeyHex('sjfast|' + k) === fk; }); }); }   // 21 Nov 2026: a phone signed in with its own key
+      if (!okk) { var fpm = facJson(P, 'FAC_PEOPLE'); okk = Object.keys(fpm).some(function (s) { return (!fcz || facOwner(fpm[s].n || s) || facOpenTo(P, fpm[s].n || s)) && [fpm[s].k, fpm[s].k2].some(function (k) { return k && facKeyHex('sjfast|' + k) === fk; }); }); }   // 21 Nov 2026: a phone signed in with its own key
       if (!okk) fcC.put('FASTCHK_N', String(fcN + 1), 60); return out({ ok: okk });
     }
     if (b.job === 'fac') {                                    // FACTORY APP (12 Oct 2026): its own password (FACTORY_PASSWORD), or the shop password
@@ -88,9 +88,9 @@ function doPost0(e) {
       // 6 Dec 2026 (Abbas: "block the employees' access to the app" - the whole factory app): while FAC_OWNERONLY is set every name but Abbas's is
       // refused whatever it signs with (its phone signs itself out), and the shared passwords open nothing - the employees know them and could type
       // his name - so Abbas comes in with his own key (his phones have it) or his own code (People -> My code). Switched from People (act close).
-      var fcl = facClosed(P), fwho = ''; if (fcl) { try { fwho = String(JSON.parse(b.req).who || ''); } catch (e) {} if (!facOwner(fwho)) return out({ ok: false, off: true, closed: true, error: 'The factory app is closed for now - Abbas has switched it off · অ্যাপটি এখন বন্ধ আছে' }); }
+      var fcl = facClosed(P), fwho = ''; if (fcl) { try { fwho = String(JSON.parse(b.req).who || ''); } catch (e) {} if (!facOwner(fwho) && !facOpenTo(P, fwho)) return out({ ok: false, off: true, closed: true, error: 'The factory app is closed for now - Abbas has switched it off · অ্যাপটি এখন বন্ধ আছে' }); }   // 7 Dec 2026: FAC_OPENTO = the people Abbas let in by name (People -> Let him in)
       var fpw = P.getProperty('FACTORY_PASSWORD'), sg = String(b.sig), okf = [fpw, pw].some(function (k) { return k && hex(Utilities.computeHmacSha256Signature(b.req, k, Utilities.Charset.UTF_8)) === sg; });
-      if (okf && fcl && !(+P.getProperty('FAC_OWNER_PW_UNTIL') > Date.now())) return out({ ok: false, needcode: true, closed: true, error: 'The app is closed for the employees: the password opens nothing now. Type YOUR OWN CODE in the password box (People -> My code, on a phone of yours that is still signed in) · নিজের কোড লিখুন' });
+      if (okf && fcl && !(facOwner(fwho) && +P.getProperty('FAC_OWNER_PW_UNTIL') > Date.now())) return out({ ok: false, needcode: true, closed: true, error: facOwner(fwho) ? 'The app is closed for the employees: the password opens nothing now. Type YOUR OWN CODE in the password box (People -> My code, on a phone of yours that is still signed in) · নিজের কোড লিখুন' : 'Type the code Abbas gave you in the password box - the password does not open the app now · আব্বাসের দেওয়া কোড লিখুন' });
       var amode = okf ? 'pw' : '';
       if (!okf) { var ka = facKeyAuth(P, b.req, sg); if (ka === 'off') return out({ ok: false, off: true, error: 'Abbas removed this name from the app · এই নাম অ্যাপ থেকে বাদ দেওয়া হয়েছে' }); if (ka === 'ok') { okf = true; amode = 'key'; } }   // 21 Nov 2026: each person's own key
       return okf ? fac(b.req, P, amode, fcl) : out({ ok: false, error: 'wrong password' });
@@ -125,7 +125,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-06a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-07a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -237,7 +237,7 @@ function facWpSend(P, nm, o) {                                   // true when at
 }
 function facNotifyScan(P, why) {
   var map = JSON.parse(P.getProperty('FNTFY') || '{}'), wpn = Object.keys(P.getProperties()).filter(function (k) { return k.indexOf('FWP_') === 0; }).map(function (k) { return k.slice(4); });
-  var names = Object.keys(map).concat(wpn.filter(function (n) { return !map[n]; })); if (P.getProperty('FAC_OWNERONLY')) names = names.filter(function (n) { return facOwner(n); });   // 6 Dec 2026: closed for the employees = no notification to their phones either
+  var names = Object.keys(map).concat(wpn.filter(function (n) { return !map[n]; })); if (P.getProperty('FAC_OWNERONLY')) names = names.filter(function (n) { return facOwner(n) || facOpenTo(P, n); });   // 6 Dec 2026: closed for the employees = no notification to their phones either
   if (!names.length) return 0;
   var FT = P.getProperty('SLACK_FACTORY_TOKEN'); if (!FT) return 0;
   var lock = LockService.getScriptLock(); if (!lock.tryLock(200)) return 0;          // one scan at a time - never two notifications for one message
@@ -438,6 +438,8 @@ function facKeyHex(t) { return hex(Utilities.computeDigest(Utilities.DigestAlgor
 // deployed switches it ON by itself (Abbas asked for the block; FAC_CLOSE_V marks that it was done once) - from then on it is his switch.
 function facClosed(P) { if (!P.getProperty('FAC_CLOSE_V')) { P.setProperty('FAC_OWNERONLY', '1'); P.setProperty('FAC_CLOSE_V', '1'); } return !!P.getProperty('FAC_OWNERONLY'); }
 // EMERGENCY, run from the Apps Script editor (Abbas cannot get in: new phone and no code): for 15 minutes his name + the factory password opens the app again
+// 7 Dec 2026 (Abbas: "I just want to let this one employee in"): the names let in while the app is closed (FAC_OPENTO = their slugs) - with their OWN code only
+function facOpenTo(P, who) { var s = facSlug(who); if (s.length < 2) return false; var l = []; try { l = JSON.parse(P.getProperty('FAC_OPENTO') || '[]'); } catch (e) {} return l.indexOf(s) >= 0; }
 function facOwnerReset() { var P = PropertiesService.getScriptProperties(); P.setProperty('FAC_OWNER_PW_UNTIL', String(Date.now() + 15 * 60000)); return 'For the next 15 minutes: open the factory app, sign in as Abbas with the factory password, then People -> My code.'; }
 function facKeyAuth(P, reqText, sig) {                             // 'ok' = signed with this person's own key, 'off' = a removed name, '' = no
   var who = ''; try { who = String(JSON.parse(reqText).who || ''); } catch (e) { return ''; }
@@ -471,7 +473,7 @@ function facPeopleList(P, extra) {                                 // for Abbas:
   var PM = facJson(P, 'FAC_PEOPLE'), PH = facJson(P, 'FAC_PHONES'), OFF = facJson(P, 'FAC_OFF'), DMP = facJson(P, 'FAC_DMP'), all = {};
   Object.keys(PM).concat(Object.keys(PH)).forEach(function (s) { if (!OFF[s]) all[s] = 1; });
   var r = { ok: true, t: Date.now(), lock: !!P.getProperty('FAC_KEYSONLY'), closed: !!P.getProperty('FAC_OWNERONLY'), people: Object.keys(all).map(function (s) { var a = PM[s] || {}, h = PH[s] || {}, n = a.n || h.n || s;
-      return { s: s, n: n, c: a.c || '', c2: facOwner(n) ? (a.c2 || '') : '', key: !!a.k, at: a.at || 0, own: facOwner(n), dm: facDmOk(P, n), room: !!DMP[s], d: Object.keys(h.d || {}).map(function (x) { return h.d[x]; }).sort(function (x, y) { return y.at - x.at; }) }; })
+      return { s: s, n: n, c: a.c || '', c2: facOwner(n) ? (a.c2 || '') : '', key: !!a.k, at: a.at || 0, own: facOwner(n), in: facOpenTo(P, n), dm: facDmOk(P, n), room: !!DMP[s], d: Object.keys(h.d || {}).map(function (x) { return h.d[x]; }).sort(function (x, y) { return y.at - x.at; }) }; })
     .sort(function (x, y) { return (y.own ? 1 : 0) - (x.own ? 1 : 0) || ((y.d[0] || {}).at || 0) - ((x.d[0] || {}).at || 0) || (x.n < y.n ? -1 : 1); }),
     off: Object.keys(OFF).map(function (s) { return { s: s, n: OFF[s].n || s, at: OFF[s].at || 0 }; }) };
   if (extra) Object.keys(extra).forEach(function (k) { r[k] = extra[k]; }); return r;
@@ -1190,13 +1192,21 @@ function fac0(reqText, P) {
         if (pact === 'add' && PM[ps] && PM[ps].k) return out({ ok: false, error: pnm + ' is already on the list - use 🔑 New code' });
         var pcode = String(Math.floor(100000 + Math.random() * 900000)); PM[ps] = { n: (PM[ps] || {}).n || pnm, k: facKeyHex('sjfac|' + ps + '|' + pcode), c: pcode, at: (PM[ps] || {}).at || Date.now() };
         P.setProperty('FAC_PEOPLE', JSON.stringify(PM)); if (OFF[ps]) { delete OFF[ps]; P.setProperty('FAC_OFF', JSON.stringify(OFF)); } pex.code = pcode; pex.name = PM[ps].n;
+        if (pact === 'add' && P.getProperty('FAC_OWNERONLY')) { var OA = []; try { OA = JSON.parse(P.getProperty('FAC_OPENTO') || '[]'); } catch (e) {} if (OA.indexOf(ps) < 0) OA.push(ps); P.setProperty('FAC_OPENTO', JSON.stringify(OA.slice(-40))); pex.letin = 1; }   // adding a person while the app is closed = letting him in
       } else if (pact === 'remove') {
         if (facOwner(pnm)) return out({ ok: false, error: 'that is you' });
         var gone = (PM[ps] || {}).n || pnm; delete PM[ps]; P.setProperty('FAC_PEOPLE', JSON.stringify(PM)); OFF[ps] = { n: gone, at: Date.now() }; P.setProperty('FAC_OFF', JSON.stringify(OFF)); P.setProperty('FAC_KEYSONLY', '1');
         var PH = facJson(P, 'FAC_PHONES'); if (PH[ps]) { delete PH[ps]; P.setProperty('FAC_PHONES', JSON.stringify(PH)); }
         try { var gk = gone.trim().toUpperCase().slice(0, 40), nmp = facJson(P, 'FNTFY'); if (nmp[gk]) { delete nmp[gk]; P.setProperty('FNTFY', JSON.stringify(nmp)); } P.deleteProperty('FWP_' + gk); } catch (e) {}   // no more notifications to his phone
+        try { var OR = JSON.parse(P.getProperty('FAC_OPENTO') || '[]').filter(function (x) { return x !== ps; }); P.setProperty('FAC_OPENTO', JSON.stringify(OR)); } catch (e) {}
         pex.removed = gone;
       } else if (pact === 'lock') { if (req.on) P.setProperty('FAC_KEYSONLY', '1'); else P.deleteProperty('FAC_KEYSONLY');
+      } else if (pact === 'letin') {                           // 7 Dec 2026: let ONE person in while the app is closed (on) / take that back (off). On = a fresh code for him: the passwords open nothing, and his old phone key was wiped when it signed out
+        if (facOwner(pnm)) return out({ ok: false, error: 'that is you' });
+        var OL = []; try { OL = JSON.parse(P.getProperty('FAC_OPENTO') || '[]'); } catch (e) {} OL = OL.filter(function (x) { return x !== ps; });
+        if (req.on) { OL.push(ps); var lcode = String(Math.floor(100000 + Math.random() * 900000)); PM[ps] = { n: (PM[ps] || {}).n || pnm, k: facKeyHex('sjfac|' + ps + '|' + lcode), c: lcode, at: (PM[ps] || {}).at || Date.now() };
+          P.setProperty('FAC_PEOPLE', JSON.stringify(PM)); if (OFF[ps]) { delete OFF[ps]; P.setProperty('FAC_OFF', JSON.stringify(OFF)); } pex.code = lcode; pex.name = PM[ps].n; pex.letin = 1; }
+        P.setProperty('FAC_OPENTO', JSON.stringify(OL.slice(-40))); facBump();
       } else if (pact === 'close') { P.setProperty('FAC_CLOSE_V', '1'); if (req.on) P.setProperty('FAC_OWNERONLY', '1'); else P.deleteProperty('FAC_OWNERONLY'); facBump();   // 6 Dec 2026: the whole app closed for the employees / open again
       } else if (pact === 'mycode') {                          // Abbas's own code for another phone of his: a second secret, the phone in his hand stays signed in
         var ms = facSlug(req.who), mk = facKeyGive(P, req.who), mcode = String(Math.floor(100000 + Math.random() * 900000)); PM = facJson(P, 'FAC_PEOPLE');
