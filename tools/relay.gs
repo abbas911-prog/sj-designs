@@ -125,7 +125,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-07a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-07b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -436,7 +436,11 @@ function facJson(P, k) { try { return JSON.parse(P.getProperty(k) || '{}') || {}
 function facKeyHex(t) { return hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8)); }
 // 6 Dec 2026: THE APP CLOSED FOR THE EMPLOYEES. FAC_OWNERONLY = '1' -> only Abbas (facOwner) gets in. The first request after this code is
 // deployed switches it ON by itself (Abbas asked for the block; FAC_CLOSE_V marks that it was done once) - from then on it is his switch.
-function facClosed(P) { if (!P.getProperty('FAC_CLOSE_V')) { P.setProperty('FAC_OWNERONLY', '1'); P.setProperty('FAC_CLOSE_V', '1'); } return !!P.getProperty('FAC_OWNERONLY'); }
+function facClosed(P) {
+  if (!P.getProperty('FAC_CLOSE_V')) { P.setProperty('FAC_OWNERONLY', '1'); P.setProperty('FAC_CLOSE_V', '1');
+    if (!P.getProperty('FAC_OPENTO')) { var fo = {}, fx = facJson(P, 'FAC_OFF'); Object.keys(facJson(P, 'FAC_PEOPLE')).concat(Object.keys(facJson(P, 'FAC_PHONES'))).forEach(function (s) { if (/ibrahim/.test(s) && !fx[s]) fo[s] = 1; }); P.setProperty('FAC_OPENTO', JSON.stringify(Object.keys(fo))); } }   // 7 Dec 2026 (Abbas: "I just want to let this one employee in. His name is Ibrahim"): the one-time closing leaves him in - his phone keeps the key it has; from then on the list is Abbas's (People -> Let him in / block him)
+  return !!P.getProperty('FAC_OWNERONLY');
+}
 // EMERGENCY, run from the Apps Script editor (Abbas cannot get in: new phone and no code): for 15 minutes his name + the factory password opens the app again
 // 7 Dec 2026 (Abbas: "I just want to let this one employee in"): the names let in while the app is closed (FAC_OPENTO = their slugs) - with their OWN code only
 function facOpenTo(P, who) { var s = facSlug(who); if (s.length < 2) return false; var l = []; try { l = JSON.parse(P.getProperty('FAC_OPENTO') || '[]'); } catch (e) {} return l.indexOf(s) >= 0; }

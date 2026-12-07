@@ -927,8 +927,14 @@ async function peopleSuite(browser) {                         // 21 Nov 2026: ea
     });
     await test('deploying this relay closes the app once by itself; and before it is deployed the new app already keeps the employees out', async () => {   // 6 Dec 2026
       const abKey = JSON.parse(T.relay.P.FAC_PEOPLE).abbas.k, sk = JSON.parse(T.relay.P.FAC_PEOPLE).salim.k;
-      delete T.relay.P.FAC_OWNERONLY; delete T.relay.P.FAC_CLOSE_V;                       // a relay that never ran this code
+      if (!JSON.parse(T.relay.P.FAC_PEOPLE).mdibrahimmiah) rcall({ op: 'people', act: 'add', name: 'Md ibrahimmiah', who: 'Abbas' }, abKey); const ik = JSON.parse(T.relay.P.FAC_PEOPLE).mdibrahimmiah.k; ok(ik, 'Ibrahim has a phone key');
+      delete T.relay.P.FAC_OWNERONLY; delete T.relay.P.FAC_CLOSE_V; delete T.relay.P.FAC_OPENTO;   // a relay that never ran this code
       const m1 = rcall({ op: 'ping', who: 'Salim' }, sk); ok(!m1.ok && m1.closed && T.relay.P.FAC_OWNERONLY === '1' && T.relay.P.FAC_CLOSE_V === '1', 'the first request closes the app: ' + JSON.stringify(m1).slice(0, 90));
+      // 7 Dec 2026 (Abbas: "I just want to let this one employee in. His name is Ibrahim"): that one closing leaves Ibrahim in, with the key his phone holds
+      ok(rcall({ op: 'ping', who: 'Md ibrahimmiah' }, ik).ok && T.relay.P.FAC_OPENTO === '["mdibrahimmiah"]', 'Ibrahim stays in through the one-time closing: ' + T.relay.P.FAC_OPENTO);
+      const ipw = rcall({ op: 'ping', who: 'Md ibrahimmiah' }, PWD); ok(!ipw.ok && ipw.needcode, 'the shared password still opens nothing for him while it is closed: ' + JSON.stringify(ipw).slice(0, 90));
+      const ppl = rcall({ op: 'people', who: 'Abbas' }, abKey); ok(ppl.people.some(x => x.n === 'Md ibrahimmiah' && x.in) && !ppl.people.some(x => x.n === 'Salim' && x.in), 'Abbas sees him as let in, nobody else');
+      ok(rcall({ op: 'people', act: 'letin', name: 'Md ibrahimmiah', on: 0, who: 'Abbas' }, abKey).ok && !rcall({ op: 'ping', who: 'Md ibrahimmiah' }, ik).ok, 'and Abbas can block him again');
       ok(rcall({ op: 'people', act: 'close', on: 0, who: 'Abbas' }, abKey).ok && rcall({ op: 'ping', who: 'Salim' }, sk).ok && rcall({ op: 'ping', who: 'Salim' }, sk).ok && !T.relay.P.FAC_OWNERONLY, 'once only: after Abbas opens it, it stays open');
       // an OLDER relay (it closes nothing): the app itself refuses a name that is not Abbas's
       const realVer = T.relay.ctx.RELAY_VER; T.relay.ctx.RELAY_VER = '2026-12-05a';
@@ -936,6 +942,15 @@ async function peopleSuite(browser) {                         // 21 Nov 2026: ea
         await page.evaluate(() => { localStorage.removeItem('sj_fac_pw'); localStorage.removeItem('sj_fac_who'); localStorage.removeItem('sj_fac_list'); localStorage.removeItem('sj_fac_rv'); }); await page.reload();
         await page.waitForSelector('#login:not([hidden])', { timeout: 10000 }); await page.fill('#lname', 'Salim'); await page.fill('#lpw', JSON.parse(T.relay.P.FAC_PEOPLE).salim.c); await page.click('#lgo');
         await until(async () => /closed for now/i.test(await page.textContent('#lerr')), 10000, 'an employee cannot sign in in front of the old relay either'); ok(await page.locator('#login').isVisible() && (await page.evaluate(() => localStorage.getItem('sj_fac_pw'))) === null, 'not signed in');
+        // 7 Dec 2026 (Ibrahim's screenshot: name + factory password, "The factory app is closed for now"; Abbas: "I had removed the lock ... still not opening"): the app's own block had no switch - Ibrahim passes it
+        const ko = T.relay.P.FAC_KEYSONLY; delete T.relay.P.FAC_KEYSONLY;
+        try {
+          await page.fill('#lname', 'Md ibrahimmiah'); await page.fill('#lpw', PWD); await page.click('#lgo');
+          await page.waitForFunction(() => window.__f && window.__f.D.cards && window.__f.D.cards.length && document.getElementById('login').hidden, null, { timeout: 15000 }).catch(() => {});
+          ok(await page.locator('#login').isHidden(), 'Ibrahim signs in with his name and the factory password in front of the old relay: ' + await page.textContent('#lerr'));
+          await page.waitForTimeout(6000); ok(await page.locator('#login').isHidden() && (await page.evaluate(() => localStorage.getItem('sj_fac_pw'))), 'and the next checks do not sign him out');
+          await page.evaluate(() => { localStorage.removeItem('sj_fac_pw'); localStorage.removeItem('sj_fac_who'); localStorage.removeItem('sj_fac_list'); localStorage.removeItem('sj_fac_rv'); }); await page.reload(); await page.waitForSelector('#login:not([hidden])', { timeout: 10000 });
+        } finally { if (ko) T.relay.P.FAC_KEYSONLY = ko; }
         await page.evaluate(k => { localStorage.setItem('sj_fac_pw', k); localStorage.setItem('sj_fac_who', 'Salim'); }, sk); await page.reload();   // a phone that was signed in before
         await until(() => page.locator('#login').isVisible(), 30000, 'an employee\'s phone that was signed in signs itself out'); ok(/closed for now/i.test(await page.textContent('#lerr')), 'with the reason: ' + await page.textContent('#lerr'));
         await page.evaluate(k => { localStorage.setItem('sj_fac_pw', k); localStorage.setItem('sj_fac_who', 'Abbas'); }, abKey); await page.reload();
