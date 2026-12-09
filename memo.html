@@ -308,6 +308,7 @@ header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate
 .ock.sub b{font-size:13.5px}
 .o4h{font-weight:700;font-size:14px;padding:10px 0 2px}.o4h small{font-weight:400;color:var(--mute);margin-left:6px}
 .oitems{margin-top:10px;font-size:13px;line-height:1.6;background:var(--goldbg);border-radius:12px;padding:8px 10px}.oitems small{color:var(--mute)}.orow{color:var(--gold)}.odl{color:var(--ink);font-weight:600}
+.odelr{display:block;margin:0 14px 12px auto;border:1.5px solid #e6c9bd;color:#9a3b1e;background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:700}
 .odel{margin-top:10px;width:100%;border:1.5px solid #e6c9bd;color:#9a3b1e;background:#fff;border-radius:12px;padding:10px;font:inherit;font-weight:700}
 
 .ohd{position:relative}.opv{float:right;width:58px;height:72px;object-fit:cover;border-radius:10px;margin:0 0 4px 10px;background:#EFE9DF}
@@ -982,7 +983,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-11-30c';
+var VER = '2026-12-09a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -2888,6 +2889,7 @@ function ordDraw(){
       '<span class="obar">' + [1, 2, 3, 4].map(function(n){ return '<i class="' + (n <= stg ? 'on' : '') + '">' + n + '</i>'; }).join('') + '</span>' +
       '<span class="onx">' + (dn ? '✓ Complete · ' + ordWhen(o.done) : 'Next: ' + esc(ordNext(o))) + '</span>' +
       '<span class="ochats">' + (o.gts ? '📦 #godown' + (ordUn(o, 'g') ? ' <i>' + ordUn(o, 'g') + ' new</i>' : '') : '') + (o.cts ? (o.gts ? ' · ' : '') + '👤 #customer' + (ordUn(o, 'c') ? ' <i>' + ordUn(o, 'c') + ' new</i>' : '') : '') + (o.bill ? ' · 🧾 ' + esc(o.bill) : '') + ' › chat</span></button>';
+    if (isOwner()) h += '<button type="button" class="odelr" data-od="' + esc(o.id) + '" data-on="' + esc((o.name || 'No name') + ' · ' + (o.items || []).length + ' designs · ' + (o.pcs || 0) + ' pcs') + '">🗑 Delete this order · حذف الطلب</button>';   // 9 Dec 2026 (Abbas: "there is no option to delete orders"): the button was hidden inside the order's folded steps
     if (isOpen) {
       h += '<div class="obody"><img class="opvbig" alt="Order photos" src="' + pvs + '" onerror="this.outerHTML=\'<div class=opvno>Order picture not saved yet — it appears a minute after the memo is sent.</div>\'">';
       OSTEPS.forEach(function(s, i){ h += '<div class="ostep"><u>' + (i + 1) + '</u>' + ordRow(o, s[0], s[1], s[2]) + '</div>'; });
@@ -2909,7 +2911,7 @@ $('ordre').onclick = ordLoad;
 document.querySelectorAll('#ords .otabs button').forEach(function(b){ b.onclick = function(){ ORD.tab = b.dataset.o; document.querySelectorAll('#ords .otabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); ordDraw(); }; });
 $('ordbody').addEventListener('click', async function(ev){
   var t = ev.target.closest('[data-ot]'); if (t) { CC.from = 'orders'; ordChat(t.dataset.ot); return; }
-  var d = ev.target.closest('[data-od]'); if (d) { if (!confirm('Delete this order from the list? (Trello and bills are not touched)')) return; try { await ordCall({ op: 'del', id: d.dataset.od, by: me() }); } catch(e){ ORD.err = e.message; } ordDraw(); return; }
+  var d = ev.target.closest('[data-od]'); if (d) { if (!confirm('Delete this order from the list?\n\n' + (d.dataset.on || '') + '\n\nTrello, bills and Slack are not touched.')) return; try { await ordCall({ op: 'del', id: d.dataset.od, by: me() }); if (ls('sj_oid') === d.dataset.od) ls('sj_oid', null); } catch(e){ ORD.err = e.message; } ordDraw(); return; }
   var c = ev.target.closest('[data-ok]'); if (!c) return;
   var o = (ORD.list || []).filter(function(x){ return x.id === c.dataset.oid; })[0]; if (!o) return;
   var k = c.dataset.ok, was = (o.steps || {})[k], name = askMe();
@@ -4197,7 +4199,7 @@ function ordPanel(o){ var h = ordTabs(o) + ordTiles(o);
     h += '<details class="ofull"' + (CC.fullOpen ? ' open' : '') + '><summary>Complete order · ' + (o.items || []).length + ' designs · ' + (o.pcs || 0) + ' pcs ' + ordSplit(o) + '</summary><img class="opvbig" alt="" src="' + pvs + '" onerror="this.remove()">' +
       '<div class="oitems">' + (o.items || []).map(function(x){ return '<div><b>SJ-' + esc(x.no) + '</b> · ' + x.pcs + ' pcs' + (x.c ? ' <small>(' + esc(x.c) + ')</small>' : '') + (x.row ? ' · <b class="orow">ROW ' + esc(String(x.row).toUpperCase()) + '</b>' : '') + (x.loc ? ' <span class="oloc ' + x.loc + '">' + ({ g: 'GODOWN', o: 'IN OFFICE', m: 'MIXED' })[x.loc] + '</span>' : '') + '</div>'; }).join('') +
       (o.dl ? '<div class="odl">' + esc(o.dl) + '</div>' : '') + '<small>Order made by ' + esc(o.by || 'someone') + ' · ' + ordWhen(o.created) + '</small></div></details>';
-    if (isBoss()) h += '<button type="button" class="odel" data-odel="' + esc(o.id) + '">Delete order</button>';
+    if (isOwner()) h += '<button type="button" class="odel" data-odel="' + esc(o.id) + '">Delete order</button>';
   }
   return h + '</div>'; }
 async function ordTick(c){
