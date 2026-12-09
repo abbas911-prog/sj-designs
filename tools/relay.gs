@@ -125,7 +125,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-07b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-09a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2744,7 +2744,7 @@ function acctKey(name) {
   if (/^\d[A-Z0-9()\-]*$/.test(s)) return 'SJ-' + s;
   return s;
 }
-function acctResolve(key, stock) { if (stock[key]) return key; var m = /^(SJ-\d{3,})-\d{1,2}$/.exec(key); return m ? m[1] : key; }
+function acctResolve(key, stock) { if (stock[key]) return key; var m = /^(SJ-\d{3,}(?:-[A-Z])?)-\d{1,2}$/.exec(key); return m ? m[1] : key; }   // 9 Dec 2026: SJ-75308-B-2 = the 2nd card of SJ-75308-B
 function acctName(key, stock) { return stock[key] ? stock[key].name : key; }   // the stock row's OWN spelling goes into the sheet, so its In / Out formulas find the line
 function acctStock(St) {                                        // design -> {row, cost (0 = none), now}; of two rows with one name the one that has a cost counts
   var map = {}; if (!St) return map;
