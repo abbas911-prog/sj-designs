@@ -738,6 +738,8 @@ var designs = [], state = {}, prices = {};   // prices[no] = AED per piece (opti
 function parseTitle(t){
   var s = t.replace(/\*\*/g, ' ').replace(/[{}]/g, function(m){ return m === '{' ? '(' : ')'; }).replace(/\(\s*rows?\b[^)]*\)/gi, function(m){ return ' '.repeat(m.length); });
   var no = (s.match(/(?:SJ|SH|Sj|sj)\s*[-=:]*\s*\(?\s*(\d{3,6})/) || s.match(/\b(\d{4,6})\b/) || [])[1] || '';
+  // 9 Dec 2026 (Abbas, READY card "SJ = **(75308-B)** (142) pcs" shown as SJ-75308): a letter right after the number is part of the design (75308-B is its own design, own cost)
+  var sfx = no ? ((s.match(new RegExp(no + '-([A-Za-z])(?![A-Za-z0-9])')) || [])[1] || '').toUpperCase() : '';
   var low = s.toLowerCase(), ci = low.search(/colou?rs?/);
   var head = ci >= 0 ? s.slice(0, ci) : s, tail = ci >= 0 ? s.slice(ci) : s;
   var headNums = []; head.replace(/\((\s*\d+\s*),?\)/g, function(_, d){ headNums.push(+d); });
@@ -773,7 +775,7 @@ function parseTitle(t){
   gp.forEach(function(x){ groups.push(x.v); x.rw.forEach(function(r){ rows.push(r); }); });
   var ncol = (tail.match(/colou?rs?\.?\s*=?\s*\(\s*(\d+)\s*\)/i) || [])[1];
   var sum = groups.reduce(function(a, g){ return a + g.reduce(function(x, y){ return x + y; }, 0); }, 0);
-  return { no: no, total: total, groups: groups, rows: rows, ncol: ncol ? +ncol : null, sum: sum, warn: warn, ok: total != null && sum === total && groups.length > 0 };
+  return { no: no, sfx: sfx, total: total, groups: groups, rows: rows, ncol: ncol ? +ncol : null, sum: sum, warn: warn, ok: total != null && sum === total && groups.length > 0 };
 }
 
 // ---------- shop data ----------
@@ -872,7 +874,7 @@ function mkDesigns(cards, roles){
     if (!photos.length && p.groups.length) photos.push({ att: '', nums: [].concat.apply([], p.groups).map(function(q){ c0++; return { c: c0, pcs: q }; }), name: '' });   // 20 Oct 2026: a card with no photo can still be sold
     extra.forEach(function(a){ photos.push({ att: a.id, nums: null, name: a.name }); });
     var colours = []; photos.forEach(function(ph){ (ph.nums || []).forEach(function(n){ n.row = (p.rows || [])[n.c - 1] || ''; colours.push(n); }); });
-    return { id: c.id, title: c.name, base: p.no || String(c.idShort), no: p.no || String(c.idShort), total: p.total, ncol: p.ncol, sum: p.sum, ok: p.ok, warn: p.warn, photos: photos, colours: colours, pos: c.pos, muk: c.list === 'm' };
+    return { id: c.id, title: c.name, base: p.no || String(c.idShort), no: (p.no || String(c.idShort)) + (p.no && p.sfx ? '-' + p.sfx : ''), total: p.total, ncol: p.ncol, sum: p.sum, ok: p.ok, warn: p.warn, photos: photos, colours: colours, pos: c.pos, muk: c.list === 'm' };
   }));
 }
 // two READY cards with the same design number get their own keys: the NEWEST card keeps the plain number (81016), the older one becomes 81016-2 —
@@ -983,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-09a';
+var VER = '2026-12-09b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -2453,7 +2455,7 @@ $('cload').onclick = function(){ costLoad($('ccode').value).then(function(ok){ i
 if (/costs=/.test(location.hash)) { costLoad(location.hash).then(function(){ try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} }); }
 costInfo();
 var PRICE = {};   // his own numbers, per design
-function costOf(no){ return COST && COST.c[no] != null ? +COST.c[no] : null; }
+function costOf(no){ if (!COST) return null; if (COST.c[no] != null) return +COST.c[no]; var b = String(no).replace(/-\d{1,2}$/, ''); return b !== String(no) && COST.c[b] != null ? +COST.c[b] : null; }   // 75308-B-2 (2nd card of 75308-B) costs like 75308-B
 function priceOf(no){ if (PRICE[no] > 0) return PRICE[no]; var c = costOf(no); if (c == null && String(no).indexOf('-') > 0) c = costOf(String(no).split('-')[0]); return c != null ? Math.round(c * 1.35) : null; }
 // 31 Oct 2026 (Abbas: "an option to include the prices inside the catalogue with the design, like a tick"): the tick sends each design's price
 // (the box above / cost × 1.35) with the request and the builder prints it under the design number — the customer sees it on the page
