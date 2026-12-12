@@ -1,0 +1,25 @@
+{
+ "id": "smxkqpkhack7g",
+ "op": "sell",
+ "ref": "INV-0100",
+ "ok": false,
+ "cards": [
+  {
+   "card": "68f7bb4d348523bc3241d766",
+   "no": "74106",
+   "before": "SJ-74106 , (23) PCS , COLORS = 1__(23) ",
+   "after": "SJ-74106 , (21) PCS , COLORS = 1__(21) ",
+   "left": 21,
+   "lines": [
+    "colour 1: 23 → 21 (−2)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "68da9a4652a22548d896a769",
+   "no": "86618",
+   "err": "card title does not add up (3+0+0+10+12+1 = 26, card says 30) — not changed"
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
