@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-09b';
+var VER = '2026-12-13a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1682,6 +1682,7 @@ $('dinc').onclick = async function(){
   var zc = invCalc(d), zero = zc.unpriced.map(function(no){ return 'SJ-' + shown(no); }).concat(manLines(d).filter(function(l){ return !(l.rate > 0); }).map(function(l){ return l.desc || 'a typed line'; }));
   if (zero.length && !confirm('⚠ NO PRICE on ' + zero.join(', ') + '.\n\nIf you go on, ' + (zero.length > 1 ? 'they go' : 'it goes') + ' on the customer\'s statement and in 50-50 as 0 — the customer is charged nothing for ' + (zero.length > 1 ? 'them' : 'it') + '.\n\nCancel = go back and type the price (recommended).\nOK = it really is free (0).\n\nلا يوجد سعر — اكتب السعر أولاً')) { var pi = document.querySelector('#bform input[data-p]'); if (pi) { pi.focus(); pi.scrollIntoView({ block: 'center' }); } return; }
   if (s && (s.st === 'ok' || s.st === 'busy')) { alert(d.ref + ' is already included — its pieces were taken off Trello. To change it: press Undo first, then Include again.'); return; }
+  if (!(await ordColCheck(d))) return;
   if (!custBefore('inv', d)) return;
   if (!confirm('Include ' + d.ref + ': share it' + (pcs ? ' and take ' + pcs + ' pcs off Trello?' : ' (typed lines only — nothing comes off Trello)?'))) return;
   keepNo('inv', d.ref);
@@ -2854,6 +2855,24 @@ async function ordCall(o){
 // (sj_oid, set by Make bill / Open as memo) until Clear, so a new customer's memo UPDATED that order (renamed it, replaced its designs) instead of
 // making a new one, and a new customer's bill ticked "Bill made" on it. The link now holds only while the customer is the same and the order is
 // still open; otherwise it is dropped and the next memo makes a new order.
+// 13 Dec 2026 (Abbas, INV-0098 / SJ-48188: "the quantity is fine, the colours the customer chose were fine, but the bill deducted wrong colours"):
+// the order said C1 8, C6 20, C7 20, C9 20, C10 20, C12 8, C14 8; the bill was picked again by hand as "All" on colours 1, 5, 6, 7, 9 - the same
+// 104 pcs - and Trello lost those. The green button now compares each design with this customer's newest open order that has the same card;
+// different colours / pieces = it asks first, showing both. Cancel = fix the bill.
+async function ordColCheck(d){
+  if (RELAY) { try { await ordCall({ op: 'list' }); } catch(e){} }
+  var nm = nmKey(d.name); if (!nm || !ORD.list) return true;
+  var bd = byDesign(), diff = [], txt = function(m){ return Object.keys(m).sort(function(a, b){ return a - b; }).map(function(c){ return 'C' + c + ' ' + m[c]; }).join(', ') || 'nothing'; };
+  Object.keys(bd).forEach(function(no){ var ds = byNo(no); if (!ds || ds.sample) return;
+    var os = ORD.list.filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm && (o.items || []).some(function(x){ return x.card === ds.id; }); });
+    if (!os.length) return; os.sort(function(a, b){ return (b.upd || b.created || 0) - (a.upd || a.created || 0); });
+    var it = os[0].items.filter(function(x){ return x.card === ds.id; })[0], want = {}, re = /C(\d+)\s+(\d+)/g, m; while ((m = re.exec(it.c || ''))) want[m[1]] = +m[2];
+    if (!Object.keys(want).length) return;
+    var have = {}; Object.keys(bd[no]).forEach(function(c){ var q = lab(bd[no][c], colPcs(ds, +c)).pcs; if (q > 0) have[c] = q; });
+    if (txt(want) !== txt(have)) diff.push('SJ-' + shown(no) + '\n   the order:  ' + txt(want) + '\n   this bill:   ' + txt(have)); });
+  if (!diff.length) return true;
+  return confirm('\u26a0 The colours on this bill are NOT the colours of the customer\'s order:\n\n' + diff.join('\n\n') + '\n\nTrello will lose the BILL\'s colours.\n\nCancel = go back and fix the colours (recommended).\nOK = the bill is right - the customer changed the order.\n\n\u0623\u0644\u0648\u0627\u0646 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u062a\u062e\u062a\u0644\u0641 \u0639\u0646 \u0627\u0644\u0637\u0644\u0628');
+}
 function nmKey(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); }
 function curOid(name){ var oid = ls('sj_oid'); if (!oid) return '';
   var nm = nmKey(name != null ? name : $('name').value), o = ORD.list ? ORD.list.filter(function(x){ return x.id === oid; })[0] : undefined;
