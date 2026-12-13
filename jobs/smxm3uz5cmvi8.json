@@ -1,0 +1,29 @@
+{
+ "id": "smxm3uz5cmvi8",
+ "op": "sell",
+ "ref": "INV-0097",
+ "ok": true,
+ "cards": [
+  {
+   "card": "68da99eb40c4dcbda5f4851b",
+   "no": "6669",
+   "skip": "already done for INV-0097"
+  },
+  {
+   "card": "68f394bb41c6dc0c7d488e23",
+   "no": "47268",
+   "before": "SJ = **(47268)** (39) pcs , COLORS =5 (8-1/14-1/5-1/4-1/8-1)",
+   "after": "SJ = **(47268)** (6) pcs , COLORS =5 (0-1/4-1/2-1/0-1/0-1)",
+   "left": 6,
+   "lines": [
+    "colour 1: 8 → 0 (−8)",
+    "colour 2: 14 → 4 (−10)",
+    "colour 3: 5 → 2 (−3)",
+    "colour 4: 4 → 0 (−4)",
+    "colour 5: 8 → 0 (−8)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
