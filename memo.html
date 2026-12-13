@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-13b';
+var VER = '2026-12-13c';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1392,6 +1392,8 @@ function drawForm(){
     h += '<label class="bchk"><input type="checkbox" data-k="vat"' + (d.vat ? ' checked' : '') + '> VAT 5% on the return · ضريبة ٥٪</label>';
     h += '<div class="btot" id="btot"></div><p class="bwarn" id="bunp"></p>';
   } else {
+    if (k === 'rv' && !d.discNote && d.status === 'draft') { d.discNote = 1;   // 13 Dec 2026 (Abbas, RV-0099 made by Jarvis: "discount 30" was only in the narration, the box empty, so 30 stayed as balance): a discount written in the note of a draft goes into the box, once
+      var dm = /(?:discount|خصم)\D{0,12}(\d+(?:\.\d+)?)/i.exec(d.note || ''); if (dm && !n2(d.disc)) { d.disc = dm[1]; soon(); } }
     var v = vchCalc(d);
     if (k === 'rv') h += field('Opening balance (AED) · الرصيد', inp('open', d.open, 'num', '0')) + '<div class="bgrid">' + field('Amount received (AED) · المبلغ', inp('amount', d.amount, 'num', '0')) + field('Discount (AED) · خصم', inp('disc', d.disc, 'num', '0')) + '</div>';   // 13 Dec 2026 (Abbas: "put the discount column in the receipt"): the discount sits next to the amount, and is always a line of the receipt
     else h += '<div class="bgrid">' + field('Opening balance (AED) · الرصيد', inp('open', d.open, 'num', '0')) + field('Amount paid (AED) · المبلغ', inp('amount', d.amount, 'num', '0')) + '</div>';   // 1 Nov 2026 (Abbas: "add an option of discount on receipts")

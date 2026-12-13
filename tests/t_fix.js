@@ -191,6 +191,9 @@ const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0]; if (u 
   const nPosts = custPosts.length; await p7.$eval('#dsend', e => e.click()); for (let k = 0; k < 40 && custPosts.length < nPosts + 2; k++) await p7.waitForTimeout(250);
   const rvPost = custPosts.slice(nPosts).find(x => x.type === 'rv'), dPost = custPosts.slice(nPosts).find(x => x.type === 'adj' && /discount/.test(x.ref || ''));
   out.push(['Send: the statement gets the receipt (9,500 received) AND a "RV-… discount" line of -500', !!rvPost && rvPost.recv === 9500 && !!dPost && dPost.adj === -500 && dPost.ref === rv1 + ' discount']);
+  { const pj = p7;
+    const r = await pj.evaluate(async () => { const B = __sj.B(); B.rv = { ref: 'RV-0500', date: '2026-12-13', name: 'ZZ JARVIS TEST', open: '17730', note: 'Payment, discount 30', amount: '17700', modeP: 'Cash', chq: '', disc: '', status: 'draft' }; __sj.setMode('rv'); await new Promise(r => setTimeout(r, 900)); const i = document.querySelector('#bform input[data-k="disc"]'); return { v: i && i.value, t: document.getElementById('btot').innerText }; }).catch(e => ({ e: String(e) }));
+    out.push(['a draft receipt whose note says "discount 30" (made by Jarvis) opens with 30 in the discount box and on the totals (' + JSON.stringify(r).slice(0, 120) + ')', r.v === "30" && /-30\.00/.test(r.t)]); }
   await p7.close();
   // 5 Nov 2026 (Abbas: "the receipt number goes up and down while we are making one"): two phones, each with a receipt open and not sent yet.
   // Each used to count the other's unsent draft as a used number and move above it, again and again at every start / bills screen.
