@@ -1,0 +1,32 @@
+{
+ "id": "smxm3xg0kiqaa",
+ "op": "sell",
+ "ref": "INV-0103",
+ "ok": true,
+ "cards": [
+  {
+   "card": "68f7bb4d348523bc3241d766",
+   "no": "74106",
+   "before": "SJ-74106 , (21) PCS , COLORS = 1__(21) ",
+   "after": "SJ-74106 , (19) PCS , COLORS = 1__(19) ",
+   "left": 19,
+   "lines": [
+    "colour 1: 21 → 19 (−2)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "68da9a4652a22548d896a769",
+   "no": "86618",
+   "before": "SJ-86618 , (26) pcs , colors = 6 ,(3/0/0/10/12/1) (180 DHS)",
+   "after": "SJ-86618 , (22) pcs , colors = 6 ,(0/0/0/9/12/1) (180 DHS)",
+   "left": 22,
+   "lines": [
+    "colour 1: 3 → 0 (−3)",
+    "colour 4: 10 → 9 (−1)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
