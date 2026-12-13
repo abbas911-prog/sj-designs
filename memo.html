@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-13a';
+var VER = '2026-12-13b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1393,8 +1393,8 @@ function drawForm(){
     h += '<div class="btot" id="btot"></div><p class="bwarn" id="bunp"></p>';
   } else {
     var v = vchCalc(d);
-    h += '<div class="bgrid">' + field('Opening balance (AED) · الرصيد', inp('open', d.open, 'num', '0')) + field((k === 'rv' ? 'Amount received' : 'Amount paid') + ' (AED) · المبلغ', inp('amount', d.amount, 'num', '0')) + '</div>';
-    if (k === 'rv') h += '<div class="bgrid">' + field('Discount given (AED) · خصم', inp('disc', d.disc, 'num', '0')) + '<div></div></div>';   // 1 Nov 2026 (Abbas: "add an option of discount on receipts")
+    if (k === 'rv') h += field('Opening balance (AED) · الرصيد', inp('open', d.open, 'num', '0')) + '<div class="bgrid">' + field('Amount received (AED) · المبلغ', inp('amount', d.amount, 'num', '0')) + field('Discount (AED) · خصم', inp('disc', d.disc, 'num', '0')) + '</div>';   // 13 Dec 2026 (Abbas: "put the discount column in the receipt"): the discount sits next to the amount, and is always a line of the receipt
+    else h += '<div class="bgrid">' + field('Opening balance (AED) · الرصيد', inp('open', d.open, 'num', '0')) + field('Amount paid (AED) · المبلغ', inp('amount', d.amount, 'num', '0')) + '</div>';   // 1 Nov 2026 (Abbas: "add an option of discount on receipts")
     h += '<div class="bgrid">' + field('Mode · طريقة الدفع', '<select data-k="modeP">' + ['Cash', 'Bank transfer', 'Cheque', 'Card'].map(function(m){ return '<option' + (d.modeP === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select>') + field('Cheque / ref no.', inp('chq', d.chq)) + '</div>';
     h += field('Narration · البيان', inp('note', d.note, 'text', 'Optional'));
     h += '<div class="btot" id="btot"></div>';
@@ -1433,7 +1433,7 @@ function drawDyn(){   // only the figures change while typing; the boxes being t
   } else if (k === 'rn') { var rc = rnCalc(d); $('btot').innerHTML = row('Return (' + rc.pcs + ' pcs)', rc.sub) + (d.vat ? row('VAT 5%', rc.vat) : '') + row('Return total', rc.total, 'b') + row('Old balance', rc.open) + row('Balance after return', rc.bal, 'big');
     var bad = (d.items || []).filter(function(it){ return n2(it.pcs) > 0 && (!String(it.no || '').trim() || !rnColOk(it.c)); }).length, over = (d.items || []).filter(function(it){ return it.max && n2(it.pcs) > it.max; }).length;
     $('bunp').textContent = (bad ? bad + ' line(s) need the design number and the colour NUMBER (tap the colour under the design). ' : '') + (over ? over + ' line(s) return more pieces than were sold on ' + (d.inv || 'the invoice') + '.' : '');
-  } else { var v = vchCalc(d); $('btot').innerHTML = row('Opening balance', v.open) + row(k === 'rv' ? 'Received' : 'Paid', -v.amount) + (v.disc ? row('Discount', -v.disc) : '') + row('Remaining', v.bal, 'big'); }
+  } else { var v = vchCalc(d); $('btot').innerHTML = row('Opening balance', v.open) + row(k === 'rv' ? 'Received' : 'Paid', -v.amount) + (k === 'rv' ? row('Discount · خصم', -v.disc) + row('Total off the balance', -r2(v.amount + v.disc), 'b') : '') + row('Remaining', v.bal, 'big'); }
 }
 function onForm(e){
   var t = e.target, k = B.mode, d = B[k]; if (!d) return;
@@ -1546,7 +1546,7 @@ function drawVoucher(k, d){
   g.fillStyle = INK; g.font = 'bold 60px Arial'; g.fillText(amt(v.amount) + ' AED', P + 28, y + 115); g.fillStyle = MUT; g.font = '24px Arial'; g.fillText(inWords(v.amount), P + 28, y + 160); y += 250;
   g.font = '26px Arial'; g.fillStyle = MUT; g.fillText('Mode', P, y); g.fillStyle = INK; g.fillText(d.modeP + (d.chq ? ' · No. ' + d.chq : ''), P + 200, y); y += 44;
   if (d.note) { g.fillStyle = MUT; g.fillText('Narration', P, y); g.fillStyle = INK; g.fillText(d.note, P + 200, y); y += 44; }
-  y += 20; y = tline(g, y, 'Opening balance', v.open); y = tline(g, y, k === 'rv' ? 'Received' : 'Paid', -v.amount); if (v.disc) y = tline(g, y, 'Discount · خصم', -v.disc);
+  y += 20; y = tline(g, y, 'Opening balance', v.open); y = tline(g, y, k === 'rv' ? 'Received' : 'Paid', -v.amount); if (k === 'rv') { y = tline(g, y, 'Discount · خصم', -v.disc); y = tline(g, y, 'Total · الإجمالي', -r2(v.amount + v.disc), { bold: 1 }); }
   g.fillStyle = GOLD; g.fillRect(W - P - 540, y - 32, 540, 66); g.fillStyle = '#fff'; g.font = 'bold 32px Arial'; g.fillText('REMAINING', W - P - 520, y + 12); g.textAlign = 'right'; g.fillText(amt(v.bal) + ' AED', W - P - 18, y + 12); g.textAlign = 'left';
   signs(g, H - P - 70, k === 'rv' ? 'RECEIVED BY · المستلم' : 'AUTHORISED SIGNATURE · التوقيع', k === 'rv' ? 'AUTHORISED SIGNATURE · التوقيع' : "RECEIVER'S SIGNATURE · توقيع المستلم");
   return [cv];
@@ -1563,7 +1563,7 @@ function docText(k, d){
     rc.lines.forEach(function(l){ L.push('SJ-' + l.no + ' colour ' + (l.c || '-') + ': ' + l.qty + ' x ' + (l.rate ? amt(l.rate) : '-') + ' = ' + (l.rate ? amt(l.amount) : '-')); });
     L.push(''); if (d.vat) L.push('VAT 5%: ' + amt(rc.vat)); L.push('*Return total: ' + amt(rc.total) + ' AED*', 'Old balance: ' + amt(rc.open), 'Less this return: -' + amt(rc.total), '*Balance: ' + amt(rc.bal) + ' AED*'); if (d.note) L.push('Note: ' + d.note);
   } else { var v = vchCalc(d); L.push((k === 'rv' ? 'RECEIPT VOUCHER ' : 'PAYMENT VOUCHER ') + d.ref + '  ' + dmy(d.date), (k === 'rv' ? 'Received from: ' : 'Paid to: ') + (d.name || ''), '', '*Amount: ' + amt(v.amount) + ' AED*', inWords(v.amount), 'Mode: ' + d.modeP + (d.chq ? ' No. ' + d.chq : ''));
-    if (d.note) L.push('Narration: ' + d.note); L.push('', 'Opening balance: ' + amt(v.open), (k === 'rv' ? 'Received: -' : 'Paid: -') + amt(v.amount)); if (v.disc) L.push('Discount: -' + amt(v.disc)); L.push('*Remaining: ' + amt(v.bal) + ' AED*'); }
+    if (d.note) L.push('Narration: ' + d.note); L.push('', 'Opening balance: ' + amt(v.open), (k === 'rv' ? 'Received: -' : 'Paid: -') + amt(v.amount)); if (k === 'rv') L.push('Discount: -' + amt(v.disc), 'Total: -' + amt(r2(v.amount + v.disc))); L.push('*Remaining: ' + amt(v.bal) + ' AED*'); }
   return L.join('\n');
 }
 var pv = 0;

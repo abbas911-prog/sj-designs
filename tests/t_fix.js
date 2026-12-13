@@ -186,6 +186,7 @@ const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0]; if (u 
   const bt = await p7.$eval('#btot', e => e.textContent);
   out.push(['receipt: Received 9,500 + Discount 500 → Remaining 0.00 on the screen', /Discount/.test(bt) && /-500\.00/.test(bt) && /Remaining\s*0\.00 AED/.test(bt)]);
   await p7.$eval('#dcopy', e => e.click()); await p7.waitForTimeout(400); const rvTxt = await p7.evaluate(() => window.__clip || '');
+  out.push(['receipt (13 Dec): the discount box sits beside Amount received, and the totals show Total off the balance -10,000', await p7.evaluate(() => { const a = document.querySelector('#bform input[data-k="amount"]'), d = document.querySelector('#bform input[data-k="disc"]'); return !!a && !!d && a.closest('.bgrid') === d.closest('.bgrid'); }) && /Total off the balance\s*-10,000\.00/.test(bt)]);
   out.push(['the receipt text carries the discount line and Remaining 0.00', /Discount: -500\.00/.test(rvTxt) && /\*Remaining: 0\.00 AED\*/.test(rvTxt)]);
   const nPosts = custPosts.length; await p7.$eval('#dsend', e => e.click()); for (let k = 0; k < 40 && custPosts.length < nPosts + 2; k++) await p7.waitForTimeout(250);
   const rvPost = custPosts.slice(nPosts).find(x => x.type === 'rv'), dPost = custPosts.slice(nPosts).find(x => x.type === 'adj' && /discount/.test(x.ref || ''));
