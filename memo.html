@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-13c';
+var VER = '2026-12-13d';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1684,6 +1684,7 @@ $('dinc').onclick = async function(){
   var zc = invCalc(d), zero = zc.unpriced.map(function(no){ return 'SJ-' + shown(no); }).concat(manLines(d).filter(function(l){ return !(l.rate > 0); }).map(function(l){ return l.desc || 'a typed line'; }));
   if (zero.length && !confirm('⚠ NO PRICE on ' + zero.join(', ') + '.\n\nIf you go on, ' + (zero.length > 1 ? 'they go' : 'it goes') + ' on the customer\'s statement and in 50-50 as 0 — the customer is charged nothing for ' + (zero.length > 1 ? 'them' : 'it') + '.\n\nCancel = go back and type the price (recommended).\nOK = it really is free (0).\n\nلا يوجد سعر — اكتب السعر أولاً')) { var pi = document.querySelector('#bform input[data-p]'); if (pi) { pi.focus(); pi.scrollIntoView({ block: 'center' }); } return; }
   if (s && (s.st === 'ok' || s.st === 'busy')) { alert(d.ref + ' is already included — its pieces were taken off Trello. To change it: press Undo first, then Include again.'); return; }
+  if (!(await greenCheck(d))) return;
   if (!(await ordColCheck(d))) return;
   if (!custBefore('inv', d)) return;
   if (!confirm('Include ' + d.ref + ': share it' + (pcs ? ' and take ' + pcs + ' pcs off Trello?' : ' (typed lines only — nothing comes off Trello)?'))) return;
@@ -2861,6 +2862,29 @@ async function ordCall(o){
 // the order said C1 8, C6 20, C7 20, C9 20, C10 20, C12 8, C14 8; the bill was picked again by hand as "All" on colours 1, 5, 6, 7, 9 - the same
 // 104 pcs - and Trello lost those. The green button now compares each design with this customer's newest open order that has the same card;
 // different colours / pieces = it asks first, showing both. Cancel = fix the bill.
+// 13 Dec 2026 (Abbas, INV-0100 / INV-0103: SJ-86618's card did not add up, so the green button took only SJ-74106 off Trello; next day the same
+// sale was billed again and 74106 came off twice: "if any design is not going to come off Trello, do not go with it - make the person stop when
+// he presses green, the bill has to be processed completely"): before ANYTHING is shared or charged the green button reads Trello fresh and
+// checks every design of the bill the way the stock job will (card there, title adds up, colour on the card, enough pieces). One problem = STOP:
+// nothing is shared, charged or taken. Then it asks when this customer already has a green bill of the same total in the last 7 days.
+async function greenCheck(d){
+  try { await liveSync(); } catch(e){}
+  var bd = byDesign(), bad = [];
+  Object.keys(bd).forEach(function(no){ var want = bd[no], ds = byNo(no), any = Object.keys(want).some(function(c){ return lab(want[c], ds ? colPcs(ds, +c) : 0).pcs > 0 || (want[c] && (want[c].sets > 0 || want[c].pcs > 0 || want[c].all)); });
+    if (!any) return;
+    if (!ds) { bad.push('SJ-' + shown(no) + ': its card is not in READY any more'); return; }
+    if (ds.sample) return;
+    if (!ds.ok) { bad.push('SJ-' + shown(no) + ': the card on Trello does not add up - its colours make ' + ds.sum + ', the card says ' + (ds.total == null ? 'no total' : ds.total) + '. Correct the card title in Trello first'); return; }
+    Object.keys(want).forEach(function(c){ var have = colPcs(ds, +c), q = lab(want[c], have).pcs, on = ds.colours.some(function(n){ return n.c === +c; });
+      if (q > 0 && !on) bad.push('SJ-' + shown(no) + ': colour ' + c + ' is not on the card');
+      else if (q > have) bad.push('SJ-' + shown(no) + ' colour ' + c + ': the bill has ' + q + ' pcs, Trello has only ' + have); }); });
+  if (bad.length) { alert('⛔ STOP - ' + d.ref + ' was NOT sent.\n\nThese designs would not come off Trello, so nothing was shared, charged or taken:\n\n• ' + bad.join('\n• ') + '\n\nFix ' + (bad.length > 1 ? 'them' : 'it') + ', then press the green button again.\n\nتوقف - لم تُرسل الفاتورة. صحّح البطاقة في تريلو ثم اضغط الزر الأخضر مرة أخرى'); return false; }
+  try { await bsSync(); } catch(e){}
+  var nm = nmKey(d.name), tot = Math.round(invCalc(d).total * 100) / 100, now = Date.now();
+  var twin = nm && tot > 0 ? (BS.list || []).filter(function(b){ return b.type === 'inv' && b.status === 'included' && b.ref !== d.ref && nmKey(b.name) === nm && Math.abs(n2(String(b.total).replace(/,/g, '')) - tot) < 0.005 && now - new Date(b.date).getTime() < 8 * 864e5; })[0] : null;
+  if (twin && !confirm('⚠ ' + twin.ref + ' (' + twin.date + ') is already a green bill for this customer with the SAME total, ' + amt(tot) + ' AED.\n\nIf this is the same sale, do NOT make it twice: press Cancel, open ' + twin.ref + ' in Saved bills and use Try again there.\n\nCancel = stop (recommended).\nOK = this is another sale of the same amount.\n\nفاتورة بنفس المبلغ لنفس العميل موجودة - إلغاء = توقف')) return false;
+  return true;
+}
 async function ordColCheck(d){
   if (RELAY) { try { await ordCall({ op: 'list' }); } catch(e){} }
   var nm = nmKey(d.name); if (!nm || !ORD.list) return true;
