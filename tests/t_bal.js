@@ -2,13 +2,13 @@
 // Staff: the old-balance box of a known customer is locked and follows the app; a stale figure kept in a draft is replaced. Owner: can still type (asked).
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const DIR = path.join(__dirname, '..'), PW = 'test1234', FILE = process.env.MEMO || 'memo.html';
-let SMC = null;
+let SMC = null; const CDQ = [];
 function lock(obj) { const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.pbkdf2Sync(PW, salt, 1000, 32, 'sha256'); const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return { salt: salt.toString('base64'), iv: iv.toString('base64'), iter: 1000, ct: ct.toString('base64') }; }
 const enc = lock({ updated: new Date().toISOString(), cards: [{ id: 'c1', idShort: 1, list: 'r', name: 'SJ-18634 (16) colour = (2) (8/8)', attachments: [] }] });
 let custPosts = [], BAL = 5000; const BILLS = {};
 function relay(b) { const req = JSON.parse(b.req);
   if (b.job === 'bills') { if (req.op === 'list') return { ok: true, bills: Object.values(BILLS) }; if (req.op === 'put') { BILLS[req.ref] = req; return { ok: true, status: req.status }; } if (req.op === 'next') return { ok: true, ref: req.ref }; return { ok: true }; }
-  if (b.job === 'cust') { if (req.op === 'list') return { ok: true, sm: SMC, list: [{ name: 'MATIULLAH', bal: 100, n: 1, last: '2026-11-01' }] }; if (req.op === 'get') return /MATIULLAH/i.test(req.name) ? { ok: true, found: true, name: 'MATIULLAH', bal: BAL, n: 3 } : { ok: true, found: false };
+  if (b.job === 'cust') { if (req.op === 'cashday') { CDQ.push(req.day || ''); return req.day === '2026-11-29' ? { ok: true, day: '2026-11-29', today: '2026-12-01', open: 10000, inn: 0, out: -250, close: 9750, lines: [{ t: 'Cash out - USMAN', a: -250, p: 'f' }], days: ['2026-11-29', '2026-11-30'], last: '2026-11-30' } : { ok: true, day: '2026-11-30', today: '2026-12-01', open: 9750, inn: 1200, out: -500, close: 10450, lines: [{ t: 'Receipt RV-0090 - MATIULLAH', a: 1200, p: 'b' }, { t: 'Cash out - NISAR', a: -500, p: 'f' }], days: ['2026-11-29', '2026-11-30'], last: '2026-11-30' }; } if (req.op === 'list') return { ok: true, sm: SMC, list: [{ name: 'MATIULLAH', bal: 100, n: 1, last: '2026-11-01' }] }; if (req.op === 'get') return /MATIULLAH/i.test(req.name) ? { ok: true, found: true, name: 'MATIULLAH', bal: BAL, n: 3 } : { ok: true, found: false };
     if (req.op === 'post') { custPosts.push(req); return { ok: true, name: 'MATIULLAH', bal: BAL, n: 4 }; } return { ok: true, names: ['MATIULLAH'] }; }
   if (b.job === 'cchat') return { ok: true, customers: [], orders: [] };
   return { ok: false, error: 'not in test' }; }
@@ -69,6 +69,13 @@ const openV = pg => pg.$eval('#bform input[data-k="open"]', e => e.value);
   out.push(['owner: Night closing shows cash in SM 2,000, sales today 7,560 (2 bills), received today 1,200 and the receipt', /2,000/.test(nct) && /7,560/.test(nct) && /2 bills/.test(nct) && /1,200/.test(nct) && /MATIULLAH/.test(nct)]);
   const cbx = await pg.$eval('#cashbox', e => e.textContent).catch(() => ''), cb3 = await pg.$eval('.ncg3', e => e.textContent).catch(() => '');
   out.push(['owner: the cash box shows the cash he has (33,345.50) and under it SM, SJ and factory cash', /33,345\.50/.test(cbx) && /SM cash/.test(cb3) && /2,000/.test(cb3) && /SJ cash/.test(cb3) && /160/.test(cb3) && /Factory cash/.test(cb3) && /31,505\.50/.test(cb3)]);
+  // 14 Dec 2026: CASH OF THE DAY on the owner's Night closing - opening, came in, went out, closing; ‹ goes to the day before
+  await pg.waitForSelector('#cdclose', { timeout: 6000 }).catch(() => {});
+  const cdt = await pg.$eval('#cday', e => e.textContent).catch(() => '');
+  out.push(['owner: cash of the day shows opening 9,750, the receipt in, the payment out and closing 10,450 (' + cdt.slice(0, 70) + ')', /9,750\.00/.test(cdt) && /MATIULLAH/.test(cdt) && /\+1,200\.00/.test(cdt) && /NISAR/.test(cdt) && /10,450\.00/.test(cdt) && /not entered yet/.test(cdt)]);
+  await pg.click('#cday [data-cdy="2026-11-29"]').catch(() => {}); await pg.waitForFunction(() => /10,000\.00/.test((document.getElementById('cdopen') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  const cdp = await pg.$eval('#cday', e => e.textContent).catch(() => '');
+  out.push(['owner: the arrow opens the day before (opening 10,000, closing 9,750)', /10,000\.00/.test(cdp) && /USMAN/.test(cdp) && /9,750\.00/.test(cdp) && CDQ.indexOf('2026-11-29') >= 0]);
   await pg.click('#nchand').catch(() => {}); await pg.waitForTimeout(400);
   const pvf = await pg.evaluate(() => ({ mode: B.mode, name: B.pv && B.pv.name, amount: B.pv && B.pv.amount, open: !document.getElementById('done').hidden })).catch(() => null) || await pg.evaluate(() => ({ open: !document.getElementById('done').hidden, name: (document.querySelector('#bform input[data-k="name"]') || {}).value, amount: (document.querySelector('#bform input[data-k="amount"]') || {}).value }));
   out.push(['owner: "Hand to SJ" opens a Payment voucher named SJ with the cash as its amount (' + JSON.stringify(pvf) + ')', pvf && pvf.open && pvf.name === 'SJ' && String(pvf.amount) === '2000']);

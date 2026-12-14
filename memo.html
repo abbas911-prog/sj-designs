@@ -393,7 +393,7 @@ header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate
 #nc{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
 #nc .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(var(--navh) + 20px);max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #nc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#nc .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#nc .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700;padding:8px}
-#nc .miss{color:#9a3b1e;font-size:13px}.ncg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncg .svtot{margin:0}.ncg .svtot b{font-size:21px}.ncg3{grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0 12px}.ncg3 .svtot b{font-size:17px}#nchand{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:14px;background:#2f6b4f;color:#fff;font:inherit;font-weight:800;font-size:16px}#nc .ncl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:4px 12px;margin:10px 0}#nc .ncl div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}#nc .ncl div:last-child{border:0}#nc .nca{display:flex;gap:8px;flex-wrap:wrap}#nc .nca a{flex:1;text-align:center;padding:12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
+#nc .miss{color:#9a3b1e;font-size:13px}#cday{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px;margin:0 0 14px}#cday .cdh{display:flex;align-items:center;gap:8px;margin-bottom:8px}#cday .cdh b{flex:1;text-align:center;font-size:15px}#cday .cdh button{border:0;border-radius:10px;background:#f1ece2;padding:9px 14px;font:inherit;font-weight:800;font-size:16px}#cday .cdh button:disabled{opacity:.3}#cday .cdr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}#cday .cdr small{color:var(--mute)}#cday .cdr.tot{font-weight:800;font-size:15px;border-bottom:2px solid #ddd}#cday .cdr.in b{color:#2f6b4f}#cday .cdr.out b{color:#c0392b}#cday .cds{font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--mute);margin:10px 0 0}#cdcopy{display:block;width:100%;margin-top:10px;padding:11px;border:0;border-radius:12px;background:#f1ece2;font:inherit;font-weight:700}.ncg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncg .svtot{margin:0}.ncg .svtot b{font-size:21px}.ncg3{grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0 12px}.ncg3 .svtot b{font-size:17px}#nchand{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:14px;background:#2f6b4f;color:#fff;font:inherit;font-weight:800;font-size:16px}#nc .ncl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:4px 12px;margin:10px 0}#nc .ncl div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}#nc .ncl div:last-child{border:0}#nc .nca{display:flex;gap:8px;flex-wrap:wrap}#nc .nca a{flex:1;text-align:center;padding:12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
 #cb{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
 #cb .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(22px + env(safe-area-inset-bottom));max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #cb .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#cb .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#cb .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700}
@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-13d';
+var VER = '2026-12-14a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -3721,7 +3721,7 @@ function cbText(){ var st = CU.st, run = st.open, L = ['STATEMENT — ' + st.nam
 // (a sent voucher named SJ IS the hand-over: the relay writes it into both companies' sheets). The figures come with the customer list.
 var NC = { d: null, err: '', owe: 0 };
 var NC_SM = 'https://docs.google.com/spreadsheets/d/1ECOuYNVV1WQ0hGfZaVrJq7dW0CfDhmyGcvMQnjrBaIk', NC_SJ = 'https://docs.google.com/spreadsheets/d/1qW1L5uAEo0xW-4NrqPA3wt9I9l0bS4rUVd_zNJBf5Tw', NC_VL = 'https://docs.google.com/spreadsheets/d/1SdVRWsmmZSdBMXFCfBlxRNQftT59mIAzzPj-ohOQr5c';
-async function ncOpen(){ if (!isBoss()) return; navCloseAll(); $('nc').hidden = false; NC.d = null; NC.err = ''; ncDraw();
+async function ncOpen(){ if (!isBoss()) return; navCloseAll(); $('nc').hidden = false; NC.d = null; NC.err = ''; ncDraw(); CDY.d = null; cdyLoad('');
   try { var j = await custCall({ op: 'list' }); if (!j.ok) throw new Error(j.error || 'refused'); NC.d = j.sm || null; NC.owe = (j.list || []).reduce(function(a, c){ return a + (c.bal > 0 ? c.bal : 0); }, 0);
     if (!j.sm || j.sm.sales === undefined) NC.err = 'The relay needs its new version (2026-11-30c) for this screen — copy it once.'; }
   catch(e){ NC.err = 'Could not read it: ' + e.message; } ncDraw(); }
@@ -3729,9 +3729,35 @@ function cashBox(d){ if (!d || d.main === undefined || d.main === null) return d
   var c = function(v){ return '<b' + (v < 0 ? ' style="color:var(--bad,#c0392b)"' : '') + '>' + amt(v) + '</b>'; };
   return '<div class="svtot" id="cashbox"><small>Cash I have now (all together) · النقد الآن</small>' + c(d.main).replace('<b', '<b id="cbmain"') + '<small>AED · same figure as MAIN CASH in the vendor sheet</small></div>'
     + '<div class="ncg ncg3"><div class="svtot"><small>SM cash</small>' + c(d.cash) + '</div><div class="svtot"><small>SJ cash</small>' + c(d.sj) + '</div><div class="svtot"><small>Factory cash</small>' + c(d.factory) + '</div></div>'; }
+// 14 Dec 2026 (Abbas: "give me the cash on a daily basis - opening balance, where the cash came in and where it went, in the Stock app"):
+// CASH OF THE DAY on top of Night closing (owner phone only): one day of the vendor sheet's cash lines as they are, with ‹ › to other days.
+var CDY = { d: null, err: '', busy: false };
+async function cdyLoad(day){ if (!isBoss() || CDY.busy) return; CDY.busy = true; CDY.err = ''; cdyPaint();
+  try { var j = await custCall({ op: 'cashday', day: day || '' }); if (!j.ok) throw new Error(/unknown|op/i.test(j.error || '') && !/owner/i.test(j.error || '') ? 'the relay needs its new version (2026-12-14a) - copy it once' : (j.error || 'refused')); CDY.d = j; }
+  catch(e){ CDY.err = e.message; } CDY.busy = false; cdyPaint(); }
+function cdyNice(s){ var d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
+function cdyText(){ var d = CDY.d; if (!d) return ''; var L = ['CASH · ' + cdyNice(d.day), 'Opening: ' + amt(d.open)];
+  d.lines.filter(function(x){ return x.a > 0; }).forEach(function(x){ L.push('+ ' + amt(x.a) + '  ' + x.t); });
+  d.lines.filter(function(x){ return x.a < 0; }).forEach(function(x){ L.push('- ' + amt(-x.a) + '  ' + x.t); });
+  L.push('Came in: ' + amt(d.inn) + ' · Went out: ' + amt(-d.out), 'Closing: ' + amt(d.close)); return L.join('\n'); }
+function cdyHtml(){ var d = CDY.d, h = '<div id="cday">';
+  if (!d) return h + (CDY.err ? '<p class="miss">Cash of the day: ' + esc(CDY.err) + '</p>' : '<div class="ffempty">Reading the cash of the day…</div>') + '</div>';
+  var i = d.days.indexOf(d.day), prev = i > 0 ? d.days[i - 1] : (i < 0 ? d.days.filter(function(x){ return x < d.day; }).pop() || '' : ''), next = i >= 0 && i < d.days.length - 1 ? d.days[i + 1] : (i < 0 ? d.days.filter(function(x){ return x > d.day; })[0] || '' : '');
+  var row = function(x){ return '<div class="cdr ' + (x.a > 0 ? 'in' : 'out') + '"><span>' + esc(x.t) + ' <small>' + (x.p === 'f' ? 'factory cash' : 'business cash') + '</small></span><b>' + (x.a > 0 ? '+' : '−') + amt(Math.abs(x.a)) + '</b></div>'; };
+  var ins = d.lines.filter(function(x){ return x.a > 0; }), outs = d.lines.filter(function(x){ return x.a < 0; }).sort(function(a, b){ return a.a - b.a; });
+  h += '<div class="cdh"><button type="button" data-cdy="' + esc(prev) + '"' + (prev ? '' : ' disabled') + '>‹</button><b id="cdday">CASH · ' + esc(cdyNice(d.day)) + '</b><button type="button" data-cdy="' + esc(next) + '"' + (next ? '' : ' disabled') + '>›</button></div>';
+  if (CDY.err) h += '<p class="miss">' + esc(CDY.err) + '</p>';
+  h += '<div class="cdr tot"><span>Opening cash · رصيد البداية</span><b id="cdopen">' + amt(d.open) + '</b></div>';
+  h += '<div class="cds">CAME IN · ' + amt(d.inn) + '</div>' + (ins.length ? ins.map(row).join('') : '<div class="cdr"><small>nothing came in</small></div>');
+  h += '<div class="cds">WENT OUT · ' + amt(-d.out) + '</div>' + (outs.length ? outs.map(row).join('') : '<div class="cdr"><small>nothing went out</small></div>');
+  h += '<div class="cdr tot" style="border:0"><span>Closing cash · رصيد النهاية</span><b id="cdclose">' + amt(d.close) + '</b></div>';
+  if (d.last && d.last < d.today) h += '<p class="miss" style="margin:6px 0 0">The last cash line in the sheet is of ' + esc(cdyNice(d.last)) + ' — later days are not entered yet.</p>';
+  return h + '<button type="button" id="cdcopy">📋 Copy this day</button></div>'; }
+function cdyPaint(){ var el = $('cday'); if (el) el.outerHTML = cdyHtml(); }
 function ncDraw(){ var el = $('ncbody'), d = NC.d, h = '';
   if (!d && !NC.err) { el.innerHTML = '<div class="ffempty">Reading today…</div>'; return; }
   if (NC.err) h += '<p class="miss">' + esc(NC.err) + '</p>';
+  h += cdyHtml();
   if (d) {
     h += cashBox(d);
     h += '<div class="svtot" id="nccash"><small>Cash in SM now · نقد SM الآن</small><b>' + amt(d.cash) + ' AED</b><small>received since the start ' + amt(d.recv) + ' · handed to SJ ' + amt(d.handed) + '</small></div>';
@@ -3743,6 +3769,7 @@ function ncDraw(){ var el = $('ncbody'), d = NC.d, h = '';
   }
   h += '<div class="nca"><a href="' + NC_VL + '" target="_blank" rel="noopener">💵 Main cash</a><a href="' + NC_SM + '" target="_blank" rel="noopener">SM sheet</a><a href="' + NC_SJ + '" target="_blank" rel="noopener">SJ sheet</a></div>';
   el.innerHTML = h; }
+$('ncbody').addEventListener('click', async function(e){ var b = e.target.closest('[data-cdy]'); if (b && b.dataset.cdy) { cdyLoad(b.dataset.cdy); return; } if (e.target.closest('#cdcopy')) { var c = $('cdcopy'); try { await navigator.clipboard.writeText(cdyText()); c.textContent = 'Copied ✓'; } catch(e2){ prompt('Copy:', cdyText()); } } });
 $('ncopen').onclick = ncOpen; $('ncx').onclick = function(){ $('nc').hidden = true; };
 $('ncbody').addEventListener('click', function(e){ if (!e.target.closest('#nchand') || !NC.d) return; var a = NC.d.cash; $('nc').hidden = true; cbNew('pv', 'SJ'); if (B.pv) { B.pv.amount = String(a); B.pv.note = 'Cash handed from SM to SJ'; redraw(); } });
 function cbNew(k, name){ $('cb').hidden = true; navCloseAll(); custNames(); $('done').hidden = false; window.scrollTo(0, 0); setMode(k);

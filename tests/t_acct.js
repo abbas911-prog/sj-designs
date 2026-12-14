@@ -14,7 +14,7 @@ const ACCT = book([sheet(MOVES, 'SJ Stock moves'), sheet([['title'], ['TOTAL', 1
 let CUST = null, acctBroken = false;
 const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'relay.gs'), 'utf8'), ACCT_ID = (src.match(/var ACCT_ID = '([^']+)'/) || [])[1];
 const SM_ID = (src.match(/ACCT_SM_ID = '([^']+)'/) || [])[1], SMB = book([sheet([['FIGURES'], ['Link'], ['goods'], ['exp'], ['sv open'], ['sv bills']], 'From SJ')]);
-const VL_ID = (src.match(/ACCT_VL_ID = '([^']+)'/) || [])[1], VLB = book([sheet([['MASTER'], ['', 'x', 1], ['', 'TOTAL PAYABLES', 639000.5], [], ['', 'Business account', 1000], ['', 'TOTAL CASH', 900]], 'MASTER'), sheet([['CASH (PURCHASE ACCOUNT)'], ['Date', 'Description', 'Amount', 'Balance'], ['20/11/26', 'Cash out - AL-MU', -100, -100], ['30/11/26', 'Cash out - USMAN', -3500, -3600], [new Date('2026-12-02T08:00:00Z'), 'Cash out - STONE', -400, -4000], ['', '', '', '']], 'CASH (PURCHASE ACCOUNT)')]);
+const VL_ID = (src.match(/ACCT_VL_ID = '([^']+)'/) || [])[1], VLB = book([sheet([['MASTER'], ['', 'x', 1], ['', 'TOTAL PAYABLES', 639000.5], [], ['', 'Business account', 1000], ['', 'TOTAL CASH', 900]], 'MASTER'), sheet([['CASH (PURCHASE ACCOUNT)'], ['Date', 'Description', 'Amount', 'Balance'], ['20/11/26', 'Cash out - AL-MU', -100, -100], ['30/11/26', 'Cash out - USMAN', -3500, -3600], [new Date('2026-12-02T08:00:00Z'), 'Cash out - STONE', -400, -4000], ['', '', '', '']], 'CASH (PURCHASE ACCOUNT)'), sheet([['BUSINESS ACCOUNT'], ['Date', 'Description', 'Amount', 'Balance'], ['20/11/26', 'old line', 5000, 5000], ['02/12/26', 'Receipt RV-0090 - MATIULLAH', 700, 5700], ['02/12/26', 'Paid - Cafeteria (small vendor)', -100, 5600]], 'BUSINESS ACCOUNT')]);
 relay.ctx.SpreadsheetApp = { flush: () => {}, openById: id => { if (id === ACCT_ID) { if (acctBroken) throw new Error('no access'); return ACCT; } if (SM_ID && id === SM_ID) return SMB; if (VL_ID && id === VL_ID) return VLB; if (id === 'cust1' && CUST) return CUST; throw new Error('none'); }, create: nm => /BACKUP/.test(String(nm)) ? Object.assign(book([sheet([], 'Sheet1')]), { getId: () => 'bk' }) : (CUST = book([sheet([], 'Sheet1')])) };
 function call(job, req){ const r = JSON.stringify(Object.assign({ t: Date.now() }, req)); const sig = crypto.createHmac('sha256', PW).update(r).digest('hex');
   return JSON.parse(relay.post(JSON.stringify({ job, req: r, sig }))); }
@@ -273,12 +273,30 @@ acctBroken = true; j = call('bills', { op: 'put', ref: 'INV-0902', type: 'inv', 
 ok('the accounts sheet cannot be opened: the bill is still saved (' + JSON.stringify(j) + ')', j.ok && j.status === 'included' && /^err/.test(j.acct));
 // 5 Dec 2026: the hourly accounts work no longer hangs on the timer alone - any Stock-app request starts it, at most once an hour
 acctBroken = false; W.slack.ch[GCH] = W.slack.ch[GCH] || { id: GCH, name: 'purchasebill-factory', member: true, msgs: [] }; W.slack.ch[GCH].member = true;
-let due = 0; relay.ctx.tickDue = n => n === 'goods' && due-- > 0;
+let due = 0, due5 = 0; relay.ctx.tickDue = n => n === 'goods' ? due-- > 0 : n === 'goods5' ? due5-- > 0 : false;
 costBill('05/12/2026', ['SJ-90001 | 7 pcs | 50 = 350.00']); const nb = MOVES.length;
-call('fac', { op: 'ping' }); due = 1; call('fac', { op: 'ping' });
+call('fac', { op: 'ping' }); due = 1; due5 = 1; call('fac', { op: 'ping' });
 ok('a factory-app request does not start the hourly accounts work', MOVES.length === nb && due === 1);
 call('cust', { op: 'names', dev: 'aaa' });
 ok('a Stock-app request starts it: the waiting cost bill is in the stock (' + (MOVES.length - nb) + ' new line)', MOVES.some(r => r[1] === 'SJ-90001' && r[2] === 7 && r[4] === 50) && due === 0);
 const nb2 = MOVES.length; call('cust', { op: 'names', dev: 'aaa' });
 ok('not again before the hour is over, and never twice for one bill', MOVES.length === nb2);
+// 14 Dec 2026 (Abbas: "any design that comes there, you instantly put it in the stock"): the cost bills have their own 5-minute mark, and
+// Slack's push for #purchasebill-factory reads them at once
+due = 0; due5 = 1; costBill('06/12/2026', ['SJ-90002 | 5 pcs | 40 = 200.00']); call('cust', { op: 'names', dev: 'aaa' });
+ok('the cost bills are read on their own short mark, without waiting for the hourly work', MOVES.some(r => r[1] === 'SJ-90002' && r[2] === 5 && r[4] === 40));
+due = 0; due5 = 0; costBill('06/12/2026', ['SJ-90003 | 3 pcs | 30 = 90.00']); const nb3 = MOVES.length;
+relay.post(JSON.stringify({ type: 'event_callback', event_id: 'EvOther1', event: { type: 'message', channel: 'C0OTHER', ts: '1.1' } }));
+ok('a Slack message in another channel does not read the cost bills', MOVES.length === nb3);
+relay.post(JSON.stringify({ type: 'event_callback', event_id: 'EvGoods1', event: { type: 'message', channel: GCH, ts: '1.2' } }));
+ok('a Slack message in #purchasebill-factory puts the design in the stock at once', MOVES.some(r => r[1] === 'SJ-90003' && r[2] === 3 && r[4] === 30));
+const nb4 = MOVES.length; relay.post(JSON.stringify({ type: 'event_callback', event_id: 'EvGoods2', event: { type: 'message', channel: GCH, ts: '1.3' } }));
+ok('read again: the same bill is never put in twice', MOVES.length === nb4);
+// 14 Dec 2026 (Abbas: "give me the cash on a daily basis - opening, where it came in and went, closing")
+const cd = relay.ctx.acctDay(P1, '2026-12-02'), cd0 = relay.ctx.acctDay(P1, '2026-11-30'), cdl = relay.ctx.acctDay(P1, '');
+ok('cash of a day: opening + the day\'s lines = closing = the total cash (' + JSON.stringify([cd.open, cd.inn, cd.out, cd.close, cd.lines.length]) + ')', cd.open === 700 && cd.inn === 700 && cd.out === -500 && cd.close === 900 && cd.lines.length === 3 && cd.lines.some(x => x.p === 'f' && x.a === -400) && cd.lines.some(x => x.p === 'b' && x.a === 700));
+ok('cash of an earlier day: its closing is the next day\'s opening; lines before the start are left out (' + JSON.stringify([cd0.open, cd0.close, cd0.days]) + ')', cd0.close === cd.open && cd0.open === 4200 && cd0.lines.length === 1 && cd0.days.join() === '2026-11-30,2026-12-02');
+ok('no day asked: the last day that has cash lines', cdl.day === '2026-12-02');
+const cdn = call('cust', { op: 'cashday', dev: 'aaa', day: '2026-12-02' });
+ok('a phone without the owner proof gets no cash figures (' + JSON.stringify(cdn).slice(0, 80) + ')', cdn.ok === false && cdn.open === undefined && !cdn.lines);
 let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'PASS ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

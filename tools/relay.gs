@@ -65,7 +65,11 @@ function tickDue(name, mins) {
 // (new goods from #purchasebill-factory, the copies between the SJ / SM / vendor sheets) hung on the 1-minute timer alone, and that timer was
 // not running - nothing was read for a week. Now any request of the Stock app (stock list, bills, customers, orders, chats) also starts it, at most once an hour (the same `tickDue('goods')`
 // mark, 08:00-23:00 Dubai), after the phone's own answer is ready. It never stops or changes that answer.
-function doPost(e) { try { return doPost0(e); } finally { try { if (/^(live|cust|bills|orders|cchat|vault)$/.test(String(UF.src))) acctGoodsTick(PropertiesService.getScriptProperties()); } catch (g) {} try { ufFlush(); } catch (x) {} } }
+// 14 Dec 2026 (Abbas: "any design that comes there, you instantly put it in the stock - only the cash and everything else at 10 pm"): the cost
+// bills are read on their own, short mark (`goods5`, every 5 min = one Slack call) and AT ONCE when Slack's push says a message was written in
+// #purchasebill-factory (`GOODS_EV`, day and night); the other accounts work (copies between the sheets) stays hourly.
+var GOODS_EV = false;
+function doPost(e) { try { return doPost0(e); } finally { try { if (GOODS_EV || /^(live|cust|bills|orders|cchat|vault)$/.test(String(UF.src))) acctGoodsTick(PropertiesService.getScriptProperties(), GOODS_EV); } catch (g) {} GOODS_EV = false; try { ufFlush(); } catch (x) {} } }
 function doPost0(e) {
   try {
     var b = JSON.parse(e.postData.contents); UF.src = b.type === 'event_callback' ? 'slack-event' : String(b.job || b.type || '?');
@@ -73,7 +77,7 @@ function doPost0(e) {
     // 15 Oct 2026: Slack's Event Subscriptions point here. The event is only a nudge ("something was written in a channel"): it makes every
     // phone's next poll re-read Slack at once. Nothing in it is trusted or stored, so a fake one can only cause an extra re-read.
     if (b.type === 'url_verification' && b.challenge) return ContentService.createTextOutput(String(b.challenge)).setMimeType(ContentService.MimeType.TEXT);
-    if (b.type === 'event_callback') { var cE = CacheService.getScriptCache(), eid = String(b.event_id || '').slice(0, 40); if (eid && cE.get('FEV_' + eid)) return out({ ok: true }); if (eid) cE.put('FEV_' + eid, '1', 3600); try { var evc = b.event || {}; if (evc.type === 'message') { var evcid = facCardOf(P, evc); if (!b.fw) facNudge(P, evcid); if (/^[0-9a-f]{24}$/.test(evcid || '') && evc.ts) { var evh = {}; evh[evcid] = String(evc.ts); facHotAdd(P, evh); } } } catch (x) {} /* 31 Oct 2026: a Slack event on a card's chat makes it hot */ try { facBump(); cE.put('FAC_EV_AT', String(Date.now()), 900); if (!P.getProperty('FAC_EVENTS_ON')) P.setProperty('FAC_EVENTS_ON', String(Date.now())); } catch (x) {} try { var evm = b.event || {}; if (evm.type === 'message' && evm.channel === CC_CH) { var cEE = CacheService.getScriptCache(); cEE.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEE, 'CC_HIST'); var rk = ''; try { var hh = ccHist(P.getProperty('SLACK_BOT_TOKEN'), true).filter(function (m) { return m.ts === (evm.thread_ts || evm.ts); })[0]; rk = hh ? ccKey(ccName(hh.text)) : ''; } catch (x) {} ccNudge(P, rk); if (evm.thread_ts) ccNudge(P, 'O' + evm.thread_ts); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && evm.channel === GD_CH) { var cEG = CacheService.getScriptCache(); cEG.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEG, 'GD_HIST'); ccNudge(P, 'G' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && dmIsCh(P, evm.channel)) { var cED = CacheService.getScriptCache(); cED.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); cED.remove('DM_HIST_' + evm.channel); ccNudge(P, 'D' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } } catch (x) {} try { if ((b.event || {}).type === 'message') facNotifyScan(P, 'event'); } catch (x) {} try { facWarm(P, b.event || {}); } catch (x) {} return out({ ok: true }); }
+    if (b.type === 'event_callback') { var cE = CacheService.getScriptCache(), eid = String(b.event_id || '').slice(0, 40); if (eid && cE.get('FEV_' + eid)) return out({ ok: true }); if (eid) cE.put('FEV_' + eid, '1', 3600); try { var evc = b.event || {}; if (evc.type === 'message') { var evcid = facCardOf(P, evc); if (!b.fw) facNudge(P, evcid); if (/^[0-9a-f]{24}$/.test(evcid || '') && evc.ts) { var evh = {}; evh[evcid] = String(evc.ts); facHotAdd(P, evh); } } } catch (x) {} /* 31 Oct 2026: a Slack event on a card's chat makes it hot */ try { facBump(); cE.put('FAC_EV_AT', String(Date.now()), 900); if (!P.getProperty('FAC_EVENTS_ON')) P.setProperty('FAC_EVENTS_ON', String(Date.now())); } catch (x) {} try { var evg = b.event || {}; if (evg.type === 'message' && evg.channel === (P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH)) GOODS_EV = true; } catch (x) {} try { var evm = b.event || {}; if (evm.type === 'message' && evm.channel === CC_CH) { var cEE = CacheService.getScriptCache(); cEE.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEE, 'CC_HIST'); var rk = ''; try { var hh = ccHist(P.getProperty('SLACK_BOT_TOKEN'), true).filter(function (m) { return m.ts === (evm.thread_ts || evm.ts); })[0]; rk = hh ? ccKey(ccName(hh.text)) : ''; } catch (x) {} ccNudge(P, rk); if (evm.thread_ts) ccNudge(P, 'O' + evm.thread_ts); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && evm.channel === GD_CH) { var cEG = CacheService.getScriptCache(); cEG.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEG, 'GD_HIST'); ccNudge(P, 'G' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && dmIsCh(P, evm.channel)) { var cED = CacheService.getScriptCache(); cED.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); cED.remove('DM_HIST_' + evm.channel); ccNudge(P, 'D' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } } catch (x) {} try { if ((b.event || {}).type === 'message') facNotifyScan(P, 'event'); } catch (x) {} try { facWarm(P, b.event || {}); } catch (x) {} return out({ ok: true }); }
     var pw = P.getProperty('MEMO_PASSWORD'), gh = P.getProperty('GH');
     if (!pw) return out({ ok: false, error: 'Relay not set up (script properties missing)' });
     if (b.job === 'fastchk') {                                // 16 Oct 2026: the FAST LANE worker (Cloudflare) asks "is this phone key right?" - key = sha256("sjfast|" + password)
@@ -125,7 +129,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-09a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-14a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2618,6 +2622,7 @@ function cust(reqText, P) {
         o.entries = b.es.map(function (e) { return { id: e.id, type: e.type, ref: e.ref, date: e.date, sale: e.sale, recv: e.recv, adj: e.adj, by: e.by }; });
         return out(o);
       }
+      if (op === 'cashday') { if (!owner) return out({ ok: false, error: NOOWN }); try { var cdy = acctDay(P, req.day); cdy.ok = true; return out(cdy); } catch (eCd) { return out({ ok: false, error: String(eCd && eCd.message || eCd).slice(0, 160) }); } }   // 14 Dec 2026: the cash of one day, owner phone only
       if (op === 'list') {                   // 11 Oct 2026: his employee sees the balances too (any phone with the shop password)
         var smc = null; if (owner) { try { smc = acctCash(P, ss, L); } catch (eSm) { smc = null; } if (smc) { try { var bx = acctBox(P, smc.cash); smc.main = bx.main; smc.factory = bx.factory; smc.sj = bx.sj; } catch (eBx) { smc.boxErr = String(eBx && eBx.message || eBx).slice(0, 120); } } }   // 30 Nov 2026: the owner's phone also gets SM's cash (received, handed to SJ, still in SM)
         return out({ ok: true, sheet: ss.getUrl(), sm: smc, list: L.cs.map(function (c) { var b = custBal(L, c.key); var last = b.es.map(function (e) { return e.date; }).sort().pop() || c.odate;
@@ -3044,6 +3049,25 @@ function acctBox(P, smCash) {
   if (C && C.getLastRow() > 2) C.getRange(3, 1, C.getLastRow() - 2, 3).getValues().forEach(function (r) { var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; fac += a; });
   return { main: r2(main), factory: r2(fac), sj: r2(main - (smCash || 0) - fac) };
 }
+// 14 Dec 2026 (Abbas: "give me the cash on a daily basis - the day's opening balance, then where the cash came from and where it went, a small
+// thing in the Stock app"): ONE day of the vendor sheet's two cash tabs as they are - opening (= the total cash less everything dated that day
+// or later), every line of that day, closing. Nothing is worked out beyond adding the lines; owner phone only; no outside call.
+function acctDay(P, day) {
+  var vl = SpreadsheetApp.openById(P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID), num = function (v) { return typeof v === 'number' && isFinite(v) ? v : custNum(v); }, r2 = function (x) { return Math.round(x * 100) / 100; };
+  var iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Dubai', 'yyyy-MM-dd'); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v).trim()); return m ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : String(v).slice(0, 10); };
+  var main = null, M = vl.getSheetByName('MASTER');
+  if (M) M.getRange(1, 2, Math.min(M.getLastRow(), 80), 2).getValues().forEach(function (r) { if (String(r[0]).trim().toUpperCase() === 'TOTAL CASH') main = num(r[1]); });
+  if (main === null) throw new Error('TOTAL CASH not found on MASTER');
+  var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), all = [], days = {};
+  [['BUSINESS ACCOUNT', 'b'], ['CASH (PURCHASE ACCOUNT)', 'f']].forEach(function (t) { var C = vl.getSheetByName(t[0]); if (!C || C.getLastRow() < 3) return;
+    C.getRange(3, 1, C.getLastRow() - 2, 3).getValues().forEach(function (r) { var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; all.push({ d: d, t: String(r[1]).slice(0, 90), a: r2(a), p: t[1] }); days[d] = 1; }); });
+  var dl = Object.keys(days).sort(), today = Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd');
+  day = /^\d{4}-\d\d-\d\d$/.test(String(day || '')) ? String(day) : (dl.length ? dl[dl.length - 1] : today);
+  var after = 0, lines = [], inn = 0, outt = 0;
+  all.forEach(function (x) { if (x.d >= day) after += x.a; if (x.d === day) { lines.push({ t: x.t, a: x.a, p: x.p }); if (x.a > 0) inn += x.a; else outt += x.a; } });
+  var open = r2(main - after);
+  return { day: day, today: today, open: open, inn: r2(inn), out: r2(outt), close: r2(open + inn + outt), main: r2(main), lines: lines, days: dl, last: dl.length ? dl[dl.length - 1] : '' };
+}
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
   if (P.getProperty('ACCT_OFF')) return 'off';
@@ -3102,9 +3126,10 @@ function acctSV(P, req) {
   try { acctLink(P, ss); } catch (eL) {}
   return 'ok ' + rows.length;
 }
-function acctGoodsTick(P) {
+function acctGoodsTick(P, now) {
+  if (now || tickDue('goods5', 5)) { UF.src = 'timer:goods';
+    try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods5'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} } }
   if (!tickDue('goods', 60)) return; UF.src = 'timer:goods';
-  try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
   try { acctHourly(P); } catch (e3) {}
   try { acctCash(P); } catch (eC) {}
   try { acctLink(P, null, true); } catch (eLf) {}
