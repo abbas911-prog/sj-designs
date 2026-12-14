@@ -129,7 +129,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-14a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-15a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -3061,12 +3061,21 @@ function acctDay(P, day) {
   var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), all = [], days = {};
   [['BUSINESS ACCOUNT', 'b'], ['CASH (PURCHASE ACCOUNT)', 'f']].forEach(function (t) { var C = vl.getSheetByName(t[0]); if (!C || C.getLastRow() < 3) return;
     C.getRange(3, 1, C.getLastRow() - 2, 3).getValues().forEach(function (r) { var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; all.push({ d: d, t: String(r[1]).slice(0, 90), a: r2(a), p: t[1] }); days[d] = 1; }); });
+  // 15 Dec 2026 (Abbas: "show me every day: the cash, and what happened in the vendors' part - payments separately, and whichever bills came in"):
+  // the vendors are the numbered rows of MASTER; on a vendor's tab a minus line is a payment to him, a plus line is his bill.
+  var vrows = [], owe = null;
+  if (M) M.getRange(1, 1, Math.min(M.getLastRow(), 80), 3).getValues().forEach(function (r) { var nm = String(r[1]).trim(); if (nm.toUpperCase() === 'TOTAL PAYABLES') owe = num(r[2]); if (!/^\d+$/.test(String(r[0]).trim()) || !nm) return;
+    var V = vl.getSheetByName(nm); if (!V || V.getLastRow() < 3) return;
+    V.getRange(3, 1, V.getLastRow() - 2, 3).getValues().forEach(function (x) { var d = iso(x[0]), a = num(x[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; vrows.push({ d: d, v: nm, t: String(x[1]).slice(0, 90), a: r2(a) }); days[d] = 1; }); });
   var dl = Object.keys(days).sort(), today = Utilities.formatDate(new Date(), 'Asia/Dubai', 'yyyy-MM-dd');
   day = /^\d{4}-\d\d-\d\d$/.test(String(day || '')) ? String(day) : (dl.length ? dl[dl.length - 1] : today);
   var after = 0, lines = [], inn = 0, outt = 0;
   all.forEach(function (x) { if (x.d >= day) after += x.a; if (x.d === day) { lines.push({ t: x.t, a: x.a, p: x.p }); if (x.a > 0) inn += x.a; else outt += x.a; } });
   var open = r2(main - after);
-  return { day: day, today: today, open: open, inn: r2(inn), out: r2(outt), close: r2(open + inn + outt), main: r2(main), lines: lines, days: dl, last: dl.length ? dl[dl.length - 1] : '' };
+  var pays = [], vbills = [], paid = 0, billed = 0;
+  vrows.forEach(function (x) { if (x.d !== day) return; if (x.a < 0) { pays.push({ v: x.v, t: x.t, a: -x.a }); paid -= x.a; } else { vbills.push({ v: x.v, t: x.t, a: x.a }); billed += x.a; } });
+  return { day: day, today: today, open: open, inn: r2(inn), out: r2(outt), close: r2(open + inn + outt), main: r2(main), lines: lines, days: dl, last: dl.length ? dl[dl.length - 1] : '',
+    vend: { pays: pays, bills: vbills, paid: r2(paid), billed: r2(billed), owe: owe === null ? null : r2(owe) } };
 }
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
