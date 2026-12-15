@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-15a';
+var VER = '2026-12-15b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -4509,12 +4509,12 @@ $('tdbody').onclick = function(e){
 $('tdbody').addEventListener('submit', function(e){ if (e.target.id !== 'tdwaf') return; e.preventDefault(); var nm = $('tdwan').value.trim(), tx = $('tdwat').value.trim(); if (!nm && !tx) return; tdSend({ op: 'wa', add: { name: nm, text: tx } }); $('tdwan').value = ''; $('tdwat').value = ''; $('tdwan').focus(); });
 function moreDraw(){ var o = isOwner(), bo = isBoss(), nm = me();
   var it = [
+    { id: 'ncopen', t: 'Daily report · Cash of the day · تقرير اليوم', s: 'the day\'s cash: opening · came in · went out · closing · vendors · night closing', i: '📊', on: bo },   // 15 Dec 2026 (Abbas could not find it under "Night closing"): first tile, named for what it shows
     { id: 'bills', t: 'Bills · فواتير', s: 'invoice · receipt voucher · payment voucher · return', i: '🧾', on: true },
     { id: 'drbtn', t: 'Drafts · مسودات', s: 'orders and bills saved half-way · open, change, carry on', i: '📝', on: true },
     { id: 'catbtn', t: 'Catalogue · كتالوج', s: 'design numbers → customer link with photos and videos', i: '📘', on: o },
     { id: 'cbopen', t: 'Customer balances · أرصدة العملاء', s: 'opening balance once · every sale and receipt continues from it', i: '👤', on: true },   // 20 Oct 2026 (Abbas): employees see the balances too
     { id: 'svopen', t: 'Small vendors · موردين صغار', s: 'office expenses · opening balances · kept in the cloud', i: '🏪', on: o },
-    { id: 'ncopen', t: 'Night closing · إغلاق اليوم', s: 'today: sales · received · cash in SM · hand it to SJ', i: '🌙', on: bo },
     { id: 'ffbtn', t: '50·50 bills', s: 'reprice · review · MAKE BILL', i: '½', on: bo },
     { id: 'doropen', t: 'New design order', s: 'Trello card + factory Slack · instead of #order-2', i: '✂️', on: bo },
     { id: 'cashopen', t: 'Cash entry · #purchase', s: 'type it like Slack · the 22:00 run reads it', i: '💵', on: bo },
