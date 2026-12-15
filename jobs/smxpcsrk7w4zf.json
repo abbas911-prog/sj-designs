@@ -1,0 +1,115 @@
+{
+ "id": "smxpcsrk7w4zf",
+ "op": "sell",
+ "ref": "INV-0108",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6aaa55c9d48af05e3349d8fa",
+   "no": "18634",
+   "before": "Sj = **(18634)** (56) pcs ....color = (4)...(12/16/12/16)",
+   "after": "Sj = **(18634)** (40) pcs ....color = (4)...(0/12/12/16)",
+   "left": 40,
+   "lines": [
+    "colour 1: 12 → 0 (−12)",
+    "colour 2: 16 → 12 (−4)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "69de36db6eff9f921c7d3946",
+   "no": "29164",
+   "before": "Sj = **29164** (13) pcs (4) colors.                          (3/4/3/3/0)",
+   "after": "Sj = **29164** (0) pcs (4) colors.                          (0/0/0/0/0)",
+   "left": 0,
+   "lines": [
+    "colour 1: 3 → 0 (−3)",
+    "colour 2: 4 → 0 (−4)",
+    "colour 3: 3 → 0 (−3)",
+    "colour 4: 3 → 0 (−3)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "69271fd2be38518cc4c408f2",
+   "no": "40032",
+   "before": "Sj= (40032) ..(48) pcs colour= 1 ___(48)",
+   "after": "Sj= (40032) ..(40) pcs colour= 1 ___(40)",
+   "left": 40,
+   "lines": [
+    "colour 1: 48 → 40 (−8)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6aeae0d308b0d0aeda8c7509",
+   "no": "41862",
+   "before": "Sj = **(41862)** __(153) pcs__coulor = (10)__(11-4/24-4/22-4/15-4/15-4)__(17-4/15-4/10-4/13-4/11-4)",
+   "after": "Sj = **(41862)** __(133) pcs__coulor = (10)__(0-4/15-4/22-4/15-4/15-4)__(17-4/15-4/10-4/13-4/11-4)",
+   "left": 133,
+   "lines": [
+    "colour 1: 11 → 0 (−11)",
+    "colour 2: 24 → 15 (−9)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "68f7bb4d348523bc3241d766",
+   "no": "74106",
+   "before": "SJ-74106 , (21) PCS , COLORS = 1__(21) ",
+   "after": "SJ-74106 , (13) PCS , COLORS = 1__(13) ",
+   "left": 13,
+   "lines": [
+    "colour 1: 21 → 13 (−8)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6a8d5f283f2f5fa16ebae142",
+   "no": "82554",
+   "before": "Sj= **(82554)** (49) colour = (8) ....(6/0/6/5/6),,(8/10/8)",
+   "after": "Sj= **(82554)** (17) colour = (8) ....(0/0/0/0/0),,(0/9/8)",
+   "left": 17,
+   "lines": [
+    "colour 1: 6 → 0 (−6)",
+    "colour 3: 6 → 0 (−6)",
+    "colour 4: 5 → 0 (−5)",
+    "colour 5: 6 → 0 (−6)",
+    "colour 6: 8 → 0 (−8)",
+    "colour 7: 10 → 9 (−1)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6a30108517100f219227d1e8",
+   "no": "35741",
+   "before": "SJ = **35741** (19) pcs ,,,, colors = (5) ,,,, (4/5/3/3/4)",
+   "after": "SJ = **35741** (0) pcs ,,,, colors = (5) ,,,, (0/0/0/0/0)",
+   "left": 0,
+   "lines": [
+    "colour 1: 4 → 0 (−4)",
+    "colour 2: 5 → 0 (−5)",
+    "colour 3: 3 → 0 (−3)",
+    "colour 4: 3 → 0 (−3)",
+    "colour 5: 4 → 0 (−4)"
+   ],
+   "moved": "moved to FINISH (sold out) from MUKHAWAR"
+  },
+  {
+   "card": "6a0c790acdbddb970426a351",
+   "no": "35741",
+   "before": "SJ = **35741** (20) pcs ,,,, colors = (5) ,,,, (4/4/4/4/4),,,,,",
+   "after": "SJ = **35741** (0) pcs ,,,, colors = (5) ,,,, (0/0/0/0/0),,,,,",
+   "left": 0,
+   "lines": [
+    "colour 1: 4 → 0 (−4)",
+    "colour 2: 4 → 0 (−4)",
+    "colour 3: 4 → 0 (−4)",
+    "colour 4: 4 → 0 (−4)",
+    "colour 5: 4 → 0 (−4)"
+   ],
+   "moved": "moved to FINISH (sold out) from MUKHAWAR"
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
