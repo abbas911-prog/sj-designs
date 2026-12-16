@@ -446,13 +446,38 @@ body{-webkit-tap-highlight-color:transparent}
 #drs{position:fixed;inset:0;z-index:70;background:rgba(20,18,14,.45);display:flex;align-items:flex-end;justify-content:center}#drs[hidden]{display:none}.drbox{background:var(--bg,#f4f0e9);width:100%;max-width:720px;max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
 .drbox .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.drbox .hd button{border:0;background:#eee;border-radius:999px;padding:7px 12px;font:inherit}.drnow{font-size:14px;margin:6px 0 10px}.drbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.drbtns button{border-radius:14px;padding:12px;font:inherit;font-weight:800;border:0;background:var(--gold);color:#fff}.drbtns button:disabled{opacity:.4}.drbtns small{display:block;font-weight:500;font-size:11px}
 .otabs2{position:sticky;top:-12px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg,#f4f0e9);padding:2px 0 8px}.otabs2 button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:9px;font:inherit;font-weight:800;font-size:14.5px;text-align:left}.otabs2 button.on{border-color:var(--gold);background:#fbf5ea}.otabs2 small{display:block;font-weight:500;font-size:11px;color:#888}.otabs2 i,.ochats i{font-style:normal;background:#c0392b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}
-.ophead{padding:2px 2px 8px}.ophead b{display:block;font-size:16px}.ophead small{color:var(--mute);font-size:12px}
+.ophead{padding:2px 2px 8px}.ophead b{font-size:16px}.ophead small{display:block;color:var(--mute);font-size:12px}
 .optiles{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:4px}.optile{flex:none;width:92px;background:#fff;border-radius:10px;padding:4px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center}
 .optile img,.optile i{display:block;width:84px;height:112px;object-fit:cover;border-radius:8px;background:#eee8dd}.optile b{display:block;font-size:12px;margin-top:3px}.optile small{display:block;font-size:11px;color:var(--mute);line-height:1.2}
 .opanel{background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.ophd{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:inherit;padding:4px 0;text-align:left}.ophd em{margin-left:auto;font-style:normal;font-size:12px;color:var(--gold);font-weight:700}.opanel .onx{font-size:12.5px}
 .obills{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin:8px 0}.obills button{border-radius:12px;padding:10px;font:inherit;font-weight:800;border:1.5px solid var(--line);background:#fff}.obills .gold{background:var(--gold);color:#fff;border-color:var(--gold)}.obills small{display:block;font-weight:500;font-size:11px;opacity:.85}
 .ofull summary{cursor:pointer;font-weight:700;font-size:13.5px;margin:8px 0 4px}.onochat{background:#fff;border-radius:12px;padding:12px;text-align:center;font-size:14px;color:#666}.onochat button{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;padding:11px;background:var(--gold);color:#fff;font:inherit;font-weight:800}
 .ochats{display:block;font-size:12px;color:var(--gold);font-weight:700;margin-top:4px}
+/* 16 Dec 2026 (Abbas chose ideas 1 + 2): one status word + one big next-step button per order; the order screen = progress line, next step, bill row, design rows */
+.ostat{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px;white-space:nowrap;background:#EFE9DF;color:#6b6257}
+.ostat.w{background:#fdebd3;color:#9a5a10}.ostat.p{background:#e3ecf8;color:#2c5a8c}.ostat.b{background:#efe4f6;color:#6a3d8a}.ostat.g{background:#dff0e6;color:#2f6b4f}.ostat.d{background:#2f6b4f;color:#fff}
+.on1 .ostat{margin:0;flex:none}
+.oact{padding:0 14px 10px}
+.onext{display:block;width:100%;border:0;border-radius:14px;background:var(--gold);color:#fff;font:inherit;font-weight:800;font-size:15.5px;padding:12px 10px;text-align:center;box-shadow:0 2px 6px rgba(168,134,74,.35)}
+.onext small{display:block;font-weight:500;font-size:11.5px;opacity:.9}
+.olinks{display:flex;gap:8px;align-items:center;padding:0 14px 12px;flex-wrap:wrap}
+.olinks button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink)}
+.olinks button i{font-style:normal;background:#c0392b;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:4px}
+.olinks .omore{margin-left:auto;padding:6px 12px;font-size:15px;line-height:1}
+.olinks .obg{border-color:#bfe0cc;background:#eef8f2;color:#2f6b4f}
+.oprog{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0 10px}
+.oprog span{text-align:center;font-size:10.5px;font-weight:700;color:#9b9286;line-height:1.2}.oprog span:before{content:'';display:block;height:6px;border-radius:4px;background:#EFE9DF;margin-bottom:4px}
+.oprog span.on{color:#2f6b4f}.oprog span.on:before{background:#2f6b4f}
+.obrow{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 0;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:11px 12px;font:inherit;font-weight:800;font-size:14px;text-align:left;color:var(--ink)}
+.obrow.included{border-color:#bfe0cc;background:#eef8f2;color:#2f6b4f}.obrow em{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--gold)}
+.omemo{display:block;margin:6px 0 0 auto;border:0;background:none;font:inherit;font-size:12.5px;color:var(--gold);font-weight:700;padding:4px 2px}
+.optiles.rows{display:block;overflow:visible;padding:0;margin:10px 0 0}
+.optiles.rows .optile{display:flex;align-items:center;gap:10px;width:auto;text-align:left;padding:6px;margin-bottom:6px;box-shadow:none;border:1px solid #eee5d6}
+.optiles.rows .optile img,.optiles.rows .optile i{flex:none;width:50px;height:64px}
+.optiles.rows .optile b{margin:0;font-size:13.5px}.optiles.rows .optile small{font-size:11.5px}.optiles.rows .optile .oloc{margin-left:auto;flex:none}
+.optiles.rows .optile.more{display:none}.optiles.rows.all .optile.more{display:flex}
+.oshow{display:block;width:100%;border:1px dashed var(--line);background:none;border-radius:10px;padding:7px;font:inherit;font-size:12.5px;font-weight:700;color:var(--gold)}
+.ochath{font-size:11.5px;font-weight:800;color:var(--mute);letter-spacing:.04em;margin:4px 2px 4px}
 .bstop{display:flex;align-items:center;gap:10px;margin:2px 0 8px}.bstop button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px}#bsv{font-size:12px;color:#888}#bsv.bad{color:#b4232c}
 .bsh{display:flex;justify-content:space-between;align-items:center;margin:4px 0 6px;font-size:16px}.bsh button{border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:16px}
 .bsrow{display:flex;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line);background:#fff;border-radius:10px;margin:4px 0}.bsrow .t{flex:1;min-width:0}.bsrow .t small{display:block;color:#666;font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsrow .tm{font-size:11.5px;color:#888;text-align:right;white-space:nowrap}.bsdel{border:0;background:none;font-size:16px;padding:4px}
@@ -985,7 +1010,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-16a';
+var VER = '2026-12-16b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -2972,6 +2997,17 @@ function ordSplit(o){ var it = o.items || []; if (!it.some(function(x){ return x
   var off = it.filter(function(x){ return x.loc === 'o'; }), gd = it.filter(function(x){ return x.loc !== 'o'; }), rows = [];
   gd.forEach(function(x){ if (x.row && rows.indexOf(x.row) < 0) rows.push(x.row); });
   return '<span class="osplit">' + (off.length ? 'Office: ' + off.length + (off.length === 1 ? ' design' : ' designs') : '') + (off.length && gd.length ? ' · ' : '') + (gd.length ? 'Godown: ' + gd.length + (gd.length === 1 ? ' design' : ' designs') + (rows.length ? ' (row ' + rows.join(', ') + ')' : '') : '') + (!gd.length ? ' — all in office' : '') + '</span>'; }
+// 16 Dec 2026 (Abbas chose idea 1): every order says in one word where it is, and one big button does the next step
+function ordNextK(o){ var s = o.steps || {}; for (var i = 0; i < OKEYS.length; i++) if (!s[OKEYS[i]]) return OKEYS[i]; return ''; }
+function ordAllOff(o){ var it = o.items || []; return it.length && it.every(function(x){ return x.loc === 'o'; }); }
+function ordStat(o){ var k = ordNextK(o), S = { s1: ['New', 'جديد', 'n'], s2: ordAllOff(o) ? ['All in office', 'كله في المكتب', 'p'] : ['Waiting for godown', 'بانتظار المستودع', 'w'], s3: ['Ready to pack', 'جاهز للتغليف', 'p'], bill: ['Ready to bill', 'جاهز للفاتورة', 'b'], dn: ['Billed', 'تمت الفاتورة', 'g'], sent: ['Ready to send', 'جاهز للإرسال', 'g'] }[k] || ['Complete', 'مكتمل', 'd'];
+  return '<span class="ostat ' + S[2] + '" title="' + S[1] + '">' + S[0] + '</span>'; }
+function ordNextBtn(o){ var k = ordNextK(o); if (!k) return '';
+  var st = OSTEPS.concat(OSUB).filter(function(x){ return x[0] === k; })[0];
+  if (k === 'bill' && !o.bill) return '<button type="button" class="onext" data-obill="new" data-oid="' + esc(o.id) + '">🧾 Make the bill<small>اعمل الفاتورة</small></button>';
+  var en = k === 's2' && ordAllOff(o) ? 'Goods are in office' : k === 'bill' ? 'Bill made · ' + o.bill : k === 'sent' ? 'Sent to customer' : st[1];
+  return '<button type="button" class="onext" data-ok="' + k + '" data-oid="' + esc(o.id) + '">✓ <b>' + esc(en) + '</b><small>' + st[2] + '</small></button>'; }
+function ordBillOf(o){ return o.bill ? (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.ref === o.bill && b.type === 'inv'; })[0] : null; }
 function ordDraw(){
   var el = $('ordbody'), L = ORD.list, h = '';
   var open = (L || []).filter(function(o){ return !ordDone(o); }), done = (L || []).filter(ordDone);
@@ -2982,21 +3018,20 @@ function ordDraw(){
   var show = ORD.tab === 'done' ? done.slice().sort(function(a, b){ return b.done - a.done; }) : open;
   if (!show.length) h += '<div class="ffempty">' + (ORD.tab === 'done' ? 'No completed orders yet.' : 'No open orders. An order appears here when its memo PDF is sent.') + '</div>';
   show.forEach(function(o){
-    var stg = ordStage(o), dn = ordDone(o), isOpen = !!ORD.open[o.id], nos = (o.items || []).map(function(x){ return 'SJ-' + x.no; });
-    var pvs = ordPvSrc(o);
-    h += '<div class="ocard' + (dn ? ' done' : '') + '"><button type="button" class="ohd" data-ot="' + esc(o.id) + '"><span class="on1"><b>' + esc(o.name || 'No name') + '</b><small>' + ordWhen(o.created) + '</small></span>' +
-      '<span class="on2">' + esc(nos.slice(0, 4).join(' · ')) + (nos.length > 4 ? ' +' + (nos.length - 4) : '') + ' · ' + (o.pcs || 0) + ' pcs</span>' + ordSplit(o) + ordTileRow(o, true) +
-      '<span class="obar">' + [1, 2, 3, 4].map(function(n){ return '<i class="' + (n <= stg ? 'on' : '') + '">' + n + '</i>'; }).join('') + '</span>' +
-      '<span class="onx">' + (dn ? '✓ Complete · ' + ordWhen(o.done) : 'Next: ' + esc(ordNext(o))) + '</span>' +
-      '<span class="ochats">' + (o.gts ? '📦 #godown' + (ordUn(o, 'g') ? ' <i>' + ordUn(o, 'g') + ' new</i>' : '') : '') + (o.cts ? (o.gts ? ' · ' : '') + '👤 #customer' + (ordUn(o, 'c') ? ' <i>' + ordUn(o, 'c') + ' new</i>' : '') : '') + (o.bill ? ' · 🧾 ' + esc(o.bill) : '') + ' › chat</span></button>';
-    if (isOwner()) h += '<button type="button" class="odelr" data-od="' + esc(o.id) + '" data-on="' + esc((o.name || 'No name') + ' · ' + (o.items || []).length + ' designs · ' + (o.pcs || 0) + ' pcs') + '">🗑 Delete this order · حذف الطلب</button>';   // 9 Dec 2026 (Abbas: "there is no option to delete orders"): the button was hidden inside the order's folded steps
-    if (isOpen) {
-      h += '<div class="obody"><img class="opvbig" alt="Order photos" src="' + pvs + '" onerror="this.outerHTML=\'<div class=opvno>Order picture not saved yet — it appears a minute after the memo is sent.</div>\'">';
+    var dn = ordDone(o), isOpen = !!ORD.open[o.id], it = o.items || [], un = ordUn(o, 'g') + ordUn(o, 'c'), br = ordBillOf(o);
+    h += '<div class="ocard' + (dn ? ' done' : '') + '"><button type="button" class="ohd" data-ot="' + esc(o.id) + '"><span class="on1"><b>' + esc(o.name || 'No name') + '</b>' + ordStat(o) + '</span><span class="on2">' + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs · ' + ordWhen(o.created) + '</span>' +
+      ordSplit(o) + ordTileRow(o, true) + (dn ? '<span class="onx">✓ Complete · ' + ordWhen(o.done) + '</span>' : '') + '</button>';
+    if (!dn) h += '<div class="oact">' + ordNextBtn(o) + '</div>';
+    h += '<div class="olinks"><button type="button" data-oc="' + esc(o.id) + '">💬 Chat' + (un ? '<i>' + un + ' new</i>' : '') + '</button>' +
+      (o.bill ? '<button type="button" class="' + (br && br.status === 'included' ? 'obg' : '') + '" data-obill="cont" data-oid="' + esc(o.id) + '">' + (br && br.status === 'included' ? '✅ ' : '🧾 ') + esc(o.bill) + '</button>' : '') +
+      '<button type="button" class="omore" data-omore="' + esc(o.id) + '" aria-label="More">' + (isOpen ? '▴' : '⋯') + '</button></div>';
+    if (isOpen) {   // ⋯ = every step (to untick one), the whole order, and Delete (owner)
+      h += '<div class="obody">';
       OSTEPS.forEach(function(s, i){ h += '<div class="ostep"><u>' + (i + 1) + '</u>' + ordRow(o, s[0], s[1], s[2]) + '</div>'; });
       h += '<div class="ostep"><u>4</u><div class="o4"><div class="o4h">Sent to customer <small class="ar">أرسل للعميل</small></div>' + OSUB.map(function(s){ return ordRow(o, s[0], s[1], s[2], true); }).join('') + '</div></div>';
-      h += '<div class="oitems">' + (o.items || []).map(function(x){ return '<div><b>SJ-' + esc(x.no) + '</b> · ' + x.pcs + ' pcs' + (x.c ? ' <small>(' + esc(x.c) + ')</small>' : '') + (x.row ? ' · <b class="orow">ROW ' + esc(String(x.row).toUpperCase()) + '</b>' : '') + (x.loc ? ' <span class="oloc ' + x.loc + '">' + ({ g: 'GODOWN', o: 'IN OFFICE', m: 'MIXED' })[x.loc] + '</span>' : '') + '</div>'; }).join('') +
+      h += '<div class="oitems">' + it.map(function(x){ return '<div><b>SJ-' + esc(x.no) + '</b> · ' + x.pcs + ' pcs' + (x.c ? ' <small>(' + esc(x.c) + ')</small>' : '') + (x.row ? ' · <b class="orow">ROW ' + esc(String(x.row).toUpperCase()) + '</b>' : '') + (x.loc ? ' <span class="oloc ' + x.loc + '">' + ({ g: 'GODOWN', o: 'IN OFFICE', m: 'MIXED' })[x.loc] + '</span>' : '') + '</div>'; }).join('') +
         (o.dl ? '<div class="odl">' + esc(o.dl) + '</div>' : '') + '<small>Order made by ' + esc(o.by || 'someone') + ' · ' + ordWhen(o.created) + '</small></div>';
-      if (isBoss()) h += '<button type="button" class="odel" data-od="' + esc(o.id) + '">Delete order</button>';
+      if (isOwner()) h += '<button type="button" class="odelr" data-od="' + esc(o.id) + '" data-on="' + esc((o.name || 'No name') + ' · ' + it.length + ' designs · ' + (o.pcs || 0) + ' pcs') + '">🗑 Delete this order · حذف الطلب</button>';   // 9 Dec 2026 delete; 16 Dec 2026 moved behind ⋯ (idea 1)
       h += '</div>';
     }
     h += '</div>';
@@ -3010,13 +3045,16 @@ $('ordx').onclick = function(){ $('ords').hidden = true; clearInterval(ORD.timer
 $('ordre').onclick = ordLoad;
 document.querySelectorAll('#ords .otabs button').forEach(function(b){ b.onclick = function(){ ORD.tab = b.dataset.o; document.querySelectorAll('#ords .otabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); ordDraw(); }; });
 $('ordbody').addEventListener('click', async function(ev){
-  var t = ev.target.closest('[data-ot]'); if (t) { CC.from = 'orders'; ordChat(t.dataset.ot); return; }
+  var t = ev.target.closest('[data-ot],[data-oc]'); if (t) { CC.from = 'orders'; ordChat(t.dataset.ot || t.dataset.oc); return; }
+  var mo = ev.target.closest('[data-omore]'); if (mo) { ORD.open[mo.dataset.omore] = !ORD.open[mo.dataset.omore]; ordDraw(); return; }
+  var ob = ev.target.closest('[data-obill]'); if (ob) { var oo = (ORD.list || []).filter(function(x){ return x.id === ob.dataset.oid; })[0]; if (oo) ordBill(oo, ob.dataset.obill); return; }
   var d = ev.target.closest('[data-od]'); if (d) { if (!confirm('Delete this order from the list?\n\n' + (d.dataset.on || '') + '\n\nTrello, bills and Slack are not touched.')) return; try { await ordCall({ op: 'del', id: d.dataset.od, by: me() }); if (ls('sj_oid') === d.dataset.od) ls('sj_oid', null); } catch(e){ ORD.err = e.message; } ordDraw(); return; }
   var c = ev.target.closest('[data-ok]'); if (!c) return;
   var o = (ORD.list || []).filter(function(x){ return x.id === c.dataset.oid; })[0]; if (!o) return;
   var k = c.dataset.ok, was = (o.steps || {})[k], name = askMe();
   if (was && !confirm('Untick "' + c.querySelector('b').textContent + '"? · إلغاء؟')) return;
   o.steps = o.steps || {}; o.steps[k] = was ? null : { by: name || 'this phone', t: Date.now() }; ordDraw();   // show the tick at once, then save it
+  if (!was && c.classList.contains('onext')) uiToast('✓ ' + c.querySelector('b').textContent + ' — to undo: ⋯ on the order');
   try { await ordCall({ op: 'tick', id: o.id, step: k, on: !was, by: name }); } catch(e){ o.steps[k] = was; ORD.err = e.message; }
   if (ordDone(o) && !was) ORD.open[o.id] = false;
   ordDraw();
@@ -4123,7 +4161,7 @@ function ccBubble(m, my){ var mine = !m.memo && my && ccK(m.who) === my;
   return '<div class="ccm' + (m.memo ? ' memo' : ' ' + ccColor(m.who)) + (mine ? ' me' : '') + (m.pend ? ' pend' : '') + '"><span class="w">' + who + ' <em>' + (m.pend ? (m.note === 'stuck' ? '⚠ not sent' : m.note === 'up' ? '📤 uploading…' + (m.pct != null ? ' ' + m.pct + ' %' : '') : m.err ? '⚠ retrying…' : '🕓 sending…') : ccWhen(m.ts)) + '</em></span>' + esc(fs && /^\s*📎\s*$/.test(m.text || '') ? '' : m.text || '') + fs +
     (m.pend && m.note === 'up' ? '<small class="ccwhy">Keep the app open until it is sent · أبقِ التطبيق مفتوحاً حتى يُرسل</small>' : m.pend && m.err ? '<small class="ccwhy">' + esc(String(m.err).slice(0, 160)) + '</small>' : '') +
     (m.pend && m.note === 'stuck' ? '<span class="ccoact"><button type="button" data-ccretry="' + esc(m.rid) + '">↻ Try again · حاول مجدداً</button><button type="button" data-ccdrop="' + esc(m.rid) + '">✕ Remove · حذف</button></span>' : '') + '</div>'; }
-function ordPanelSig(o){ return JSON.stringify([ordPvSrc(o).length, (o.items || []).map(function(x){ return x.no + x.c; }).join(), o.id, o.name, o.steps, o.bill, o.gts, o.cts, ordUn(o, 'g'), ordUn(o, 'c'), CC.ch, !!CC.ordOpen, !!CC.fullOpen, isBoss(), (o.items || []).length, o.pcs, o.dl]); }
+function ordPanelSig(o){ return JSON.stringify([ordPvSrc(o).length, (o.items || []).map(function(x){ return x.no + x.c; }).join(), o.id, o.name, o.steps, o.bill, o.gts, o.cts, ordUn(o, 'g'), ordUn(o, 'c'), CC.ch, !!CC.ordOpen, !!CC.fullOpen, !!CC.allRows, ordBillOf(o) ? ordBillOf(o).status : '', isBoss(), (o.items || []).length, o.pcs, o.dl]); }
 // 20 Oct 2026 (Abbas: "the chats are not smooth"): a redraw now keeps every bubble that did not change (no flicker, photos and players stay)
 // and keeps the order panel at the top unless something in it changed. Each person has their own colour (ccColor).
 function ccDraw(){ var b = $('ccbody'), atEnd = b.scrollHeight - b.scrollTop - b.clientHeight < 80, my = ccK(ccWho()), lastDay = '', frag = document.createDocumentFragment(), fresh = [];
@@ -4312,37 +4350,44 @@ function ordTabs(o){ var w = CC.ch === 'godown' ? 'g' : 'c', ug = ordUn(o, 'g'),
 // 20 Oct 2026 (rule: every order has one screen with a photo preview): customer + one photo tile per design, always at the top
 // one photo tile per design (number + pcs). mini = the Orders list (first 5, then "+N"); full = the order screen (customer line on top)
 var PHX = {};   // photo objects for designs no longer on the list (by attachment id), so getPhoto keeps one cache entry each
-function ordTileRow(o, mini){ var all = o.items || [], it = mini ? all.slice(0, 5) : all, cls = mini ? 'opvt' : 'optiles', tag = mini ? 'span' : 'div';
+function ordTileRow(o, mini){ var all = o.items || [], it = mini ? all.slice(0, 5) : all, cls = mini ? 'opvt' : 'optiles rows' + (CC.allRows ? ' all' : ''), tag = mini ? 'span' : 'div';
   return '<' + tag + ' class="' + cls + '">' + it.map(function(x){ var no = String(x.no), key = no.replace(/[^\w-]/g, ''), dz = byNo(no) || byNo(no.replace(/-.*/, '')), p = dz && dz.photos && (dz.photos.filter(function(q){ return q.nums && q.nums.length; })[0] || dz.photos[0]);
     if (!p && x.ph) p = (PHX[x.ph] = PHX[x.ph] || { att: x.ph });   // 31 Oct 2026 (SJ-12151 sold → blank tile): the design left READY, its thumbnail is still on the site
     if (p && !p.blob) getPhoto(p, true).then(function(u){ if (u) document.querySelectorAll('[data-opt="' + key + '"] i').forEach(function(e){ var im = document.createElement('img'); im.src = u; im.alt = 'SJ-' + no; e.replaceWith(im); }); });
-    return '<' + tag + (mini ? '' : ' class="optile"') + ' data-opt="' + esc(key) + '">' + (p && p.blob ? '<img src="' + p.blob + '" alt="SJ-' + esc(no) + '">' : '<i></i>') + '<b>' + (mini ? '' : 'SJ-') + esc(shown(no)) + '</b><small>' + (x.pcs || 0) + ' pcs' + (!mini && x.c ? '<br>' + esc(x.c) : '') + '</small></' + tag + '>'; }).join('') +
-    (mini && all.length > it.length ? '<em>+' + (all.length - it.length) + '</em>' : '') + '</' + tag + '>'; }
+    var im = p && p.blob ? '<img src="' + p.blob + '" alt="SJ-' + esc(no) + '">' : '<i></i>';
+    if (!mini) return '<div class="optile' + (all.indexOf(x) >= 4 ? ' more' : '') + '" data-opt="' + esc(key) + '">' + im + '<span><b>SJ-' + esc(shown(no)) + '</b><small>' + (x.c ? esc(x.c) + ' · ' : '') + (x.pcs || 0) + ' pcs</small></span>' +   // 16 Dec 2026 (idea 2): one row per design
+      (x.loc ? '<span class="oloc ' + x.loc + '">' + (x.loc === 'o' ? 'In office' : x.loc === 'm' ? 'Office + godown' : 'Godown') + (x.row && x.loc !== 'o' ? ' · row ' + esc(String(x.row).toUpperCase()) : '') + '</span>' : '') + '</div>';
+    return '<span data-opt="' + esc(key) + '">' + im + '<b>' + esc(shown(no)) + '</b><small>' + (x.pcs || 0) + ' pcs</small></span>'; }).join('') +
+    (mini && all.length > it.length ? '<em>+' + (all.length - it.length) + '</em>' : '') + (!mini && all.length > 4 ? '<button type="button" class="oshow" data-oshow="1">' + (CC.allRows ? '▴ Show less' : 'Show all ' + all.length + ' designs ▾') + '</button>' : '') + '</' + tag + '>'; }
 function ordTiles(o){ var it = o.items || [];
-  var h = '<div class="ophead"><b>' + esc(o.name || 'No name') + '</b><small>' + ordWhen(o.created) + ' · ' + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs</small></div>';
-  return it.length ? h + ordTileRow(o, false) : h; }
-function ordPanel(o){ var h = ordTabs(o) + ordTiles(o);
-  var stg = ordStage(o), dn = ordDone(o), pvs = ordPvSrc(o), obr = o.bill ? (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.ref === o.bill && b.type === 'inv'; })[0] : null;
-  // 19 Nov 2026 (Abbas: "give a mark so I know this bill was pressed green"): on the always-visible step bar too
-  var gtag = obr ? (obr.status === 'included' ? '<span class="bst included" data-obill="cont">✅ ' + esc(o.bill) + ' green pressed ›</span>' : '<span class="bst" data-obill="cont">' + esc(o.bill) + ' · not green ›</span>') : '';   // tap = open the bill
-  h += '<div class="opanel"><button type="button" class="ophd" data-ofold="1"><span class="obar">' + [1, 2, 3, 4].map(function(n){ return '<i class="' + (n <= stg ? 'on' : '') + '">' + n + '</i>'; }).join('') + '</span><span class="onx">' + (dn ? '✓ Complete' : 'Next: ' + esc(ordNext(o))) + gtag + '</span><em>' + (CC.ordOpen ? '▴ hide' : '▾ order & steps') + '</em></button>';
+  return '<div class="ophead"><b>' + esc(o.name || 'No name') + '</b> ' + ordStat(o) + '<small>' + ordWhen(o.created) + ' · ' + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs</small></div>'; }
+// 16 Dec 2026 (Abbas chose idea 2): the order screen = who + progress line + the next step + the bill + one row per design; the two chats under it;
+// every step (to untick), the big picture and Delete stay behind "⋯ All steps"
+function ordPanel(o){ var h = ordTiles(o), s = o.steps || {}, dn = ordDone(o), pvs = ordPvSrc(o), obr = ordBillOf(o);
+  h += '<div class="opanel"><div class="oprog">' + [['s1', 'Memo sent'], ['s2', 'In office'], ['s3', 'Packed'], ['bill', 'Billed'], ['sent', 'Sent']].filter(function(x){ return x[0] !== 'bill' || !s.sent; }).slice(0, 4).map(function(x){ return '<span class="' + (s[x[0]] ? 'on' : '') + '">' + x[1] + '</span>'; }).join('') + '</div>';
+  h += dn ? '<div class="onx">✓ Complete' + (o.done ? ' · ' + ordWhen(o.done) : '') + '</div>' : ordNextBtn(o);
+  // 19 Nov 2026 (Abbas: "give a mark so I know this bill was pressed green"); 16 Dec 2026: one row, tap = open the bill
+  if (o.bill) h += '<button type="button" class="obrow' + (obr && obr.status === 'included' ? ' included' : '') + '" data-obill="cont">' + (obr && obr.status === 'included' ? '✅ ' + esc(o.bill) + ' green pressed' : '🧾 ' + esc(o.bill) + ' · not green yet') + '<em>Open ›</em></button>';
+  else if (ordNextK(o) !== 'bill') h += '<button type="button" class="obrow" data-obill="new">🧾 Make the bill from this order<em>›</em></button>';
+  h += '<button type="button" class="omemo" data-obill="memo">📄 Open as memo (change the order)</button>';
+  h += ordTileRow(o, false);
+  h += '<button type="button" class="ophd" data-ofold="1"><em>' + (CC.ordOpen ? '▴ hide' : '⋯ All steps · كل الخطوات') + '</em></button>';
   if (CC.ordOpen) {
-    h += '<div class="obills">' + (o.bill ? (function(){ var br = obr, g = br && br.status === 'included';
-      return '<button type="button" class="gold" data-obill="cont">' + (g ? '✅ ' + esc(o.bill) + ' — green pressed (open)<small>تم التأكيد · فتح الفاتورة</small>' : '🧾 Continue bill ' + esc(o.bill) + (br ? ' · not green yet' : '') + '<small>متابعة الفاتورة</small>') + '</button>'; })() : '<button type="button" class="gold" data-obill="new">🧾 Make bill from this order<small>عمل فاتورة</small></button>') + '<button type="button" data-obill="memo">📄 Open as memo<small>edit the order</small></button></div>';
-    OSTEPS.forEach(function(s, i){ h += '<div class="ostep"><u>' + (i + 1) + '</u>' + ordRow(o, s[0], s[1], s[2]) + '</div>'; });
-    h += '<div class="ostep"><u>4</u><div class="o4"><div class="o4h">Sent to customer <small class="ar">أرسل للعميل</small></div>' + OSUB.map(function(s){ return ordRow(o, s[0], s[1], s[2], true); }).join('') + '</div></div>';
+    OSTEPS.forEach(function(x, i){ h += '<div class="ostep"><u>' + (i + 1) + '</u>' + ordRow(o, x[0], x[1], x[2]) + '</div>'; });
+    h += '<div class="ostep"><u>4</u><div class="o4"><div class="o4h">Sent to customer <small class="ar">أرسل للعميل</small></div>' + OSUB.map(function(x){ return ordRow(o, x[0], x[1], x[2], true); }).join('') + '</div></div>';
     h += '<details class="ofull"' + (CC.fullOpen ? ' open' : '') + '><summary>Complete order · ' + (o.items || []).length + ' designs · ' + (o.pcs || 0) + ' pcs ' + ordSplit(o) + '</summary><img class="opvbig" alt="" src="' + pvs + '" onerror="this.remove()">' +
       '<div class="oitems">' + (o.items || []).map(function(x){ return '<div><b>SJ-' + esc(x.no) + '</b> · ' + x.pcs + ' pcs' + (x.c ? ' <small>(' + esc(x.c) + ')</small>' : '') + (x.row ? ' · <b class="orow">ROW ' + esc(String(x.row).toUpperCase()) + '</b>' : '') + (x.loc ? ' <span class="oloc ' + x.loc + '">' + ({ g: 'GODOWN', o: 'IN OFFICE', m: 'MIXED' })[x.loc] + '</span>' : '') + '</div>'; }).join('') +
       (o.dl ? '<div class="odl">' + esc(o.dl) + '</div>' : '') + '<small>Order made by ' + esc(o.by || 'someone') + ' · ' + ordWhen(o.created) + '</small></div></details>';
     if (isOwner()) h += '<button type="button" class="odel" data-odel="' + esc(o.id) + '">Delete order</button>';
   }
-  return h + '</div>'; }
+  return h + '</div><div class="ochath">CHAT · المحادثة</div>' + ordTabs(o); }
 async function ordTick(c){
   var o = (ORD.list || []).filter(function(x){ return x.id === c.dataset.oid; })[0] || (CC.ord && CC.ord.id === c.dataset.oid ? CC.ord : null); if (!o) return;
   var k = c.dataset.ok, was = (o.steps || {})[k], name = askMe();
   if (was && !confirm('Untick "' + c.querySelector('b').textContent + '"? · إلغاء؟')) return;
   o.steps = o.steps || {}; o.steps[k] = was ? null : { by: name || 'this phone', t: Date.now() }; if (CC.ord && CC.ord !== o && CC.ord.id === o.id) { CC.ord.steps = CC.ord.steps || {}; CC.ord.steps[k] = o.steps[k]; } ordRedraw();   // shows at once
   try { await ordCall({ op: 'tick', id: o.id, step: k, on: !was, by: name }); if (CC.ord) CC.ord = (ORD.list || []).filter(function(x){ return x.id === o.id; })[0] || CC.ord; } catch(e){ o.steps[k] = was; ORD.err = e.message; alert(e.message); }
+  if (!was && c.classList.contains('onext')) uiToast('✓ ' + c.querySelector('b').textContent + ' — to undo: ⋯ All steps');
   ordRedraw(); }
 function ordRedraw(){ if (!$('ords').hidden) ordDraw(); if (!$('cc').hidden && CC.ord) ccDraw(); }
 async function ordBill(o, how){
@@ -4377,6 +4422,7 @@ $('ccbody').addEventListener('click', function(e){
   var t = e.target.closest('[data-och]'); if (t && CC.ord) { ordChat(CC.ord.id, t.dataset.och, true); return; }
   var bl0 = e.target.closest('[data-obill]'); if (bl0 && CC.ord) { ordBill(CC.ord, bl0.dataset.obill); return; }   // 19 Nov 2026: before the fold — the mark on the step bar opens the bill
   var f = e.target.closest('[data-ofold]'); if (f) { CC.ordOpen = !CC.ordOpen; ccDraw(); return; }
+  var sh = e.target.closest('[data-oshow]'); if (sh) { CC.allRows = !CC.allRows; ccDraw(); return; }
   var k = e.target.closest('[data-ok]'); if (k && CC.ord) { ordTick(k); return; }
   var bl = e.target.closest('[data-obill]'); if (bl && CC.ord) { ordBill(CC.ord, bl.dataset.obill); return; }
   var dl = e.target.closest('[data-odel]'); if (dl && CC.ord) { if (!confirm('Delete this order from the list? (Trello, bills and Slack are not touched)')) return; ordCall({ op: 'del', id: CC.ord.id, by: me() }).then(function(){ CC.ord = null; ccList(); }).catch(function(x){ alert(x.message); }); return; }

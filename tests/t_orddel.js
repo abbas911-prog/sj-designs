@@ -38,9 +38,28 @@ const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0]; if (u 
   const out = []; const t = q => pg.$eval(q, e => e.textContent.trim()).catch(() => ''); const vis = q => pg.$eval(q, e => !e.hidden && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0).catch(() => false);
   // 9 Dec 2026 (Abbas: "there is no option to delete orders"): a Delete button on every order of the Orders list, owner phone only
   await pg.click('#nav button[data-nv="orders"]'); await pg.waitForSelector('#ordbody [data-ot="oa1"]', { timeout: 8000 });
+  // 16 Dec 2026 (Abbas chose idea 1): one status word + one big next-step button per order; Delete behind ⋯
+  const stat = id => pg.$eval('#ordbody [data-ot="' + id + '"] .ostat', e => e.textContent).catch(() => '');
+  out.push(['each order says where it is in one word', (await stat('oa1')) === 'New' && (await stat('oold')) === 'Waiting for godown']);
+  const nb0 = await pg.$eval('#ordbody .ocard:has([data-ot="oold"]) .onext', e => e.textContent).catch(() => '');
+  out.push(['the big button is the next step: ' + nb0, /Goods arrived in office/.test(nb0)]);
+  out.push(['no steps list and no delete on the card until ⋯', (await pg.$$('#ordbody .ock')).length === 0]);
+  await pg.click('#ordbody .ocard:has([data-ot="oold"]) .onext'); await pg.waitForTimeout(800);
+  out.push(['one tap ticks it, saved, and the word moves on', !!(ORDS.oold.steps.s2) && (await stat('oold')) === 'Ready to pack' && /Packed completely/.test(await pg.$eval('#ordbody .ocard:has([data-ot="oold"]) .onext', e => e.textContent).catch(() => ''))]);
+  await pg.click('#ordbody [data-omore="oold"]'); await pg.waitForTimeout(300);
+  out.push(['⋯ shows every step (to untick one)', (await pg.$$('#ordbody .ock')).length === 6 && !!(await pg.$('#ordbody .ock.on[data-ok="s2"]'))]);
   out.push(['staff phone: no delete button', (await pg.$$eval('#ordbody [data-od]', L => L.length)) === 0]);
+  // idea 2: the order screen = progress line, next step, design rows, then the two chats
+  await pg.click('#ordbody [data-ot="oold"]'); await pg.waitForSelector('#ccbody .opanel', { timeout: 8000 }); await pg.waitForTimeout(500);
+  const scr = await pg.evaluate(() => { const b = document.querySelector('#ccbody'), q = s => b.querySelector(s); return { prog: [...b.querySelectorAll('.oprog span')].map(e => e.className + ':' + e.textContent).join('|'), next: (q('.onext') || {}).textContent || '', row: (q('.optiles.rows .optile') || {}).textContent || '', steps: b.querySelectorAll('.ock').length, tabsAfter: !!(q('.opanel') && q('.otabs2') && (q('.opanel').compareDocumentPosition(q('.otabs2')) & 4)), memo: !!q('[data-obill="memo"]') }; });
+  out.push(['order screen: progress line ' + scr.prog, /^on:Memo sent\|on:In office\|:Packed\|:Billed$/.test(scr.prog)]);
+  out.push(['order screen: next step button + design row with where it is', /Packed completely/.test(scr.next) && /SJ-18634/.test(scr.row) && /Godown/.test(scr.row)]);
+  out.push(['order screen: steps folded, chats under the order, Open as memo there', scr.steps === 0 && scr.tabsAfter && scr.memo]);
+  await pg.click('#ccbody .onext'); await pg.waitForTimeout(800);
+  out.push(['order screen: the big button ticks Packed', !!ORDS.oold.steps.s3]);
   await pg.evaluate(() => { localStorage.setItem('sj_owner', '1'); }); await pg.reload(); await pg.waitForSelector('#feed .design', { timeout: 15000 });
   await pg.click('#nav button[data-nv="orders"]'); await pg.waitForSelector('#ordbody [data-ot="oa1"]', { timeout: 8000 });
+  for (const id of ['oa1', 'oa2', 'oold']) { await pg.click('#ordbody [data-omore="' + id + '"]'); await pg.waitForTimeout(150); }
   await pg.waitForSelector('#ordbody [data-od="oa1"]', { state: 'visible', timeout: 8000 }); await pg.waitForTimeout(1200);
   const nb = await pg.$$eval('#ordbody [data-od]', L => L.length), vb = await vis('#ordbody [data-od="oa1"]');
   out.push(['owner phone: a delete button on each of the 3 orders', nb === 3 && vb]);
