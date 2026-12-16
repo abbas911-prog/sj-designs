@@ -1010,7 +1010,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-16b';
+var VER = '2026-12-16c';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1774,7 +1774,7 @@ $('dinc').onclick = async function(){
   d.sold = colLines().filter(function(l){ return l.qty > 0; }).map(function(l){ return { no: l.no, card: (byNo(l.no) || {}).id || '', c: l.c, pcs: l.qty, rate: l.rate, ph: l.photo ? l.photo.att : '', qi: l.qi || 0, n: l.n || 1 }; });   // 31 Oct 2026: ph/qi/n = its photo, kept for a reopened bill after the card is sold
   d.soldAt = Date.now(); d.soldBy = me(); d.soldDev = devId();          // 19 Nov 2026: these two used to sit inside the comment above and never ran
   slkPost('inv', d);
-  if (!d.oid) { var so = curOid(d.name || $('name').value); if (so) d.oid = so; }   // the order this bill belongs to
+  if (!d.oid) { var so = curOid(d.name || $('name').value) || ordForBill(d.name || $('name').value, d.ref); if (so) d.oid = so; }   // the order this bill belongs to (16 Dec 2026: also a bill made without opening its order)
   d.status = 'included'; bsSave(true); drDone('bd');
   if (B.inv === d && B.mode === 'inv') drawForm();                 // 19 Nov 2026: the green mark + lock show at once
   if (d.oid && RELAY) ordCall({ op: 'link', id: d.oid, bill: d.ref }).then(function(){ d.linked = d.ref; }).catch(function(){});   // the order's "Continue bill" opens THIS bill
@@ -3004,9 +3004,19 @@ function ordStat(o){ var k = ordNextK(o), S = { s1: ['New', 'جديد', 'n'], s2
   return '<span class="ostat ' + S[2] + '" title="' + S[1] + '">' + S[0] + '</span>'; }
 function ordNextBtn(o){ var k = ordNextK(o); if (!k) return '';
   var st = OSTEPS.concat(OSUB).filter(function(x){ return x[0] === k; })[0];
-  if (k === 'bill' && !o.bill) return '<button type="button" class="onext" data-obill="new" data-oid="' + esc(o.id) + '">🧾 Make the bill<small>اعمل الفاتورة</small></button>';
+  if (k === 'bill' && !o.bill) { var fb = ordFindBill(o); return '<button type="button" class="onext" data-obill="new" data-oid="' + esc(o.id) + '">' + (fb ? '🧾 ' + esc(fb.ref) + ' was made · open it' : '🧾 Make the bill') + '<small>' + (fb ? 'افتح الفاتورة' : 'اعمل الفاتورة') + '</small></button>'; }
   var en = k === 's2' && ordAllOff(o) ? 'Goods are in office' : k === 'bill' ? 'Bill made · ' + o.bill : k === 'sent' ? 'Sent to customer' : st[1];
   return '<button type="button" class="onext" data-ok="' + k + '" data-oid="' + esc(o.id) + '">✓ <b>' + esc(en) + '</b><small>' + st[2] + '</small></button>'; }
+// 16 Dec 2026 (Abbas: "you make a lot of invoices out of no reason"): INV-0112 (Aoini) was made and green-pressed without its order, so the order
+// had no bill and its "Make the bill" made INV-0113 as well. A bill of this customer made since the order (not another order's) is found first.
+function ordFindBill(o){ if (!o || o.bill) return null; var nm = nmKey(o.name); if (!nm) return null;
+  var t0 = o.created ? new Date(o.created).getTime() - 60000 : 0, used = {}; (ORD.list || []).forEach(function(x){ if (x.bill && x.id !== o.id) used[x.bill] = 1; });
+  var L = (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.type === 'inv' && b.status !== 'deleted' && !used[b.ref] && nmKey(b.name) === nm && (!t0 || !b.updated || new Date(b.updated).getTime() >= t0); });
+  L.sort(function(a, b){ var r = (b.status === 'included' ? 1 : 0) - (a.status === 'included' ? 1 : 0); return r || (String(a.updated) < String(b.updated) ? 1 : -1); });
+  return L[0] || null; }
+function ordForBill(name, ref){ var nm = nmKey(name); if (!nm) return '';   // the open order of this customer a bill made without one belongs to
+  var L = (ORD.list || []).filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm && (!o.bill || o.bill === ref); });
+  L.sort(function(a, b){ return new Date(b.created || 0).getTime() - new Date(a.created || 0).getTime(); }); return L[0] ? L[0].id : ''; }
 function ordBillOf(o){ return o.bill ? (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.ref === o.bill && b.type === 'inv'; })[0] : null; }
 function ordDraw(){
   var el = $('ordbody'), L = ORD.list, h = '';
@@ -4391,6 +4401,9 @@ async function ordTick(c){
   ordRedraw(); }
 function ordRedraw(){ if (!$('ords').hidden) ordDraw(); if (!$('cc').hidden && CC.ord) ccDraw(); }
 async function ordBill(o, how){
+  if (how === 'new' && !o.bill) { var fb = ordFindBill(o);
+    if (fb && confirm(fb.ref + ' (' + (fb.total || '') + (fb.status === 'included' ? ' · green pressed' : ' · not green yet') + ') was already made for ' + (o.name || 'this customer') + '.\n\nOK = open ' + fb.ref + ' (no new bill) · افتح الفاتورة\nCancel = make ANOTHER bill')) {
+      o.bill = fb.ref; if (RELAY) ordCall({ op: 'link', id: o.id, bill: fb.ref }).catch(function(){}); how = 'cont'; } }
   if (how === 'cont' && o.bill) { ls('sj_oid', o.id); navCloseAll(); $('done').hidden = false; await bsOpen(o.bill); if (B.inv) { B.inv.oid = o.id; B.inv.linked = o.bill; } B.back = o.id; return; }
   var sn = null; try { var j = await bsCall({ op: 'get', ref: 'ORD-' + o.id }); if (j.ok) sn = JSON.parse(j.data || '{}'); } catch(e){}
   if (!sn) {                                         // an order from before 20 Oct: rebuild the colours from its lines ("C1 8, C2 4")

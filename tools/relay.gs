@@ -129,7 +129,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-15a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-16a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -3163,6 +3163,7 @@ function bills(reqText, P) {
         rows = S.getDataRange().getDisplayValues().slice(1); idx = -1; rows.forEach(function (r, i) { if (r[0] === ref) idx = i; });
         var old = idx >= 0 ? row(rows[idx]) : null, st = String(req.status || 'draft').slice(0, 12), acc = '', rank = { draft: 0, sent: 1, included: 2 };
         if (old && old.dev && req.dev && old.dev !== String(req.dev) && custKey(old.name) !== custKey(req.name) && !req.force) return out({ ok: false, clash: true, error: ref + ' is already used on another phone (for ' + (old.name || 'another customer') + ')' });   // bill numbers run per phone
+        if (old && old.status === 'deleted' && st === 'draft' && !req.force) return out({ ok: true, ref: ref, status: 'deleted', gone: true });   // 16 Dec 2026: a late auto-save never brings back a draft that was set aside
         if (old && !req.force && (rank[old.status] || 0) > (rank[st] || 0)) st = old.status;      // a bill never goes back from sent/included by itself
         var vals = [ref, String(req.type || 'inv').slice(0, 4), String(req.name || '').slice(0, 80), st, String(req.total || '').slice(0, 20), String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)];
         for (var i = 0; i < 6; i++) { var ch = data.slice(i * 45000, (i + 1) * 45000); vals.push(ch ? 'J' + ch : ''); }   // 'J' in front: a cell can never be read as a formula
@@ -3179,10 +3180,12 @@ function bills(reqText, P) {
       try {
         rows = S.getDataRange().getDisplayValues().slice(1); var top = 0, taken = false, ri = -1;
         rows.forEach(function (r, i) { if (r[1] !== ty) return; var n = +((String(r[0]).match(/(\d+)\s*$/) || [])[1] || 0), own = r[0] === ref && !(r[8] && req.dev && r[8] !== String(req.dev));
-          if (r[0] === ref) { ri = i; if (!own && r[3] !== 'deleted') taken = true; }
+          if (r[0] === ref) { ri = i; if (!own) taken = true; }
           if (own && r[3] !== 'deleted') return;                 // my own live draft under this number does not count against me; every other number (even deleted ones) does
           if (n > top) top = n; });
-        if (taken || mine <= top) { give = pfx + String(top + 1).padStart(4, '0');
+        // 16 Dec 2026 (INV-0110 left behind, the same bill sent as INV-0112): a number is moved ONLY when another phone holds that same number
+        // (live or deleted). A higher number elsewhere - often an empty draft another phone opened - no longer moves it, so no draft is left behind.
+        if (taken || ri < 0 && mine <= top) { give = pfx + String(top + 1).padStart(4, '0');
           S.appendRow([give, ty, String(req.name || '').slice(0, 80), 'draft', '', String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)]);
           if (ri >= 0 && !taken && rows[ri][3] === 'draft') S.getRange(ri + 2, 4).setValue('deleted'); }
       } finally { lock2.releaseLock(); }

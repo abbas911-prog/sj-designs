@@ -14,7 +14,14 @@ const a1 = call('phA', { op: 'next', type: 'inv', ref: 'INV-0001', name: 'X' });
 const p1 = call('phA', { op: 'put', type: 'inv', ref: 'INV-0001', name: 'X', status: 'included', data: '{"v":1}' });
 const b1 = call('phB', { op: 'next', type: 'inv', ref: 'INV-0001', name: 'Y' }); out.push(['another phone with the same number gets the next free one', p1.ok && b1.ok && b1.ref === 'INV-0002']);
 const a2 = call('phA', { op: 'next', type: 'inv', ref: 'INV-0002', name: 'X' }); out.push(['a number reserved by another phone is never given twice', a2.ok && a2.ref === 'INV-0003']);
-const b2 = call('phB', { op: 'next', type: 'inv', ref: 'INV-0002', name: 'Y' }); out.push(["a draft behind the shop's last number moves ahead; its old draft row is cleared", b2.ok && b2.ref === 'INV-0004' && !list().some(b => b.ref === 'INV-0002') && list().some(b => b.ref === 'INV-0004')]);
-const b3 = call('phB', { op: 'next', type: 'inv', ref: 'INV-0004', name: 'Y' }); out.push(['asking again for your own reserved number keeps it', b3.ok && b3.ref === 'INV-0004']);
+const b2 = call('phB', { op: 'next', type: 'inv', ref: 'INV-0002', name: 'Y' }); out.push(["16 Dec 2026: my own number is KEPT although another phone holds a higher one (no draft left behind)", b2.ok && b2.ref === 'INV-0002' && list().filter(b => b.ref === 'INV-0002').length === 1]);
+const b3 = call('phB', { op: 'next', type: 'inv', ref: 'INV-0002', name: 'Y' }); out.push(['asking again for your own reserved number keeps it', b3.ok && b3.ref === 'INV-0002']);
+// INV-0110 / INV-0112 (16 Dec 2026): Jarvis had INV-0110 saved as a draft; Abbas's phone opened an empty INV-0111; the green button moved 0110 to 0112
+call('phJ', { op: 'put', type: 'inv', ref: 'INV-0010', name: 'Aoini', status: 'draft', data: '{"v":1}' });
+call('phA', { op: 'put', type: 'inv', ref: 'INV-0011', name: '', status: 'draft', data: '{"v":1}' });
+const j1 = call('phJ', { op: 'next', type: 'inv', ref: 'INV-0010', name: 'Aoini' }); out.push(['a saved draft keeps its number when another phone opened a later empty draft', j1.ok && j1.ref === 'INV-0010' && !list().some(b => b.ref === 'INV-0012')]);
+call('phA', { op: 'del', ref: 'INV-0011' }); const late = call('phA', { op: 'put', type: 'inv', ref: 'INV-0011', name: '', status: 'draft', data: '{"v":1}' });
+out.push(['a late auto-save never brings back a draft that was set aside', late.ok && !list().some(b => b.ref === 'INV-0011')]);
+const j2 = call('phJ', { op: 'next', type: 'inv', ref: 'INV-0011', name: 'Aoini' }); out.push(['a number another phone had (even deleted) is never given again', j2.ok && j2.ref !== 'INV-0011']);
 const r1 = call('phB', { op: 'next', type: 'rv', ref: 'RV-0001', name: 'Y' }); out.push(['receipts have their own series', r1.ok && r1.ref === 'RV-0001']);
 out.forEach(o => console.log((o[1] ? 'PASS ' : 'FAIL ') + o[0])); if (!out.every(o => o[1])) { console.log(a1, b1, a2, b2, b3, r1, list()); process.exit(1); }
