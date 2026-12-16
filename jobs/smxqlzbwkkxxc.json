@@ -1,0 +1,85 @@
+{
+ "id": "smxqlzbwkkxxc",
+ "op": "sell",
+ "ref": "INV-0109",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6b216751a04793a213408ade",
+   "no": "13070",
+   "before": "Sj =**(13070)** (7) pcs colors =(3)__(3/2/2)",
+   "after": "Sj =**(13070)** (0) pcs colors =(3)__(0/0/0)",
+   "left": 0,
+   "lines": [
+    "colour 1: 3 → 0 (−3)",
+    "colour 2: 2 → 0 (−2)",
+    "colour 3: 2 → 0 (−2)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "6afea1069bda46072311ab42",
+   "no": "28463",
+   "before": "Sj = **(28463)** (42) pcs __ colour= (7)__(6/6/6/6)__(6/6/6)",
+   "after": "Sj = **(28463)** (28) pcs __ colour= (7)__(4/4/4/4)__(4/4/4)",
+   "left": 28,
+   "lines": [
+    "colour 1: 6 → 4 (−2)",
+    "colour 2: 6 → 4 (−2)",
+    "colour 3: 6 → 4 (−2)",
+    "colour 4: 6 → 4 (−2)",
+    "colour 5: 6 → 4 (−2)",
+    "colour 6: 6 → 4 (−2)",
+    "colour 7: 6 → 4 (−2)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6afdcfd2929cfda0739ddb91",
+   "no": "39372",
+   "before": "SJ = **(39372)** (86) pcs __ colour= (6)__(5-3/5-3/37-3/14-3/8-3/17-3)",
+   "after": "SJ = **(39372)** (62) pcs __ colour= (6)__(1-3/1-3/33-3/10-3/4-3/13-3)",
+   "left": 62,
+   "lines": [
+    "colour 1: 5 → 1 (−4)",
+    "colour 2: 5 → 1 (−4)",
+    "colour 3: 37 → 33 (−4)",
+    "colour 4: 14 → 10 (−4)",
+    "colour 5: 8 → 4 (−4)",
+    "colour 6: 17 → 13 (−4)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6b21610d7e8a0cc53c6dd8b8",
+   "no": "88595",
+   "before": "SJ = **(88595)** (71) pcs __ colour= (5)__(16-OFFICE/16-OFFICE/16-OFFICE/12-OFFICE/11-OFFICE)",
+   "after": "SJ = **(88595)** (51) pcs __ colour= (5)__(12-OFFICE/12-OFFICE/12-OFFICE/8-OFFICE/7-OFFICE)",
+   "left": 51,
+   "lines": [
+    "colour 1: 16 → 12 (−4)",
+    "colour 2: 16 → 12 (−4)",
+    "colour 3: 16 → 12 (−4)",
+    "colour 4: 12 → 8 (−4)",
+    "colour 5: 11 → 7 (−4)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6b215c74d9b981b46760124c",
+   "no": "88595",
+   "before": "SJ = **(88595)** (64) pcs __ colour= (5)__(18-OFFICE/14-OFFICE/14-OFFICE/10-OFFICE/8-OFFICE)",
+   "after": "SJ = **(88595)** (44) pcs __ colour= (5)__(14-OFFICE/10-OFFICE/10-OFFICE/6-OFFICE/4-OFFICE)",
+   "left": 44,
+   "lines": [
+    "colour 1: 18 → 14 (−4)",
+    "colour 2: 14 → 10 (−4)",
+    "colour 3: 14 → 10 (−4)",
+    "colour 4: 10 → 6 (−4)",
+    "colour 5: 8 → 4 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
