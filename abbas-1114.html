@@ -762,19 +762,25 @@
         return;
       }
       // 21 Oct 2026 (Abbas: "it's half — I want it to become a proper photo"): the WHOLE line-up photo, the chosen colours clear with their
-      // number and set count under them, the other colours faded — nothing is cut out, so a dress can never come out half
+      // number and set count under them, the other colours stay in colour, unframed (16 Dec 2026; before: faded) — nothing is cut out, so a dress can never come out half
       var phs = document.querySelectorAll('.design[data-no="' + d.no + '"] .photo'), chosen = {}; d.rows.forEach(function(r){ chosen[r.c] = r; });
       for (var pi = 0; pi < phs.length; pi++) (function(ph){
         var o = colsOf(ph); if (!o.nums.some(function(c){ return chosen[c]; })) return;
         var img = ph.querySelector('img'), iw = img.naturalWidth, ih = img.naturalHeight; if (!iw) return;
         var pw = WIDE, phh = Math.round(pw * ih / iw), lim = Math.round(760 * S); if (phh > lim){ phh = lim; pw = Math.round(phh * iw / ih); }
+        // 16 Dec 2026 (Abbas: "some of the pictures get blurred"): never drawn more than 1.6x its own size - a small photo stays smaller but sharp
+        if (pw > iw * 1.6){ pw = Math.round(iw * 1.6); phh = Math.round(pw * ih / iw); }
         var x0 = P + (WIDE - pw) / 2, lab = Math.round(96 * S);
         blocks.push({ h: phh + lab + Math.round(14 * S), title: title, draw: function(g, y){
           g.drawImage(img, x0, y, pw, phh);
           o.nums.forEach(function(c, i){ var cx = x0 + o.cols[i][0] * pw, cw = (o.cols[i][1] - o.cols[i][0]) * pw, r = chosen[c];
-            if (!r){ g.fillStyle = 'rgba(244,242,237,0.80)'; g.fillRect(cx, y, cw + 1, phh); return; }
+            // 16 Dec 2026 (Abbas chose F): every colour stays in full colour - the chosen ones get a green frame and a green number,
+            // the others only a small grey number (the old pale veil made the photo look blurred)
             var rr = Math.round(19 * S), bx = cx + cw / 2, by = y + phh - rr - Math.round(14 * S);
-            g.fillStyle = '#234C47'; g.beginPath(); g.arc(bx, by, rr, 0, 7); g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.stroke();
+            if (!r){ g.fillStyle = 'rgba(28,26,23,0.45)'; g.beginPath(); g.arc(bx, by, rr, 0, 7); g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.stroke();
+              g.fillStyle = '#FFFFFF'; g.font = bpx(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c), bx, by + 1); g.textBaseline = 'alphabetic'; return; }
+            var fw = Math.max(6, Math.round(4 * S)); g.strokeStyle = '#1E8E5A'; g.lineWidth = fw; g.strokeRect(cx + fw / 2 + 2, y + fw / 2 + 2, cw - fw - 4, phh - fw - 4);
+            g.fillStyle = '#1E8E5A'; g.beginPath(); g.arc(bx, by, rr, 0, 7); g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.stroke();
             g.fillStyle = '#F3F6F5'; g.font = bpx(22); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(c), bx, by + 1); g.textBaseline = 'alphabetic';
             en(g, r.en, bx, y + phh + Math.round(38 * S), fit(g, r.en, cw, 22, true), '#1C1A17', 'center');
             ar(g, r.ar, bx, y + phh + Math.round(76 * S), fit(g, r.ar, cw, 20, false), '#234C47', 'center'); });

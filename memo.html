@@ -985,7 +985,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-15b';
+var VER = '2026-12-16a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1063,7 +1063,53 @@ function orderText(){
 }
 function byDesign(st){ st = st || state; var o = {}; Object.keys(st).sort().forEach(function(k){ var p = k.split(':'); (o[p[0]] = o[p[0]] || {})[p[1]] = st[k]; }); return o; }
 function loadImg(src){ return new Promise(function(ok){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ ok(null); }; i.src = src; }); }
+// 16 Dec 2026 (Abbas chose D): the godown pick list on ONE sheet - per design a block: number, ROW, a tick box per colour with its pieces,
+// and its photo on the right (chosen colours marked, the others faded); a long list simply goes on to the next sheet
+async function pickPages(opt){
+  var st = opt.st || state, W = 1240, H = 1754, P = 60, name = $('name').value.trim(), d = new Date(), RED = '#9a3b1e', INK = '#1C1A17', MUT = '#6E675D';
+  var date = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear();
+  var bd = byDesign(st), nos = Object.keys(bd), pages = [], cv, g, y, PHX = P + 540, PHW = W - P - PHX, PHH = 240;
+  nos.forEach(function(no){ var dz0 = byNo(no); if (dz0) dz0.photos.forEach(function(p){ if (p.nums || dz0.photos.length === 1) getPhoto(p, true); }); });
+  function page(){ cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); pages.push(cv);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = RED; g.font = '600 26px Arial'; g.fillText('SJ TRADING · GODOWN PICK LIST · قائمة السحب من المستودع', P, P + 10);
+    g.fillStyle = INK; g.font = 'bold 40px Arial'; g.fillText(name || ' ', P, P + 62); y = P + 96;
+    if (pages.length === 1) { drawDelivery(g, P, y, W - 2 * P); y += 176;
+      var pt = pickNote(opt); g.font = '26px Arial'; var pl = wrapText(g, pt[1], W - 2 * P - 40), bh = 58 + pl.length * 34;
+      g.fillStyle = '#F6E7E2'; g.fillRect(P, y, W - 2 * P, bh); g.fillStyle = RED; g.font = 'bold 28px Arial'; g.fillText(pt[0], P + 20, y + 38); g.font = '26px Arial'; pl.forEach(function(t, q){ g.fillText(t, P + 20, y + 74 + q * 34); }); y += bh + 20; }
+    g.fillStyle = INK; g.fillRect(P, y, W - 2 * P, 3); y += 20; }
+  page();
+  for (var i = 0; i < nos.length; i++){
+    var no = nos[i], dz = byNo(no), lines = [], warn = [];
+    Object.keys(bd[no]).forEach(function(c){ var L = lab(st[no + ':' + c], colPcs(dz, +c)); lines.push(dz.sample ? 'SAMPLE  ·  1 pc  ·  عينة' : 'Colour ' + c + '  ·  ' + L.en + (colRow(no, c) ? '  ·  ROW ' + colRow(no, c).toUpperCase() : '')); });
+    var offc = Object.keys(byDesign()[no] || {}).filter(function(c){ return !bd[no][c]; }); if (offc.length) warn.push('Colour ' + offc.join(', ') + ' already in office — do not pick');
+    Object.keys(bd[no]).forEach(function(c){ if (locOf(no, c) === 's') warn.push('Colour ' + c + ': ' + nTxt(offPcs(no, c)) + ' already in office — pick only ' + nTxt(colTot(no, c) - offPcs(no, c))); });
+    g.font = 'bold 24px Arial'; var wl = []; warn.forEach(function(t){ wl = wl.concat(wrapText(g, t, PHX - P - 20)); });
+    var textH = 140 + lines.length * 44 + wl.length * 32, bh = Math.max(textH, PHH) + 30;
+    if (y + bh > H - P - 40) page();
+    g.fillStyle = INK; g.font = 'bold 46px Arial'; g.fillText('SJ-' + shown(no), P, y + 50);
+    var rw = rowsFor(no, st); if (rw) { var rt = 'ROW ' + rw.toUpperCase(); g.font = 'bold 34px Arial'; var tw = g.measureText(rt).width + 36; g.fillStyle = '#A8864A'; g.fillRect(P, y + 70, tw, 54); g.fillStyle = '#fff'; g.fillText(rt, P + 18, y + 109); }
+    var ly = y + 170; g.font = '28px Arial';
+    lines.forEach(function(t){ g.strokeStyle = INK; g.lineWidth = 2.5; g.strokeRect(P, ly - 26, 30, 30); g.fillStyle = INK; g.fillText(t, P + 46, ly); ly += 44; });
+    g.fillStyle = RED; g.font = 'bold 24px Arial'; wl.forEach(function(t){ g.fillText(t, P, ly); ly += 32; });
+    var phs = dz.photos.filter(function(p){ return p.nums && p.nums.some(function(n){ return bd[no][n.c]; }); }); if (!phs.length) phs = dz.photos.slice(0, 1);
+    var ims = []; for (var j = 0; j < phs.length; j++){ var u = await getPhoto(phs[j], true), im = u ? await loadImg(u) : null; if (im) ims.push([phs[j], im]); }
+    var tot = ims.reduce(function(a, x){ return a + x[1].naturalWidth * PHH / x[1].naturalHeight; }, 0) + 10 * Math.max(0, ims.length - 1), k = tot > PHW ? PHW / tot : 1, x0 = W - P - tot * k;
+    ims.forEach(function(x){ var p = x[0], im = x[1], dw = im.naturalWidth * PHH / im.naturalHeight * k, dh = PHH * k; g.drawImage(im, x0, y, dw, dh);
+      if (p.nums && !dz.sample){ var cw = dw / p.nums.length;
+        p.nums.forEach(function(nn, q){ var xx = x0 + q * cw; if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(xx, y, cw + 1, dh); }
+          g.fillStyle = bd[no][nn.c] ? '#A8864A' : 'rgba(28,26,23,.5)'; g.fillRect(xx, y + dh - 34, cw + 1, 34);
+          g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillText(String(nn.c), xx + cw / 2, y + dh - 10); g.textAlign = 'left'; }); }
+      x0 += dw + 10; });
+    y += bh; g.fillStyle = '#E3DBCF'; g.fillRect(P, y - 14, W - 2 * P, 2);
+  }
+  var tpcs = nos.reduce(function(a, x){ return a + designPcs(x, st); }, 0); if (y + 70 > H - P - 30) page();
+  g.fillStyle = RED; g.fillRect(P, y, W - 2 * P, 62); g.fillStyle = '#fff'; g.font = 'bold 32px Arial';
+  g.fillText('TO PICK  ·  ' + nos.length + (nos.length === 1 ? ' design' : ' designs') + '  ·  ' + tpcs + ' pcs', P + 20, y + 42);
+  pages.forEach(function(p, j){ var q = p.getContext('2d'); q.fillStyle = MUT; q.font = '26px Arial'; q.textAlign = 'right'; q.fillText(date + '  ·  ' + (j + 1) + '/' + pages.length, W - P, P + 62); q.textAlign = 'left'; });
+  return pages;
+}
 async function drawPages(opt){
+  if (opt && opt.pick) return pickPages(opt);
   opt = opt || {}; var st = opt.st || state, PK = !!opt.pick, PR = PK ? {} : prices, PRC = !PK && priced();   // 12 Oct 2026: the godown pick list carries no prices
   var W = 1240, H = 1754, P = 60, name = $('name').value.trim(), d = new Date();
   var date = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear();
@@ -1477,37 +1523,44 @@ function head(g, k, d, co){
 function tline(g, y, k2, v2, opt){ opt = opt || {}; var x0 = W - P - 520; g.font = (opt.bold ? 'bold ' : '') + (opt.size || 26) + 'px Arial'; g.fillStyle = opt.lc || MUT; g.textAlign = 'left'; g.fillText(k2, x0, y); g.textAlign = 'right'; g.fillStyle = opt.color || INK; g.fillText(opt.txt != null ? opt.txt : amt(v2) + ' AED', W - P, y); g.textAlign = 'left'; return y + (opt.gap || 42); }
 function signs(g, y, a, b){ var half = (W - 2 * P - 80) / 2; g.fillStyle = INK; g.fillRect(P, y, half, 2); g.fillRect(P + half + 80, y, half, 2); g.fillStyle = MUT; g.font = 'bold 20px Arial'; g.fillText(a, P, y + 30); g.fillText(b, P + half + 80, y + 30); }
 async function drawInvoice(d){
-  var co = coGet(), c = invCalc(d), pages = [], H = 1754, RH = 180, noPh = !!d.nophoto, TX = noPh ? P : P + 330, totH = 120 + 42 * (9 + c.ex.length) + 210;
+  var co = coGet(), c = invCalc(d), pages = [], H = 1754, RH = 180, SH = 76, noPh = !!d.nophoto, TX = noPh ? P : P + 330, PHW = 310;
+  // 16 Dec 2026 (Abbas: "it gets in 2 pages, the customer wants 1 page"): the exact height of the totals + signatures, and the photo rows
+  // shrink (180 down to 84 px) until the whole bill fits page 1; only a bill that does not fit even then goes on to page 2
+  var nL = 5 + c.ex.length + (c.disc ? 1 : 0) + (d.vat ? 1 : 0) + (c.paid ? 1 : 0), totH = 36 + 42 * nL + 12 + 80 + 30 + (c.unpriced.length ? 30 : 0) + 70 + 40;
   var cv, g, y, i = 0;
   function newPage(first){ cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); pages.push(cv);
     if (first) y = head(g, 'inv', d, co); else { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = MUT; g.font = '24px Arial'; g.fillText(co.name + ' · ' + d.ref + ' (continued)', P, P + 30); y = P + 70; }
     g.fillStyle = MUT; g.font = 'bold 20px Arial'; if (!noPh) g.fillText('PHOTO', P, y); g.fillText('ITEM', TX, y); g.textAlign = 'right'; g.fillText('QTY (PCS)', W - P - 420, y); g.fillText('RATE', W - P - 230, y); g.fillText('AMOUNT', W - P, y); g.textAlign = 'left';
     y += 14; g.fillStyle = INK; g.fillRect(P, y, W - 2 * P, 2); y += 12; }
   newPage(true);
+  var nBig = c.lines.filter(function(l){ return !(noPh || (l.manual && !l.ph)); }).length, nSm = c.lines.length - nBig, room = H - P - 40 - y - totH;
+  if (nBig) { RH = Math.max(84, Math.min(180, Math.floor((room - nSm * (SH + 4)) / nBig) - 4)); if (RH < 180) { PHW = Math.round(310 * (RH - 12) / 168); if (!noPh) TX = P + PHW + 20; } }
+  else if (nSm * (SH + 4) > room) SH = Math.max(56, Math.floor(room / nSm) - 4);
   for (; i < c.lines.length; i++) {
     var l = c.lines[i], subL = [],   // 30 Oct 2026 (Abbas: "you don't need to write C2 2 sets etc. for the customer — it looks very messy"): no colour lines on the bill
-        small = noPh || (l.manual && !l.ph), rh = small ? Math.max(76, 66 + 26 * subL.length) : RH;   // 31 Oct 2026: a sold-out design keeps its photo
+        small = noPh || (l.manual && !l.ph), rh = small ? Math.max(SH, 66 + 26 * subL.length) : RH;   // 31 Oct 2026: a sold-out design keeps its photo
     if (y + rh > H - P - 60) newPage(false);
-    var PW = 310, bh = 168;
+    var PW = PHW, bh = RH - 12;
     if (small) {}
     else if (l.all && l.photos && l.photos.length) {          // every colour chosen: the whole lineup picture(s)
       var ims = []; for (var q = 0; q < l.photos.length; q++) { var uu = await getPhoto(l.photos[q], true), ii = uu ? await loadImg(uu) : null; if (ii) ims.push(ii); }
       var tw = ims.reduce(function(a, im){ return a + im.naturalWidth * bh / im.naturalHeight; }, 0), sc = tw > PW ? PW / tw : 1, x = P;
       ims.forEach(function(im){ var w = im.naturalWidth * bh / im.naturalHeight * sc, h = bh * sc; g.drawImage(im, x, y + (bh - h) / 2, w, h); g.strokeStyle = LINE; g.strokeRect(x, y + (bh - h) / 2, w, h); x += w + 4; });
     } else {                                              // the chosen colours side by side in one cell
-      var np = l.parts.length, gap = 6, bw = Math.min(140, (PW - gap * (np - 1)) / np), x2 = P;
+      var np = l.parts.length, gap = 6, bw = Math.min(140 * bh / 168, (PW - gap * (np - 1)) / np), x2 = P;
       for (var q2 = 0; q2 < np; q2++) { var pt = l.parts[q2]; if (!pt.photo) { x2 += bw + gap; continue; }
         var u = await getPhoto(pt.photo, true), im = u ? await loadImg(u) : null;
         if (im) { var sw = im.naturalWidth / pt.n, sx = pt.qi * sw, k = Math.max(bw / sw, bh / im.naturalHeight), cw = bw / k, ch = bh / k;
           g.save(); g.beginPath(); g.rect(x2, y, bw, bh); g.clip(); g.drawImage(im, sx + (sw - cw) / 2, (im.naturalHeight - ch) / 2, cw, ch, x2, y, bw, bh); g.restore(); g.strokeStyle = LINE; g.strokeRect(x2, y, bw, bh); }
         x2 += bw + gap; }
     }
-    g.fillStyle = INK; g.font = 'bold 30px Arial'; g.fillText(l.desc, TX, y + 44); g.font = '21px Arial'; g.fillStyle = MUT;
+    var ty = Math.min(50, Math.round(rh / 2) + 8);
+    g.fillStyle = INK; g.font = 'bold 30px Arial'; g.fillText(l.desc, TX, ty - 6 + y); g.font = '21px Arial'; g.fillStyle = MUT;
     subL.forEach(function(t, j){ g.fillText(t, TX, y + 78 + j * 26); });
-    g.textAlign = 'right'; g.fillStyle = INK; g.font = '28px Arial'; g.fillText(String(l.qty), W - P - 420, y + 50); g.fillText(l.rate ? amt(l.rate) : '—', W - P - 230, y + 50); g.font = 'bold 28px Arial'; g.fillText(l.rate ? amt(l.amount) : '—', W - P, y + 50); g.textAlign = 'left';
+    g.textAlign = 'right'; g.fillStyle = INK; g.font = '28px Arial'; g.fillText(String(l.qty), W - P - 420, y + ty); g.fillText(l.rate ? amt(l.rate) : '—', W - P - 230, y + ty); g.font = 'bold 28px Arial'; g.fillText(l.rate ? amt(l.amount) : '—', W - P, y + ty); g.textAlign = 'left';
     y += rh - 4; g.fillStyle = LINE; g.fillRect(P, y, W - 2 * P, 1); y += 8;
   }
-  if (y + totH > H - P) newPage(false);
+  if (y + totH > H - P - 40) newPage(false);
   y += 36;
   y = tline(g, y, 'Total pieces · إجمالي القطع', 0, { txt: c.pcs + ' pcs' });   // 30 Oct 2026 (Abbas): the total pieces at the end of the invoice
   y = tline(g, y, 'Items', c.sub); c.ex.forEach(function(e){ y = tline(g, y, e.d || 'Extra', n2(e.a)); });
@@ -1518,7 +1571,7 @@ async function drawInvoice(d){
   g.fillStyle = GOLD; g.fillRect(W - P - 540, y - 32, 540, 66); g.fillStyle = '#fff'; g.font = 'bold 32px Arial'; g.fillText('BALANCE', W - P - 520, y + 12); g.textAlign = 'right'; g.fillText(amt(c.bal) + ' AED', W - P - 18, y + 12); g.textAlign = 'left'; y += 80;
   g.fillStyle = MUT; g.font = '22px Arial'; g.fillText('Invoice total in words: ' + inWords(c.total), P, y); y += 30;
   if (c.unpriced.length) { g.fillStyle = '#9a3b1e'; g.fillText('No price entered for: ' + c.unpriced.map(function(x){ return 'SJ-' + shown(x); }).join(', '), P, y); y += 30; }
-  signs(g, Math.min(y + 110, H - P - 40), 'RECEIVED BY · المستلم', 'AUTHORISED SIGNATURE · التوقيع');
+  signs(g, Math.min(y + 70, H - P - 40), 'RECEIVED BY · المستلم', 'AUTHORISED SIGNATURE · التوقيع');
   pages.forEach(function(p, j){ var q = p.getContext('2d'); q.fillStyle = MUT; q.font = '20px Arial'; q.textAlign = 'right'; q.fillText('Page ' + (j + 1) + ' / ' + pages.length, W - P, H - 24); q.textAlign = 'left'; });
   return pages;
 }
@@ -4334,7 +4387,7 @@ function ccOpenOrder(o){ if (!o) return; navCloseAll(); $('cc').hidden = false; 
   if (o.ts) { if (!(CC.orders || []).some(function(x){ return x.ts === o.ts; })) CC.orders = [{ k: 'O' + o.ts, ts: o.ts, name: o.name, head: 'just sent', chat: 0, last: o.ts }].concat(CC.orders || []); ccChat(o.name, o.ts); uiToast('💬 This order\'s chat is open — anything you write here goes under the memo in #customer'); }
   else { ccList(); uiToast('Memo sent — its chat is in the list (tap it)'); }
   setTimeout(function(){ ccPoll(true); }, 1500); navSync(); }
-window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen };   // hooks for the headless test (t_shell.js)
+window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc };   // hooks for the headless test (t_shell.js)
 
 
 // ===== DRAFTS (Abbas, 20 Oct 2026: "when I am in the process of making a bill or order memo, give a small option beside OK that says MEMO, with two
