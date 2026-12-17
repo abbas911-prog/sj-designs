@@ -1,0 +1,70 @@
+{
+ "id": "smxrugc7c0nny",
+ "op": "sell",
+ "ref": "INV-0114",
+ "ok": true,
+ "cards": [
+  {
+   "card": "695ec8c88ef5d945b52e9b1d",
+   "no": "34729",
+   "before": "SJ-**(34729)** (102)_pcs _colors  __(5)__(22/20/20/20/20)",
+   "after": "SJ-**(34729)** (94)_pcs _colors  __(5)__(14/20/20/20/20)",
+   "left": 94,
+   "lines": [
+    "colour 1: 22 → 14 (−8)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "695ec8d837994fbd20649638",
+   "no": "72504",
+   "before": "SJ-**(72504)** , (6)pcs __ colors =(3)__(3/2/1)",
+   "after": "SJ-**(72504)** , (0)pcs __ colors =(3)__(0/0/0)",
+   "left": 0,
+   "lines": [
+    "colour 1: 3 → 0 (−3)",
+    "colour 2: 2 → 0 (−2)",
+    "colour 3: 1 → 0 (−1)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "6b1d421ec82e410573f3cd45",
+   "no": "83743",
+   "before": "SJ = **(83743)** (32) pcs __ colour= (2)__(16-9/16-9)",
+   "after": "SJ = **(83743)** (24) pcs __ colour= (2)__(8-9/16-9)",
+   "left": 24,
+   "lines": [
+    "colour 1: 16 → 8 (−8)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6b22bdb2dbf491087a3fc3b8",
+   "no": "93810",
+   "before": "SJ = **(93810)** (88) pcs __ colour= (5)__(16-OFFICE/20-OFFICE/18-OFFICE/18-OFFICE/16-OFFICE)",
+   "after": "SJ = **(93810)** (48) pcs __ colour= (5)__(0-OFFICE/0-OFFICE/14-OFFICE/18-OFFICE/16-OFFICE)",
+   "left": 48,
+   "lines": [
+    "colour 1: 16 → 0 (−16)",
+    "colour 2: 20 → 0 (−20)",
+    "colour 3: 18 → 14 (−4)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "69dbbf089ae05609886b4e8d",
+   "no": "6668",
+   "before": "Sj= **(6668)** (40)pcs__Colour = (5)                      (8/8/8/8/8)",
+   "after": "Sj= **(6668)** (20)pcs__Colour = (5)                      (0/0/4/8/8)",
+   "left": 20,
+   "lines": [
+    "colour 1: 8 → 0 (−8)",
+    "colour 2: 8 → 0 (−8)",
+    "colour 3: 8 → 4 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
