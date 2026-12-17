@@ -1010,7 +1010,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-16c';
+var VER = '2026-12-17a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -2168,7 +2168,7 @@ var MY = [{ name: 'SJTC', sub: 'Slack · catch up', app: 'slack://open?team=' + 
           { name: 'TIMO', sub: 'Timo · your day', fn: function(){ openTimo(); } },
           { name: 'TIIMO', sub: 'Tiimo · Focus', app: 'shortcuts://run-shortcut?name=' + encodeURIComponent('TIIMO FOCUS'), web: 'https://apps.apple.com/app/id1480220328', where: 'Tiimo' }];
 function myDraw(){ $('myg').innerHTML = MY.map(function(x, i){ return '<button type="button" data-i="' + i + '">' + x.name + '<small>' + x.sub + '</small></button>'; }).join(''); }
-$('mybtn').onclick = function(){ myDraw(); $('myst').textContent = ''; $('mysheet').hidden = false; clShow(); cgLoad(); };
+$('mybtn').onclick = function(){ myDraw(); $('myst').textContent = ''; $('mysheet').hidden = false; clShow(); cgLoad(); scLoad(); };
 // 13 Oct 2026 (Abbas): the factory app's own password is set from HERE — the Apps Script settings page is read-only once a script has
 // more than 50 properties (ours has hundreds: orders, vault, threads). Owner key-check + shop-password signature; he types it, nobody else sees it.
 $('fpwgo').onclick = async function(){ var v = $('fpwv').value; $('fpwmsg').hidden = false; if (!pinGet()) { $('fpwmsg').textContent = 'Your OWNER password is not saved on this device — Catalogue → Costs → Owner password → Save, then come back here.'; return; } if (v.length < 4) { $('fpwmsg').textContent = 'At least 4 characters'; return; }
@@ -2341,18 +2341,19 @@ function cgMargins(base, pick){
   return ms.map(function(m){ var v = base * (1 + m / 100); return '<tr class="' + (m === pick ? 'pick' : '') + '"><td>+' + m + '% <small>(' + base.toFixed(2) + ' × ' + (1 + m / 100).toFixed(2) + ' = ' + v.toFixed(2) + ')</small></td><td>' + Math.round(v) + ' AED</td></tr>'; }).join(''); }
 function clShow(){
   var raw = $('clq').value.replace(/[^\dA-Za-z-]/g, '').toUpperCase(), q = raw.replace(/[^\d]/g, ''), el = $('clres');
-  if (q.length < 2) { el.innerHTML = '<small>' + (COST ? 'Inventory report ' + esc(COST.d) + ' · ' + Object.keys(COST.c).length + ' designs' : 'Costs not on this device yet') +
+  if (q.length < 2) { el.innerHTML = '<small>' + (SC ? 'Cost from the SJ Stock sheet · ' + Object.keys(SC.c).length + ' designs · ' : scLoad.busy ? 'Reading the SJ Stock sheet… · ' : '') + (scLoad.err ? '<span class="miss">SJ Stock sheet: ' + esc(scLoad.err) + '</span> · ' : '') + (COST ? 'Inventory report ' + esc(COST.d) + ' · ' + Object.keys(COST.c).length + ' designs' : 'Costs not on this device yet') +
       (CG.st === 'ok' ? ' · breakdowns of ' + Object.keys(CG.d).length + ' designs' : CG.st === 'busy' ? ' · loading breakdowns…' : '') + '</small>' + (CG.st === 'err' ? '<div class="miss">' + esc(CG.msg) + '</div>' : ''); $('clbar').hidden = true; return; }
   var keys = {}; function addk(k){ keys[k] = 1; }
-  [COST ? COST.c : {}, CG.d || {}].forEach(function(src){ Object.keys(src).forEach(function(k){ var b = k.replace(/-.*/, ''); if (b === q) addk(k); }); });
+  [SC ? SC.c : {}, COST ? COST.c : {}, CG.d || {}].forEach(function(src){ Object.keys(src).forEach(function(k){ var b = k.replace(/-.*/, ''); if (b === q) addk(k); }); });
   var ks = Object.keys(keys).sort(); if (raw.indexOf('-') > 0) ks = ks.filter(function(k){ return k === raw; }).concat(ks.filter(function(k){ return k !== raw; }));
   if (!ks.length) { el.innerHTML = '<div class="miss">SJ-' + esc(q) + ' is not in the inventory report' + (COST ? ' of ' + esc(COST.d) : '') + (CG.st === 'ok' ? ' or on the ALM board' : '') + '.</div>'; $('clbar').hidden = true; return; }
   var no = ks[0]; if (CL.no !== no) { CL = { no: no, ci: 0, mods: cgNewMods(), log: [], hist: [] }; }
-  var card = cgCard(), cs = (CG.d && CG.d[no]) || [], pdf = COST && COST.c[no] != null ? +COST.c[no] : null, h = '';
+  var card = cgCard(), cs = (CG.d && CG.d[no]) || [], pdf = COST && COST.c[no] != null ? +COST.c[no] : null, sht = scOf(no), h = '';
   h += '<div class="cd"><h4>SJ-' + esc(no) + '<span>' + (ks.length > 1 ? ks.slice(1).map(function(k){ return '<a href="#" data-k="' + esc(k) + '">SJ-' + esc(k) + '</a>'; }).join(' ') : '') + '</span></h4>';
   h += cgPhoto(no, card) + '<table>';
-  if (pdf != null) h += '<tr class="cost"><td>Inventory cost <small>(PDF ' + esc(COST.d) + ')</small></td><td>' + pdf.toFixed(2) + ' AED</td></tr>';
-  var base = pdf, onCard = false;
+  if (sht != null) h += '<tr class="cost"><td>Cost per pc <small>(SJ Stock sheet' + (SC.now && SC.now[no] != null ? ' · ' + SC.now[no] + ' pcs now' : '') + ')</small></td><td>' + sht.toFixed(2) + ' AED</td></tr>';
+  else if (pdf != null) h += '<tr class="cost"><td>Inventory cost <small>(old PDF ' + esc(COST.d) + ' — not in the SJ Stock sheet)</small></td><td>' + pdf.toFixed(2) + ' AED</td></tr>';
+  var base = sht != null ? sht : pdf, onCard = false;
   if (card) {
     var items = cgItems(card, CL.mods), tot = cgTotal(items), orig = cgTotal(cgItems(card, null));
     h += '</table><div class="cgcard">' + (cs.length > 1 ? '<div class="cgcs">' + cs.map(function(c, i){ return '<button type="button" data-ci="' + i + '" class="' + (i === CL.ci ? 'on' : '') + '">' + esc(c.list || 'card') + '</button>'; }).join('') + '</div>' : '<small>Latest ALM card · ' + esc(card.list) + ' · made ' + cgMade(card.id) + '</small>') +
@@ -2361,11 +2362,11 @@ function clShow(){
       '<tr class="tot"><td colspan="3">TOTAL COST' + (items.some(function(it){ return it.bad && !it.off; }) ? ' <small class="miss">(incomplete)</small>' : '') + (Math.abs(tot - orig) > 0.004 ? ' <small>(card ' + orig.toFixed(2) + ')</small>' : '') + '</td><td>' + tot.toFixed(2) + '</td></tr></table></div><table>';
     var inc = items.some(function(it){ return it.bad && !it.off; });
     if (inc) h += '<tr><td colspan="2" class="miss">' + items.filter(function(it){ return it.bad && !it.off; }).map(function(it){ return it.label; }).join(', ') + ' — no price written on this ALM card (only the yards), so the card total is incomplete' + (pdf != null ? ' and the prices below use the inventory cost' : '') + '. Type the price in the bar, e.g. "' + items.filter(function(it){ return it.bad && !it.off; })[0].label.toLowerCase() + ' price 7".</td></tr>';
-    base = inc && pdf != null ? pdf : tot; onCard = !(inc && pdf != null);
+    if (sht == null) { base = inc && pdf != null ? pdf : tot; onCard = !(inc && pdf != null); }
   } else if (CG.st === 'ok') h += '<tr><td colspan="2"><small>No cost breakdown on the ALM board for this design.</small></td></tr>';
   else if (CG.st === 'err') h += '<tr><td colspan="2" class="miss">' + esc(CG.msg) + '</td></tr>';
   else if (CG.st === 'busy') h += '<tr><td colspan="2"><small>Loading the breakdown…</small></td></tr>';
-  if (base != null) h += '<tr class="mh"><td colspan="2">Prices on ' + (card && onCard ? 'the card total' : 'the inventory cost') + ' ' + base.toFixed(2) + '</td></tr>' + cgMargins(base, CL.mods.margin);
+  if (base != null) h += '<tr class="mh"><td colspan="2">Prices on ' + (sht != null ? 'the SJ Stock sheet cost' : card && onCard ? 'the card total' : 'the inventory cost') + ' ' + base.toFixed(2) + '</td></tr>' + cgMargins(base, CL.mods.margin);
   h += '</table>' + (CL.log.length ? '<div class="cglog">' + CL.log.map(function(l){ return '<div class="me">' + esc(l.q) + '</div><div class="it">' + esc(l.a) + '</div>'; }).join('') + '</div>' : '') + '</div>';
   el.innerHTML = h; $('clbar').hidden = !card;
 }
@@ -2537,7 +2538,16 @@ $('cload').onclick = function(){ costLoad($('ccode').value).then(function(ok){ i
 if (/costs=/.test(location.hash)) { costLoad(location.hash).then(function(){ try { history.replaceState(null, '', location.pathname + location.search); } catch(e){} }); }
 costInfo();
 var PRICE = {};   // his own numbers, per design
-function costOf(no){ if (!COST) return null; if (COST.c[no] != null) return +COST.c[no]; var b = String(no).replace(/-\d{1,2}$/, ''); return b !== String(no) && COST.c[b] != null ? +COST.c[b] : null; }   // 75308-B-2 (2nd card of 75308-B) costs like 75308-B
+// 17 Dec 2026 (Abbas: "you're still taking the cost the old way — take it from the Google Sheets stock"): the cost per pc of the tab
+// "SJ Stock" in the accounts sheet (the average the cost bills keep up) comes first; the old inventory PDF only when the sheet has none.
+var SC = null; try { SC = JSON.parse(ls('sj_scost') || 'null'); } catch(e){}
+async function scLoad(){ if (!isBoss() || scLoad.busy) return; scLoad.busy = true; scLoad.err = '';
+  try { var j = await custCall({ op: 'sjcost' }); if (!j.ok) throw new Error(/unknown|op/i.test(j.error || '') && !/owner/i.test(j.error || '') ? 'the relay needs its new version (2026-12-17a) - copy it once' : (j.error || 'refused'));
+    SC = { c: j.c || {}, now: j.now || {}, at: j.at || new Date().toISOString() }; ls('sj_scost', JSON.stringify(SC)); }
+  catch(e){ scLoad.err = e.message; } scLoad.busy = false; if (!$('mysheet').hidden) clShow(); }
+setTimeout(function(){ if (isBoss()) scLoad(); }, 4000);   // the 50-50 screen and the catalogue prices use the same cost
+function scOf(no){ if (!SC || !SC.c) return null; if (SC.c[no] != null) return +SC.c[no]; var b = String(no).replace(/-\d{1,2}$/, ''); return b !== String(no) && SC.c[b] != null ? +SC.c[b] : null; }
+function costOf(no){ var sc = scOf(no); if (sc != null) return sc; if (!COST) return null; if (COST.c[no] != null) return +COST.c[no]; var b = String(no).replace(/-\d{1,2}$/, ''); return b !== String(no) && COST.c[b] != null ? +COST.c[b] : null; }   // 75308-B-2 (2nd card of 75308-B) costs like 75308-B
 function priceOf(no){ if (PRICE[no] > 0) return PRICE[no]; var c = costOf(no); if (c == null && String(no).indexOf('-') > 0) c = costOf(String(no).split('-')[0]); return c != null ? Math.round(c * 1.35) : null; }
 // 31 Oct 2026 (Abbas: "an option to include the prices inside the catalogue with the design, like a tick"): the tick sends each design's price
 // (the box above / cost × 1.35) with the request and the builder prints it under the design number — the customer sees it on the page

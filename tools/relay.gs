@@ -129,7 +129,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-16a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-17a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2622,6 +2622,10 @@ function cust(reqText, P) {
         o.entries = b.es.map(function (e) { return { id: e.id, type: e.type, ref: e.ref, date: e.date, sale: e.sale, recv: e.recv, adj: e.adj, by: e.by }; });
         return out(o);
       }
+      if (op === 'sjcost') { if (!owner) return out({ ok: false, error: NOOWN });   // 17 Dec 2026 (Abbas: "take the cost from the Google Sheets stock"): cost per pc of every design on the tab "SJ Stock" (the average the cost bills keep up), owner only
+        try { var stS = acctStock(SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID).getSheetByName('SJ Stock')), scC = {}, scN = {};
+          Object.keys(stS).forEach(function (k) { var nk = k.replace(/^SJ-/, ''); if (stS[k].cost > 0) scC[nk] = Math.round(stS[k].cost * 100) / 100; scN[nk] = stS[k].now; });
+          return out({ ok: true, c: scC, now: scN, at: new Date().toISOString() }); } catch (eSc) { return out({ ok: false, error: String(eSc && eSc.message || eSc).slice(0, 160) }); } }
       if (op === 'cashday') { if (!owner) return out({ ok: false, error: NOOWN }); try { var cdy = acctDay(P, req.day); cdy.ok = true; return out(cdy); } catch (eCd) { return out({ ok: false, error: String(eCd && eCd.message || eCd).slice(0, 160) }); } }   // 14 Dec 2026: the cash of one day, owner phone only
       if (op === 'list') {                   // 11 Oct 2026: his employee sees the balances too (any phone with the shop password)
         var smc = null; if (owner) { try { smc = acctCash(P, ss, L); } catch (eSm) { smc = null; } if (smc) { try { var bx = acctBox(P, smc.cash); smc.main = bx.main; smc.factory = bx.factory; smc.sj = bx.sj; } catch (eBx) { smc.boxErr = String(eBx && eBx.message || eBx).slice(0, 120); } } }   // 30 Nov 2026: the owner's phone also gets SM's cash (received, handed to SJ, still in SM)
