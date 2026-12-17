@@ -1010,7 +1010,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-17a';
+var VER = '2026-12-17b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1088,6 +1088,76 @@ function orderText(){
 }
 function byDesign(st){ st = st || state; var o = {}; Object.keys(st).sort().forEach(function(k){ var p = k.split(':'); (o[p[0]] = o[p[0]] || {})[p[1]] = st[k]; }); return o; }
 function loadImg(src){ return new Promise(function(ok){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ ok(null); }; i.src = src; }); }
+// 17 Dec 2026 (Abbas: "whichever colour the customer has chosen, cut that and show them; a full colour = the full photo — in the sale bill the
+// colouring is not perfect"): the bill cut each colour as an EQUAL slice of the line-up (width ÷ colours), so a dress standing a little off its
+// slice came out half, or with half of its neighbour. cutsOf = the catalogue builder's cutter (tools/catalog/build.py find_cuts) in the phone:
+// per column how much dress stands in it and its colour, the cuts where the colour changes, each snapped into the wall gap next to it.
+// Returns n+1 fractions of the width (0 … 1); kept per picture.
+function cutsOf(im, n){
+  n = Math.max(1, n | 0); im._cuts = im._cuts || {}; if (im._cuts[n]) return im._cuts[n];
+  var eq = []; for (var e = 0; e <= n; e++) eq.push(e / n); if (n === 1) return (im._cuts[n] = eq);
+  try {
+    var W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height, w = Math.min(600, W0), h = Math.max(8, Math.round(w * H0 / W0));
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+    var px = g.getImageData(0, 0, w, h).data, N = w * h, L = new Float32Array(N), A = new Float32Array(N), Bb = new Float32Array(N);
+    function lin(c){ c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; }
+    function f(t){ return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+    for (var i = 0; i < N; i++) { var r = lin(px[4 * i]), gg = lin(px[4 * i + 1]), b = lin(px[4 * i + 2]);
+      var X = f((0.4124 * r + 0.3576 * gg + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * gg + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * gg + 0.9505 * b) / 1.08883);
+      L[i] = 116 * Y - 16; A[i] = 500 * (X - Y); Bb[i] = 200 * (Y - Z); }
+    function med(a){ a.sort(function(x, y){ return x - y; }); return a.length ? a[a.length >> 1] : 0; }
+    var th = Math.max(2, Math.floor(h * 0.05)), sw2 = Math.max(2, Math.floor(w * 0.02)), sL = [], sA = [], sB = [], tops = [];
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var top = y < th; if (top || x < sw2 || x >= w - sw2) { var k = y * w + x; sL.push(L[k]); sA.push(A[k]); sB.push(Bb[k]); if (top) tops.push(k); } }
+    var bg = [med(sL), med(sA), med(sB)];
+    function dist(k){ var a = L[k] - bg[0], b2 = A[k] - bg[1], c = Bb[k] - bg[2]; return Math.sqrt(a * a + b2 * b2 + c * c); }
+    var near = 0; tops.forEach(function(k){ if (dist(k) < 12) near++; });
+    var clean = bg[0] > 70 && Math.hypot(bg[1], bg[2]) < 14 && near / tops.length > 0.5;
+    var frac = new Float32Array(w), col = []; for (x = 0; x < w; x++) col.push([0, 0, 0]);
+    if (clean) {
+      var u0 = Math.floor(h * 0.25), u1 = Math.floor(h * 0.50), l0 = Math.floor(h * 0.55), l1 = Math.floor(h * 0.86);
+      for (x = 0; x < w; x++) { var nu = 0, nl = 0, cnt = 0, s = [0, 0, 0];
+        for (y = u0; y < l1; y++) { var k2 = y * w + x, on = dist(k2) > 16; if (on) { if (y < u1) nu++; else if (y >= l0) nl++; cnt++; s[0] += L[k2]; s[1] += A[k2]; s[2] += Bb[k2]; } }
+        frac[x] = Math.min(nu / Math.max(1, u1 - u0), nl / Math.max(1, l1 - l0)); col[x] = cnt ? [s[0] / cnt, s[1] / cnt, s[2] / cnt] : bg.slice(); }
+    } else {
+      var r0 = Math.floor(h * 0.50), r1 = Math.floor(h * 0.88);
+      for (x = 0; x < w; x++) { var s3 = [0, 0, 0]; for (y = r0; y < r1; y++) { var k3 = y * w + x; s3[0] += L[k3]; s3[1] += A[k3]; s3[2] += Bb[k3]; } var m = Math.max(1, r1 - r0); frac[x] = 1; col[x] = [s3[0] / m, s3[1] / m, s3[2] / m]; }
+    }
+    var left = 0, right = w, xs = []; for (x = 0; x < w; x++) if (frac[x] > 0.3) xs.push(x);
+    if (xs.length) { left = Math.max(0, xs[0] - 2); right = Math.min(w, xs[xs.length - 1] + 3); }
+    var C1 = new Float64Array(w + 1), C2 = [new Float64Array(w + 1), new Float64Array(w + 1), new Float64Array(w + 1)], C3 = new Float64Array(w + 1);
+    for (x = 0; x < w; x++) { var fr = Math.min(1, Math.max(0, frac[x])), wt = fr * fr + 1e-3, c = col[x];
+      C1[x + 1] = C1[x] + wt; for (var q = 0; q < 3; q++) C2[q][x + 1] = C2[q][x] + wt * c[q]; C3[x + 1] = C3[x] + wt * (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]); }
+    function cc(a, b){ var sw = C1[b] - C1[a], t = 0; for (var q = 0; q < 3; q++) { var sq = C2[q][b] - C2[q][a]; t += sq * sq; } return C3[b] - C3[a] - t / Math.max(sw, 1e-6); }
+    var avg = (right - left) / n, wmin = Math.max(4, Math.floor(avg * 0.45)), wmax = Math.floor(avg * 1.75) + 1, base = 0;
+    for (e = 0; e < n; e++) base += cc(left + Math.round(avg * e), left + Math.round(avg * (e + 1)));
+    var mu = clean ? 0 : 0.8 * base / n;
+    function cost(a, b){ var d = ((b - a) - avg) / avg; return cc(a, b) + mu * d * d; }
+    var INF = 1e18, best = [], arg = [];
+    for (k = 0; k <= n; k++) { best.push(new Float64Array(w + 1).fill(INF)); arg.push(new Int32Array(w + 1)); }
+    best[0][left] = 0;
+    for (k = 1; k <= n; k++) for (var bb = left + k * wmin; bb <= right; bb++) { var alo = Math.max(left, bb - wmax), ahi = bb - wmin, bv = INF, ba = 0;
+      for (var a = alo; a <= ahi; a++) { var pv0 = best[k - 1][a]; if (pv0 >= INF) continue; var t2 = pv0 + cost(a, bb); if (t2 < bv) { bv = t2; ba = a; } }
+      best[k][bb] = bv; arg[k][bb] = ba; }
+    if (best[n][right] >= INF) return (im._cuts[n] = eq);
+    var cuts = [right], cb = right; for (k = n; k > 0; k--) { cb = arg[k][cb]; cuts.push(cb); } cuts.reverse();
+    // a cut found by colour usually sits on a dress edge: move it to the middle of the bare-wall gap next to it; when every cut finds one, trust them
+    var inGap = clean, gc = cuts.slice(), rad = Math.max(3, Math.floor(avg * 0.15));
+    for (e = 1; e < n && inGap; e++) { var bx = -1, bd = 1e9;
+      for (x = Math.max(1, gc[e] - rad); x <= Math.min(w - 2, gc[e] + rad); x++) if (frac[x] < 0.1 && Math.abs(x - gc[e]) < bd) { bd = Math.abs(x - gc[e]); bx = x; }
+      if (bx < 0) { inGap = false; break; }
+      var g0 = bx, g1 = bx; while (g0 > 0 && frac[g0 - 1] < 0.1) g0--; while (g1 < w - 1 && frac[g1 + 1] < 0.1) g1++;
+      gc[e] = Math.round((g0 + g1) / 2); if (gc[e] <= gc[e - 1]) inGap = false; }
+    if (inGap) cuts = gc;
+    if (clean && !inGap) { var ws = []; for (e = 0; e < n; e++) ws.push(cuts[e + 1] - cuts[e]);
+      if (Math.min.apply(null, ws) <= 0 || Math.max.apply(null, ws) / Math.max(1, Math.min.apply(null, ws)) > 1.6) { var mg = Math.min(left, w - right), sp = (w - 2 * mg) / n; cuts = []; for (e = 0; e <= n; e++) cuts.push(Math.round(mg + sp * e)); } }
+    var span = Math.floor(avg * 0.08);
+    for (e = 1; e < n; e++) { var c0 = cuts[e], lo = Math.max(cuts[e - 1] + 2, c0 - span), hi = Math.min(cuts[e + 1] - 2, c0 + span); if (hi <= lo) continue;
+      var j = lo; for (x = lo; x < hi; x++) if (frac[x] < frac[j]) j = x;
+      if (clean && frac[j] < 0.35 && frac[j] < frac[c0] * 0.8) cuts[e] = j; }
+    cuts[0] = 0; cuts[n] = w;
+    return (im._cuts[n] = cuts.map(function(c){ return c / w; }));
+  } catch(err) { return (im._cuts[n] = eq); }
+}
 // 16 Dec 2026 (Abbas chose D): the godown pick list on ONE sheet - per design a block: number, ROW, a tick box per colour with its pieces,
 // and its photo on the right (chosen colours marked, the others faded); a long list simply goes on to the next sheet
 async function pickPages(opt){
@@ -1120,8 +1190,8 @@ async function pickPages(opt){
     var ims = []; for (var j = 0; j < phs.length; j++){ var u = await getPhoto(phs[j], true), im = u ? await loadImg(u) : null; if (im) ims.push([phs[j], im]); }
     var tot = ims.reduce(function(a, x){ return a + x[1].naturalWidth * PHH / x[1].naturalHeight; }, 0) + 10 * Math.max(0, ims.length - 1), k = tot > PHW ? PHW / tot : 1, x0 = W - P - tot * k;
     ims.forEach(function(x){ var p = x[0], im = x[1], dw = im.naturalWidth * PHH / im.naturalHeight * k, dh = PHH * k; g.drawImage(im, x0, y, dw, dh);
-      if (p.nums && !dz.sample){ var cw = dw / p.nums.length;
-        p.nums.forEach(function(nn, q){ var xx = x0 + q * cw; if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(xx, y, cw + 1, dh); }
+      if (p.nums && !dz.sample){ var ctp = cutsOf(im, p.nums.length);   // 17 Dec 2026: the real dress edges, not equal slices
+        p.nums.forEach(function(nn, q){ var xx = x0 + ctp[q] * dw, cw = (ctp[q + 1] - ctp[q]) * dw; if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(xx, y, cw + 1, dh); }
           g.fillStyle = bd[no][nn.c] ? '#A8864A' : 'rgba(28,26,23,.5)'; g.fillRect(xx, y + dh - 34, cw + 1, 34);
           g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillText(String(nn.c), xx + cw / 2, y + dh - 10); g.textAlign = 'left'; }); }
       x0 += dw + 10; });
@@ -1177,8 +1247,8 @@ async function drawPages(opt){
       var p = phs[j], u = await getPhoto(p, true), im = u ? await loadImg(u) : null; if (!im) continue;
       var k = Math.min((W - 2 * P) / im.naturalWidth, slotH / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k, x0 = (W - dw) / 2;
       g.drawImage(im, x0, y, dw, dh);
-      if (p.nums && !dz.sample){ var n = p.nums.length, cw = dw / n;
-        p.nums.forEach(function(nn, q){ var x = x0 + q * cw; if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(x, y, cw + 1, dh); }
+      if (p.nums && !dz.sample){ var n = p.nums.length, ctm = cutsOf(im, n);   // 17 Dec 2026: the real dress edges, not equal slices
+        p.nums.forEach(function(nn, q){ var x = x0 + ctm[q] * dw, cw = (ctm[q + 1] - ctm[q]) * dw; if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(x, y, cw + 1, dh); }
           g.fillStyle = bd[no][nn.c] ? '#A8864A' : 'rgba(28,26,23,.5)'; g.fillRect(x, y + dh - 44, cw + 1, 44);
           g.fillStyle = '#fff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText(String(nn.c), x + cw / 2, y + dh - 13); g.textAlign = 'left'; }); }
       y += dh + 16;
@@ -1571,13 +1641,16 @@ async function drawInvoice(d){
       var ims = []; for (var q = 0; q < l.photos.length; q++) { var uu = await getPhoto(l.photos[q], true), ii = uu ? await loadImg(uu) : null; if (ii) ims.push(ii); }
       var tw = ims.reduce(function(a, im){ return a + im.naturalWidth * bh / im.naturalHeight; }, 0), sc = tw > PW ? PW / tw : 1, x = P;
       ims.forEach(function(im){ var w = im.naturalWidth * bh / im.naturalHeight * sc, h = bh * sc; g.drawImage(im, x, y + (bh - h) / 2, w, h); g.strokeStyle = LINE; g.strokeRect(x, y + (bh - h) / 2, w, h); x += w + 4; });
-    } else {                                              // the chosen colours side by side in one cell
-      var np = l.parts.length, gap = 6, bw = Math.min(140 * bh / 168, (PW - gap * (np - 1)) / np), x2 = P;
-      for (var q2 = 0; q2 < np; q2++) { var pt = l.parts[q2]; if (!pt.photo) { x2 += bw + gap; continue; }
-        var u = await getPhoto(pt.photo, true), im = u ? await loadImg(u) : null;
-        if (im) { var sw = im.naturalWidth / pt.n, sx = pt.qi * sw, k = Math.max(bw / sw, bh / im.naturalHeight), cw = bw / k, ch = bh / k;
-          g.save(); g.beginPath(); g.rect(x2, y, bw, bh); g.clip(); g.drawImage(im, sx + (sw - cw) / 2, (im.naturalHeight - ch) / 2, cw, ch, x2, y, bw, bh); g.restore(); g.strokeStyle = LINE; g.strokeRect(x2, y, bw, bh); }
-        x2 += bw + gap; }
+    } else {                                              // the chosen colours, each cut at its real dress edges (cutsOf); neighbours stay one piece
+      var segs = [], byP = [];
+      l.parts.forEach(function(pt){ if (!pt.photo) return; var e = byP.find(function(x){ return x.p === pt.photo; }); if (!e) byP.push(e = { p: pt.photo, n: pt.n, q: [] }); e.q.push(pt.qi); });
+      for (var q2 = 0; q2 < byP.length; q2++) { var u = await getPhoto(byP[q2].p, true), im = u ? await loadImg(u) : null; if (!im) continue;
+        var nn = Math.max(1, byP[q2].n || 1), ct = cutsOf(im, nn), iw = im.naturalWidth, qs = byP[q2].q.filter(function(v, j, a){ return a.indexOf(v) === j; }).sort(function(a, b){ return a - b; });
+        var run = null; qs.forEach(function(qi){ if (run && qi === run.b + 1) run.b = qi; else { run = { a: qi, b: qi }; segs.push({ im: im, run: run, ct: ct }); } }); }
+      var gap = 6, ws2 = segs.map(function(sg){ var sx = sg.ct[sg.run.a] * sg.im.naturalWidth, ex = sg.ct[sg.run.b + 1] * sg.im.naturalWidth; sg.sx = sx; sg.sw = Math.max(1, ex - sx); return sg.sw * bh / sg.im.naturalHeight; });
+      var totW = ws2.reduce(function(a, v){ return a + v; }, 0) + gap * Math.max(0, segs.length - 1), kk = totW > PW ? PW / totW : 1, x2 = P;
+      segs.forEach(function(sg, j){ var dw = ws2[j] * kk, dh = bh * kk, dy = y + (bh - dh) / 2;
+        g.drawImage(sg.im, sg.sx, 0, sg.sw, sg.im.naturalHeight, x2, dy, dw, dh); g.strokeStyle = LINE; g.strokeRect(x2, dy, dw, dh); x2 += dw + gap; });
     }
     var ty = Math.min(50, Math.round(rh / 2) + 8);
     g.fillStyle = INK; g.font = 'bold 30px Arial'; g.fillText(l.desc, TX, ty - 6 + y); g.font = '21px Arial'; g.fillStyle = MUT;
@@ -4658,7 +4731,7 @@ setTimeout(checkVer, 4000);   // a page kept on the phone by the helper still up
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('memo-sw.js', { scope: 'memo.html' }).catch(function(){}); } catch(e){} }
 
 boot();
-window.__memo = { pstat: function(){ return pstat; }, parse: parseTitle, pages: drawPages, designs: function(){ return designs; }, state: function(){ return state; }, cashRead: cashRead, cashVendor: cashVendor, vendors: CASH_VENDORS };
+window.__memo = { cuts: cutsOf, pstat: function(){ return pstat; }, parse: parseTitle, pages: drawPages, designs: function(){ return designs; }, state: function(){ return state; }, cashRead: cashRead, cashVendor: cashVendor, vendors: CASH_VENDORS };
 })();
 </script>
 </body></html>
