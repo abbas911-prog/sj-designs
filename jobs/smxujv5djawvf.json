@@ -1,0 +1,38 @@
+{
+ "id": "smxujv5djawvf",
+ "op": "sell",
+ "ref": "INV-0116",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6b22bdb2dbf491087a3fc3b8",
+   "no": "93810",
+   "before": "SJ = **(93810)** (48) pcs __ colour= (5)__(12-OFFICE/12-OFFICE/12-OFFICE/0-OFFICE/12-OFFICE)",
+   "after": "SJ = **(93810)** (0) pcs __ colour= (5)__(0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE)",
+   "left": 0,
+   "lines": [
+    "colour 1: 12 → 0 (−12)",
+    "colour 2: 12 → 0 (−12)",
+    "colour 3: 12 → 0 (−12)",
+    "colour 5: 12 → 0 (−12)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "6b145ce9e9d90b792d6091dd",
+   "no": "75308",
+   "before": "SJ = **(75308-B)** (142) pcs ,,, colors = (5) ,,,,(28-2/28-2/28-2/28-2/30-2)",
+   "after": "SJ = **(75308-B)** (122) pcs ,,, colors = (5) ,,,,(24-2/24-2/24-2/24-2/26-2)",
+   "left": 122,
+   "lines": [
+    "colour 1: 28 → 24 (−4)",
+    "colour 2: 28 → 24 (−4)",
+    "colour 3: 28 → 24 (−4)",
+    "colour 4: 28 → 24 (−4)",
+    "colour 5: 30 → 26 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
