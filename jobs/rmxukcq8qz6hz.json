@@ -1,0 +1,38 @@
+{
+ "id": "rmxukcq8qz6hz",
+ "op": "retbill",
+ "ref": "RET-0023",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6a8ef4cf9bf0854227bcadcc",
+   "no": "45871",
+   "before": "Sj = **(45871)** (9) pcs colour= (5) ,,,(2/2/3/2)_(0)",
+   "after": "Sj = **(45871)** (25) pcs colour= (5) ,,,(6/5/4/5)_(5)",
+   "left": 25,
+   "lines": [
+    "colour 1: 2 → 6 (+4)",
+    "colour 2: 2 → 5 (+3)",
+    "colour 3: 3 → 4 (+1)",
+    "colour 4: 2 → 5 (+3)",
+    "colour 5: 0 → 5 (+5)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6a6df0715eb57c9b9153550d",
+   "no": "46283",
+   "before": "Sj = **(46283)** (8) pcs color = (5) ,,,(0/0/4/0/4)",
+   "after": "Sj = **(46283)** (27) pcs color = (5) ,,,(4/3/8/4/8)",
+   "left": 27,
+   "lines": [
+    "colour 1: 0 → 4 (+4)",
+    "colour 2: 0 → 3 (+3)",
+    "colour 3: 4 → 8 (+4)",
+    "colour 4: 0 → 4 (+4)",
+    "colour 5: 4 → 8 (+4)"
+   ],
+   "moved": ""
+  }
+ ]
+}
