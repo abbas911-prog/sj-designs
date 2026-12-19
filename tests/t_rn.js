@@ -65,9 +65,9 @@ const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0]; if (u 
   out.push(['All button for a 5-colour design', (await pg.$$('.rncols .rnall')).length === 1]);
   if (await pg.$('.rncols .rnall')) { await pg.click('.rncols .rnall'); await pg.waitForTimeout(400); }
   const tot5 = () => pg.$eval('#btot', e => e.textContent).catch(() => '');
-  out.push(['All = 5 lines, 20 pcs, 2,100', (await pg.$$('.rnrow')).length === 5 && /Return \(20 pcs\)/.test(await tot5()) && /2,100\.00/.test(await tot5())]);
+  out.push(['All = 5 lines, 20 pcs, 2,100', (await pg.$$eval('#bform input[data-f="no"]', L => L.filter(x => x.value.trim()).length)) === 5 && /Return \(20 pcs\)/.test(await tot5()) && /2,100\.00/.test(await tot5())]);
   if (await pg.$('.rncols button[data-c="3"]')) { await pg.click('.rncols button[data-c="3"]'); await pg.waitForTimeout(400); }
-  out.push(['tap a picked colour = its line goes', (await pg.$$('.rnrow')).length === 4 && /Return \(16 pcs\)/.test(await tot5())]);
+  out.push(['tap a picked colour = its line goes', (await pg.$$eval('#bform input[data-f="no"]', L => L.filter(x => x.value.trim()).length)) === 4 && /Return \(16 pcs\)/.test(await tot5())]);
   if (await pg.$('.rncols button[data-c="3"]')) { await pg.click('.rncols button[data-c="3"]'); await pg.waitForTimeout(400); }
   r5 = await pg.$$('.rnrow input'); await r5[2].fill('5'); await r5[2].dispatchEvent('input'); await pg.waitForTimeout(500);
   out.push(['pcs on the first line carries to the others', /Return \(25 pcs\)/.test(await tot5())]);

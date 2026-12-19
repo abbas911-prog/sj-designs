@@ -484,7 +484,7 @@ body{-webkit-tap-highlight-color:transparent}
 .rnpick{margin:-2px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rnpick img{height:64px;border-radius:8px;border:1px solid var(--line)}.rnpick small{font-size:12px;color:#9a3b1e}.rncols{display:flex;gap:6px;flex-wrap:wrap}.rncols button{min-width:46px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:5px 7px;font:inherit;font-weight:800;font-size:16px;line-height:1.1}.rncols button small{display:block;font-weight:500;font-size:10.5px;color:#888}.rncols button.on{border-color:var(--gold);background:var(--gold);color:#fff}.rncols button.on small{color:#fff}.rnrow input.badc{border-color:#c0392b;background:#fdecea}
 .rnfrom{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}.rnfrom button{border:1.5px solid var(--gold);color:var(--gold);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700}.rnfrom span{font-size:13px;color:#666}
 #rnlist{margin:6px 0 10px}.rninv{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;margin:4px 0;font:inherit}.rninv small{display:block;color:#666;font-size:12px}
-.rncols .rnall{font-weight:800}.rnhint{display:block;width:100%;color:var(--mute)!important;font-size:11.5px}
+.rncols .rnall{font-weight:800}.rnrate{display:block;color:var(--mute);font-size:11.5px;margin:-4px 0 6px}.rnrate:empty{display:none}.rnhint{display:block;width:100%;color:var(--mute)!important;font-size:11.5px}
 .rnrow{display:grid;grid-template-columns:1.6fr .8fr .8fr auto;gap:6px;margin:6px 0;align-items:center}.rnrow:has(input[data-f="no"]){grid-template-columns:1fr .7fr .8fr .8fr auto}.rnrow input{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;background:#fff}.rnrow button{border:0;background:#eee;border-radius:999px;width:32px;height:32px}.rnd{font-size:14px}.rnd small{display:block;color:#888;font-size:11.5px}
 .bst{font-size:11px;border-radius:999px;padding:1px 8px;background:#eee;margin-left:4px;vertical-align:middle;font-weight:600}.bst.sent{background:#dfe9ff}.bst.included{background:#1f8a4c;color:#fff}.bst.zero{background:#c0392b;color:#fff}
 .cuse{display:block;margin:6px 0;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;background:var(--gold);color:#fff}.olk{background:#f1ede4!important;color:#6b6257}.gmark{background:#e8f6ee;border:2px solid #1f8a4c;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.45}.gmark b{color:#1f6b3d}.gmark small{display:block;color:var(--mute);margin-top:3px}.gmark .zero{color:#c0392b;font-weight:700;display:block;margin-top:6px}
@@ -1019,7 +1019,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-19a';
+var VER = '2026-12-19b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1461,6 +1461,38 @@ function invCalc(d){
 // Now the colour is picked from the design's own numbered colours (with its photo) when the design is on READY / SAMPLES; a typed colour must be a number.
 function rnDz(no){ no = String(no || '').trim().replace(/^S[JH]\s*-?\s*/i, ''); if (!no) return null; return designs.filter(function(z){ return z.no === no || shown(z.no) === no; })[0] || designs.filter(function(z){ return z.base === no; })[0] || null; }
 function rnColOk(c){ return /^\d{1,2}$/.test(String(c || '').trim()) && +c > 0; }
+// 19 Dec 2026 (Abbas: "entering a design number should immediately pull up that customer's price"): the rate of a return line = what THIS
+// customer paid for that design on his newest green-pressed invoice (read from the saved bills, newest first, up to 12 bills, kept per customer
+// for 10 min); none found = the general price as before. A rate typed by hand is never overwritten.
+var RNP = {};
+function rnNoKey(no){ return String(no || '').trim().toUpperCase().replace(/^S[JH]\s*-?\s*/, ''); }
+function rnCustPrices(name){ var k = nmKey(name); if (!k) return Promise.resolve(null); var c = RNP[k];
+  if (c && (c.p || Date.now() - c.at < 600000)) return c.p || Promise.resolve(c.map);
+  RNP[k] = c = { at: Date.now(), map: {} };
+  c.p = (async function(){ try {
+      var L = BS.list; if (!L || !L.length) { var j = await bsCall({ op: 'list' }); if (j.ok) { BS.list = L = j.bills || []; } }
+      L = (L || []).filter(function(b){ return b && b.type === 'inv' && b.status === 'included' && nmKey(b.name) === k; })
+        .sort(function(a, b){ return String(b.updated || b.date || '') > String(a.updated || a.date || '') ? 1 : -1; }).slice(0, 12);
+      for (var i = 0; i < L.length; i++) { try { var g = await bsCall({ op: 'get', ref: L[i].ref }); if (!g.ok) continue; var sn = JSON.parse(g.data || '{}'), put = function(no, r){ var nk = rnNoKey(no); r = n2(r); if (nk && r > 0 && !c.map[nk]) c.map[nk] = { rate: r, ref: L[i].ref }; };
+          ((sn.d && sn.d.sold) || []).forEach(function(x){ put(x.no, x.rate); var dz = byNo(x.no); if (dz) put(dz.base, x.rate); });
+          (sn.cols || []).forEach(function(x){ put(x.no, x.rate); put(x.base, x.rate); });
+          (sn.lines || []).forEach(function(x){ if (!x.manual) put(x.no, x.rate); });
+          ((sn.d && sn.d.man) || []).forEach(function(m){ put(m.fz || (String(m.d || '').trim().replace(/^S[JH]\s*-?\s*/i, '').match(/^\d[\d-]*[A-Za-z]?/) || [''])[0], m.r); });
+        } catch(e){} }
+    } catch(e){}
+    c.at = Date.now(); c.p = null; return c.map; })();
+  return c.p; }
+function rnCustRate(d, it){ var c = RNP[nmKey(d && d.name)], dz = rnDz(it.no); if (!c || !c.map) return null; return (dz && (c.map[rnNoKey(dz.no)] || c.map[rnNoKey(dz.base)])) || c.map[rnNoKey(it.no)] || null; }
+// fills the rate of line i from the customer's own price (or the general price); only while the rate is empty or was filled by the app
+function rnAutoRate(d, i){ var it = d && d.items && d.items[i]; if (!it || !String(it.no || '').trim() || (it.rate && !it.rateBy)) return;
+  var cp = rnCustRate(d, it), dz = rnDz(it.no), r = '', by = '';
+  if (cp) { r = String(cp.rate); by = cp.ref; } else if (dz && prices[dz.no] > 0) { r = String(prices[dz.no]); by = 'price'; }
+  if (!r) return; it.rate = r; it.rateBy = by; var el = document.querySelector('#bform input[data-ri="' + i + '"][data-f="rate"]'); if (el && document.activeElement !== el) el.value = r;
+  var nt = document.querySelector('#bform [data-rnr="' + i + '"]'); if (nt) nt.textContent = rnRateNote(d, it); }
+function rnRateNote(d, it){ return it.rateBy && it.rateBy !== 'price' ? 'Rate ' + it.rate + ' = ' + ((d.name || '').trim() || 'this customer') + "'s price on " + it.rateBy + ' · سعر العميل' : it.rateBy === 'price' ? 'Rate ' + it.rate + ' = the price list (no sale of this design to ' + ((d.name || '').trim() || 'this customer') + ' found)' : ''; }
+function rnLookup(d, i){ rnAutoRate(d, i); var it = d.items[i]; if (!(d.name || '').trim() || !String(it.no || '').trim()) return;
+  rnCustPrices(d.name).then(function(){ if (B.rn === d && d.items[i] === it) { rnAutoRate2(d, i); preview(); } }); }
+function rnAutoRate2(d, i){ var it = d.items[i]; if (it.rateBy === 'price' && rnCustRate(d, it)) { it.rate = ''; } rnAutoRate(d, i); }
 function rnPicker(it, i){ var dz = rnDz(it.no), o = '<div class="rnpick" data-rnp="' + i + '">'; if (!dz || dz.sample) return o + (dz && dz.sample ? '<small>Sample — 1 piece</small>' : String(it.no || '').trim() ? '<small>SJ-' + esc(String(it.no).replace(/^S[JH]\s*-?\s*/i, '')) + ' is not on READY now — type its colour NUMBER (1, 2, 3…) as on the card photo.</small>' : '') + '</div>';
   var ph = (dz.photos || []).filter(function(p){ return p.nums && p.nums.length; })[0], on = rnGroup(B.rn, i).map(function(j){ return String(B.rn.items[j].c); });
   return o + (ph ? '<img data-rnph="' + esc(dz.no) + '" alt="">' : '') + '<div class="rncols">' + dz.colours.map(function(n){ return '<button type="button" data-ric="' + i + '" data-c="' + n.c + '" class="' + (on.indexOf(String(n.c)) >= 0 ? 'on' : '') + '">' + n.c + '<small>' + n.pcs + ' pcs</small></button>'; }).join('') +
@@ -1533,11 +1565,12 @@ function drawForm(){
   } else if (k === 'rn') {
     h += '<div class="bsec">Returned goods · البضاعة المرتجعة <small>(the pieces go back on the Trello card of that colour on <b>Return &amp; share</b>)</small></div>';
     h += '<div class="rnfrom"><button type="button" id="rnpick">📄 Pick from a saved invoice · من فاتورة</button>' + (d.inv ? '<span>Against <b>' + esc(d.inv) + '</b></span>' : '') + '</div><div id="rnlist" hidden></div>';
+    if (!d.pad10 && !rnLocked(d) && d.status !== 'included') { d.pad10 = 1; d.items = d.items || []; while (d.items.length < 10) d.items.push({ no: '', c: '', pcs: '', rate: '' }); }   // 19 Dec 2026 (Abbas): a return opens with 10 lines ready to fill
     h += (d.items || []).map(function(it, i){ var fixed = rnFixed(it);
       return '<div class="rnrow">' + (fixed ? '<span class="rnd"><b>SJ-' + esc(it.no) + '</b> · colour ' + esc(it.c) + (it.max ? '<small>sold ' + it.max + '</small>' : '') + '</span>'
         : '<input data-ri="' + i + '" data-f="no" value="' + esc(it.no || '') + '" placeholder="Design no."><input data-ri="' + i + '" data-f="c" inputmode="numeric" pattern="[0-9]*" value="' + esc(it.c || '') + '" placeholder="Colour no." class="' + (it.c && !rnColOk(it.c) ? 'badc' : '') + '">') +
-        '<input data-ri="' + i + '" data-f="pcs" inputmode="numeric" value="' + esc(it.pcs || '') + '" placeholder="Pcs back"><input data-ri="' + i + '" data-f="rate" inputmode="decimal" value="' + esc(it.rate || '') + '" placeholder="Rate"><button type="button" data-rmi="' + i + '" aria-label="remove">✕</button></div>' + (fixed || rnHead(d, i) !== i ? '' : rnPicker(it, i)); }).join('');
-    h += '<button type="button" class="badd" id="addri">+ Add design by hand</button>';
+        '<input data-ri="' + i + '" data-f="pcs" inputmode="numeric" value="' + esc(it.pcs || '') + '" placeholder="Pcs back"><input data-ri="' + i + '" data-f="rate" inputmode="decimal" value="' + esc(it.rate || '') + '" placeholder="Rate"><button type="button" data-rmi="' + i + '" aria-label="remove">✕</button></div>' + (fixed ? '' : '<small class="rnrate" data-rnr="' + i + '">' + esc(rnRateNote(d, it)) + '</small>') + (fixed || rnHead(d, i) !== i ? '' : rnPicker(it, i)); }).join('');
+    h += '<button type="button" class="badd" id="addri">+ Add 10 more lines · ١٠ أسطر</button>';
     h += '<div class="bgrid">' + field('Old balance (AED) · رصيد سابق', inp('open', d.open, 'num', '0')) + field('Note · ملاحظة', inp('note', d.note, 'text', 'Optional')) + '</div>';
     h += '<label class="bchk"><input type="checkbox" data-k="vat"' + (d.vat ? ' checked' : '') + '> VAT 5% on the return · ضريبة ٥٪</label>';
     h += '<div class="btot" id="btot"></div><p class="bwarn" id="bunp"></p>';
@@ -1595,10 +1628,11 @@ function onForm(e){
   else if (t.dataset.mn != null) { (d.man = d.man || [])[+t.dataset.mn][t.dataset.f] = t.value; }
   else if (t.dataset.ri != null) { var it0 = d.items[+t.dataset.ri], was0 = it0[t.dataset.f];
     if ((t.dataset.f === 'pcs' || t.dataset.f === 'rate') && rnHead(d, +t.dataset.ri) === +t.dataset.ri) rnGroup(d, +t.dataset.ri).forEach(function(j){ var x = d.items[j]; if (x === it0 || String(x[t.dataset.f] || '') !== String(was0 || '')) return; x[t.dataset.f] = t.value; var inp2 = document.querySelector('#bform input[data-ri="' + j + '"][data-f="' + t.dataset.f + '"]'); if (inp2) inp2.value = t.value; });
-    it0[t.dataset.f] = t.value; if (t.dataset.f === 'no' || t.dataset.f === 'c') it0.card = '';
-    if (t.dataset.f === 'no') { var dz0 = rnDz(t.value), pk = document.querySelector('#bform [data-rnp="' + t.dataset.ri + '"]'); if (dz0 && !it0.rate && prices[dz0.no] > 0) { it0.rate = String(prices[dz0.no]); var ri = document.querySelector('#bform input[data-ri="' + t.dataset.ri + '"][data-f="rate"]'); if (ri) ri.value = it0.rate; }
+    it0[t.dataset.f] = t.value; if (t.dataset.f === 'no' || t.dataset.f === 'c') it0.card = ''; if (t.dataset.f === 'rate') { it0.rateBy = ''; var nr0 = document.querySelector('#bform [data-rnr="' + t.dataset.ri + '"]'); if (nr0) nr0.textContent = ''; } if (t.dataset.f === 'no' && it0.rateBy) it0.rate = '';
+    if (t.dataset.f === 'no') { var dz0 = rnDz(t.value), pk = document.querySelector('#bform [data-rnp="' + t.dataset.ri + '"]'); rnLookup(d, +t.dataset.ri);
       if (pk) { var tmp = document.createElement('div'); tmp.innerHTML = rnPicker(it0, +t.dataset.ri); pk.replaceWith(tmp.firstChild); rnPhotos(); } } }
   else if (t.dataset.k) { d[t.dataset.k] = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.dataset.k === 'name' && d === B.rn && e.type === 'change') (d.items || []).forEach(function(it, j){ if (it.rateBy) { it.rate = ''; it.rateBy = ''; } if (String(it.no || '').trim() && !rnFixed(it)) rnLookup(d, j); });   // 19 Dec 2026: the name typed after the designs → their prices follow the customer
     if (t.dataset.k === 'date') d.dateSet = 1;
     if (k !== 'pv' && t.dataset.k === 'open') { d.openTyped = true; custHint(); }
     if (k !== 'pv' && t.dataset.k === 'name' && (d.name || '').trim().toUpperCase() !== (d.lookName || '')) { d.cust = undefined; d.saved = null; clearTimeout(CU.t); CU.t = setTimeout(custLook, 700); custHint(); } }
@@ -1794,7 +1828,7 @@ $('bform').addEventListener('click', function(e){ var d = B[B.mode];
   if (e.target.closest('[data-vfix]')) { vchFix(B.mode, d); return; }
   if (e.target.closest('[data-vundo]')) { vchUndo(d); return; }
   if (e.target.id === 'addex') { d.extras.push({ d: '', a: '' }); redraw(); }
-  if (e.target.id === 'addri') { (d.items = d.items || []).push({ no: '', c: '', pcs: '', rate: '' }); redraw(); var ri = document.querySelectorAll('#bform input[data-ri][data-f="no"]'); if (ri.length) ri[ri.length - 1].focus(); }
+  if (e.target.id === 'addri') { d.items = d.items || []; for (var q10 = 0; q10 < 10; q10++) d.items.push({ no: '', c: '', pcs: '', rate: '' }); var nFirst = d.items.length - 10; redraw(); var rf = document.querySelector('#bform input[data-ri="' + nFirst + '"][data-f="no"]'); if (rf) { rf.focus(); return; } var ri = document.querySelectorAll('#bform input[data-ri][data-f="no"]'); if (ri.length) ri[ri.length - 1].focus(); }
   if (e.target.dataset.rmi != null) { d.items.splice(+e.target.dataset.rmi, 1); redraw(); }
   var rc0 = e.target.closest('[data-ric]'), ra0 = e.target.closest('[data-ricall]'); if (rc0 || ra0) { rnPickCol(d, +(rc0 || ra0).dataset[rc0 ? 'ric' : 'ricall'], rc0 ? rc0.dataset.c : 0, !!ra0); redraw(); soon(); return; }
   if (e.target.id === 'rnpick') rnPick();
@@ -1885,7 +1919,7 @@ function bsSnap(k){ var d = B[k]; if (!d || !d.ref || k === 'memo' || k === 'cat
   var st = {}, pr = {}, c = null, lines = [];
   if (k === 'inv') { c = invCalc(d); if (!c.lines.length) return null; Object.keys(state).forEach(function(x){ var f = frozen(x); if (f) st[x] = f; }); Object.keys(byDesign()).forEach(function(no){ if (prices[no] > 0) pr[no] = prices[no]; });
     lines = c.lines.map(function(l){ return { no: l.no, desc: l.desc, sub: l.sub, qty: l.qty, rate: l.rate, amount: l.amount, manual: !!l.manual }; }); }
-  else if (k === 'rn') { c = rnCalc(d); if (!(d.items || []).length) return null; }
+  else if (k === 'rn') { c = rnCalc(d); if (!(d.items || []).some(function(it){ return String(it.no || '').trim(); })) return null; }
   else if (!n2(d.amount) && !(d.name || '').trim()) return null;
   var cols = k === 'inv' ? colLines().filter(function(l){ return l.qty > 0; }).map(function(l){ var dz = byNo(l.no); return { no: l.no, base: dz ? dz.base : l.no, card: dz ? dz.id : '', c: l.c, qty: l.qty, rate: l.rate }; }) : [];   // 19 Oct: colour by colour, so a RETURN can be picked from this invoice later
   return { v: 1, k: k, d: d, state: st, prices: pr, cards: cardsOf(), dl: dlv(), lines: lines, cols: cols, total: (k === 'inv' || k === 'rn') ? c.total : n2(d.amount), name: (d.name || $('name').value || '').trim(), date: d.date || today() }; }
