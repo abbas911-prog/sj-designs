@@ -1019,7 +1019,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-19b';
+var VER = '2026-12-19c';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1504,7 +1504,20 @@ function rnKey(it){ var dz = rnDz(it.no); return dz && !dz.sample ? 'c' + dz.id 
 // 7 Nov 2026 (Abbas: RET-0006 still not on Matiullah's statement): the shared return was opened again on a phone and its line changed — the edit
 // saved over it (91289 colour 3 · 4 pcs · 180 became a bare "91289", total 0.00), so its repair button could only add 0. A return keeps what it shared
 // (`d.done`: its lines + total, set at Return & share) and is locked from then on; the repair buttons always use what was shared.
-function rnLocked(d){ return !!d && d.status === 'included' && !!d.done; }
+// 19 Dec 2026 (Abbas: Muhammad typed a NEW return of 35 pcs over RET-0006 — shared on 4 Nov, before returns kept `d.done`, so it was never locked):
+// a shared return with no `d.done` gets what it really shared (RN_ORIG, as on the customer's statement), else what it shows now — and is locked.
+// Lines typed over it afterwards are offered as a NEW return (`rnDrift`, button `data-rnmove`); the old one goes back to what it shared.
+var RN_ORIG = { 'RET-0006': { items: [{ no: '91289', c: '3', pcs: 4, rate: 180 }], total: 720 } };
+function rnLocked(d){ if (!d || d.status !== 'included') return false;
+  if (!d.done) d.done = RN_ORIG[d.ref] ? JSON.parse(JSON.stringify(RN_ORIG[d.ref])) : { items: JSON.parse(JSON.stringify(d.items || [])), total: rnCalc(d).total };
+  return true; }
+function rnSig(items){ return JSON.stringify((items || []).filter(function(it){ return String(it.no || '').trim(); }).map(function(it){ return [String(it.no).trim(), String(it.c || ''), n2(it.pcs), n2(it.rate)]; })); }
+function rnDrift(d){ return rnLocked(d) && rnSig(d.items) !== rnSig(d.done.items) ? (d.items || []).filter(function(it){ return String(it.no || '').trim(); }) : null; }
+function rnMove(){ var d = B.rn, lines = rnDrift(d); if (!lines) return; var nm = d.name || '';
+  d.items = JSON.parse(JSON.stringify(d.done.items)); clearTimeout(BS.t); bsSave(true);   // the shared return goes back to what it shared (statement, stock sheet)
+  keepNo('rn', d.ref); var n = freshDoc('rn'); n.name = nm; n.items = JSON.parse(JSON.stringify(lines)).map(function(it){ delete it.rateBy; it.hand = 1; return it; });
+  n.pad10 = 1; while (n.items.length < 10) n.items.push({ no: '', c: '', pcs: '', rate: '' }); B.rn = n; redraw(); stkShow(); bsMark('');
+  uiToast('✓ ' + lines.length + ' lines moved to the new return ' + n.ref + ' — ' + d.ref + ' is back as it was shared. Check them, then Return & share.'); }
 function rnShared(d){ return d && d.done ? Object.assign({}, d, { items: d.done.items }) : d; }
 function rnFixed(it){ return !!it.card && !!it.c && !it.hand; }   // a line from a saved invoice (its colour is fixed); a line typed / tapped here has hand: 1
 function rnGroup(d, i){ var it = d && d.items && d.items[i]; if (!it || rnFixed(it)) return []; var k = rnKey(it), out = [];
@@ -1604,7 +1617,8 @@ function drawForm(){
     var sz = (d.sold || []).filter(function(l){ return !(l.rate > 0); }), when = d.soldAt ? new Date(d.soldAt) : null;
     f.insertAdjacentHTML('afterbegin', '<div class="gmark" id="gmark">✅ <b>' + esc(d.ref) + ' — green button pressed · تم التأكيد</b><small>' + (when ? when.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (d.soldBy ? ' · by ' + esc(d.soldBy) : '') + ' · ' : '') + '<span id="gmstk">pieces taken off Trello</span> · on ' + esc(d.name || 'the customer') + '\'s statement · in 50-50. It cannot be changed here; to change it press Undo (puts the pieces back) and make it again.</small>'
       + (sz.length ? '<span class="zero">⚠ Sold with NO PRICE: ' + sz.map(function(l){ return 'SJ-' + esc(shown(l.no)) + ' C' + l.c + ' · ' + l.pcs + ' pcs'; }).join(', ') + ' — the statement and 50-50 have 0 for ' + (sz.length > 1 ? 'them' : 'it') + '. Type the price in 50-50 (the red line), and ask Abbas to fix the statement.</span>' : '') + '</div>'); }
-  if (k === 'rn' && rnLocked(d)) { f.querySelectorAll('input,select,textarea,button').forEach(function(x){ if (!x.closest('.bco')) x.disabled = true; });
+  if (k === 'rn' && rnLocked(d)) { var dr = rnDrift(d); f.querySelectorAll('input,select,textarea,button').forEach(function(x){ if (!x.closest('.bco')) x.disabled = true; });
+    if (dr) f.insertAdjacentHTML('afterbegin', '<div class="stk bad">⚠ <b>' + dr.length + ' line' + (dr.length > 1 ? 's were' : ' was') + ' typed over ' + esc(d.ref) + ', which was already shared on ' + esc(d.date || '') + '.</b><small>A new return needs its own number — this puts the lines into a NEW return (nothing is lost) and ' + esc(d.ref) + ' goes back to what it shared (' + amt(d.done.total) + '). · مرتجع جديد برقم جديد</small><div class="vbtn"><button type="button" class="vgo" data-rnmove="1">Make them a NEW return · ' + esc(nextRef('rn')) + '</button></div></div>');
     f.insertAdjacentHTML('afterbegin', '<div class="stk ok">🔒 <b>' + esc(d.ref) + ' was shared — it cannot be changed.</b><small>For more pieces back make a new return. · تم التأكيد — لا يمكن التعديل</small><div class="vbtn"><button type="button" class="vgo" data-vnew="1">＋ New return · مرتجع جديد</button></div></div>'); }
   if (k !== 'pv') { var ni = f.querySelector('input[data-k="name"]'); if (ni) { ni.setAttribute('list', 'custnames'); ni.setAttribute('autocomplete', 'off'); } custHint(); slkPaint(k, d); if (k === 'inv') { gmarkStock(); slkAuto(k, d); } if (d.name && (d.cust === undefined || (d.cust.found && custLive(k, d) && Date.now() - (d.cust.at || 0) > 60000))) custLook(); }
 }
@@ -1824,6 +1838,7 @@ $('bform').addEventListener('input', onForm); $('bform').addEventListener('chang
 $('bform').addEventListener('click', function(e){ var d = B[B.mode];
   if (e.target.closest('[data-slk]') && d) { slkPost(B.mode, d, true); return; }
   var cu = e.target.closest('[data-cuse]'); if (cu && d) { d.name = cu.dataset.cuse; d.cust = undefined; d.openTyped = false; var ni = document.querySelector('#bform input[data-k="name"]'); if (ni) ni.value = d.name; custHint(); custLook(); return; }
+  if (e.target.closest('[data-rnmove]')) { rnMove(); return; }
   if (e.target.closest('[data-vnew]')) { if (d && d.editing) vchUndo(d); $('dnew').click(); return; }
   if (e.target.closest('[data-vfix]')) { vchFix(B.mode, d); return; }
   if (e.target.closest('[data-vundo]')) { vchUndo(d); return; }

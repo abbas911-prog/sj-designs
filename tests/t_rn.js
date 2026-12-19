@@ -100,13 +100,11 @@ const srv = http.createServer((rq, rs) => { let u = rq.url.split('?')[0]; if (u 
   await pg.evaluate(() => { window.__sj.B().rn = { ref: 'RET-0006', date: '2026-11-04', name: 'MAMA', open: '281503', note: '', vat: false, inv: '', items: [{ no: '91289', c: '', pcs: '', rate: '', card: '' }], status: 'included', doneDev: 'seklcj' }; window.__sj.setMode('rn'); });
   await pg.waitForTimeout(500);
   const wmsg = []; const onW = d => wmsg.push(d.message()); pg.on('dialog', onW);
-  await pg.click('#stk button[data-rn="stmt"]'); await pg.waitForTimeout(700);
-  out.push(['wiped return (0.00): Add to statement says to type the line again, sends nothing', wmsg.some(m => /shows 0\.00/.test(m)) && custPosts.length === nW]);
-  const wi = await pg.$$('.rnrow input'); out.push(['… and that older return can still be typed (it kept nothing to lock)', wi.length >= 4 && !(await wi[2].evaluate(e => e.disabled))]);
-  await wi[1].fill('3'); await wi[2].fill('4'); await wi[3].fill('180'); await wi[3].dispatchEvent('input'); await pg.waitForTimeout(700);
   await pg.click('#stk button[data-rn="stmt"]'); await pg.waitForTimeout(1200); pg.off('dialog', onW);
+  // 19 Dec 2026: an old shared return with nothing kept is locked and goes back to what it shared (RET-0006 = 91289 C3 · 4 pcs · 180 = 720)
   const w6 = custPosts.slice(nW).filter(p => /RET-0006/.test(p.ref || ''));
-  out.push(['typed again: -720 goes on the statement under the first phone\'s id, then the return is locked', w6.length === 1 && w6[0].id === 'rn:RET-0006:seklcj' && w6[0].adj === -720 && await pg.evaluate(() => { const i = document.querySelector('#bform input[data-f="pcs"]'); return !!i && i.disabled; })]);
+  out.push(['old RET-0006: Add to statement sends what it shared, -720, under the first phone\'s id', w6.length === 1 && w6[0].id === 'rn:RET-0006:seklcj' && w6[0].adj === -720]);
+  out.push(['… and it is locked (no typing over a shared return)', await pg.evaluate(() => { const i = document.querySelector('#bform input[data-f="pcs"]'); return !!i && i.disabled; })]);
   await pg.screenshot({ path: path.join(__dirname, 'shot-rn.png'), fullPage: false });
   out.forEach(o => console.log((o[1] ? 'PASS ' : 'FAIL ') + o[0])); console.log('errors:', errs.slice(0, 5));
   await br.close(); srv.close();
