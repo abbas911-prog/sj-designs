@@ -794,6 +794,15 @@ function parseTitle(t){
     while ((pm = pre.exec(tail))) if (!/^[\s=:._,\-…]*$/.test(tail.slice(ce, pm.index))) pl.push(pm);
     if (pl.length && gsum() + pl.reduce(function(a, m){ return a + +m[1]; }, 0) === total) {
       pl.forEach(function(m){ gp.push({ at: m.index, rw: [''], v: [+m[1]] }); }); gp.sort(function(a, b){ return a.at - b.at; }); }
+  } else if (total != null) {
+    // 19 Dec 2026 (Abbas, SJ-45871 "colour= (5) ,,,(2/2/3/2)_(0)": "the one colour, it's not coming in the count for me to select this color"): the
+    // slashed groups already make the total, but the card names MORE colours - plain "(0)" groups after them are those colours, at 0 pcs (kept for a
+    // return). Same rule in stock.py.
+    var nc0 = +((tail.match(/colou?rs?\.?\s*=?\s*\(\s*(\d+)\s*\)/i) || [])[1] || 0), cw0 = tail.match(/^colou?rs?/i), ce0 = cw0 ? cw0[0].length : 0, pz = [], pm0, pre0 = /\(\s*(\d+)\s*\)/g;
+    while ((pm0 = pre0.exec(tail))) if (!/^[\s=:._,\-…]*$/.test(tail.slice(ce0, pm0.index))) pz.push(pm0);
+    var nNow = gp.reduce(function(a, x){ return a + x.v.length; }, 0);
+    if (nc0 && pz.length && pz.every(function(m){ return +m[1] === 0; }) && nNow + pz.length === nc0) {
+      pz.forEach(function(m){ gp.push({ at: m.index, rw: [''], v: [0] }); }); gp.sort(function(a, b){ return a.at - b.at; }); }
   }
   // 30 Oct 2026 (Abbas, SJ-83942 "Sj 83942 (8pcs) 1 colour": "it has colour 1, I've written it already"): one colour and no count bracket = it holds the whole total
   if (!gp.length && total != null && /(^|[^\d])1\s*colou?rs?\b|colou?rs?\s*[.=:_\-]*\s*\(?\s*1\s*\)?(?!\s*[\d\/])/i.test(s)) gp.push({ at: tail.length, rw: [''], v: [total] });
@@ -1010,7 +1019,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-17b';
+var VER = '2026-12-19a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;

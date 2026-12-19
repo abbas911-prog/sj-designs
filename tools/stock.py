@@ -58,6 +58,18 @@ def parse(t):
                 a, b = off + m.start(1), off + m.end(1)
                 grp.append((m.start(), [[int(m.group(1)), (a, b) if b <= len(t) else None, True]]))
             grp.sort(key=lambda x: x[0])
+    # 19 Dec 2026 (Abbas, SJ-45871 "colour= (5) ,,,(2/2/3/2)_(0)": a 5th colour kept at 0 for a return - "it's not coming in the count for me to
+    # select this color"): when the slashed groups already make the total but the card names MORE colours ("colour = (5)"), plain "(0)" groups
+    # after them are those colours, at 0 pcs (a 0 never changes the total). Same rule in memo.html.
+    elif total is not None:
+        nc = re.search(r'colou?rs?\.?\s*=?\s*\(\s*(\d+)\s*\)', tail, re.I)
+        ct = re.match(r'colou?rs?', tail, re.I); ce = ct.end() if ct else 0
+        pl = [m for m in re.finditer(r'\(\s*(\d+)\s*\)', tail) if not re.fullmatch(r'[\s=:._,\-…]*', tail[ce:m.start()])]
+        if nc and pl and all(int(m.group(1)) == 0 for m in pl) and sum(len(gc) for _, gc in grp) + len(pl) == int(nc.group(1)):
+            for m in pl:
+                a, b = off + m.start(1), off + m.end(1)
+                grp.append((m.start(), [[0, (a, b) if b <= len(t) else None, True]]))
+            grp.sort(key=lambda x: x[0])
     # 30 Oct 2026 (Abbas, SJ-83942 "Sj 83942 (8pcs) 1 colour": "it has colour 1, I've written it already"): one colour and no count bracket =
     # that colour holds the whole total (a sale then changes only the total, "(8pcs)" → "(4pcs)")
     if not grp and total is not None and re.search(r'(?<!\d)1\s*colou?rs?\b|colou?rs?\s*[.=:_\-]*\s*\(?\s*1\s*\)?(?!\s*[\d/])', s, re.I):

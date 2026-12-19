@@ -79,3 +79,11 @@ assert cards['M']['idList'] == st.MUKHAWAR and 'moved back to MUKHAWAR' in comme
 assert cards['N']['name'] == 'SJ = **31048** (9) pcs ,,, colors = (2) ,,,,(4/5)', cards['N']
 r8 = st.run({'op': 'retbill', 'ref': 'RET-0901', 'dev': 'd1', 'lines': [{'card': 'A', 'no': '48293', 'c': 1, 'pcs': 1}]})   # a READY card sold out earlier still goes back to READY
 print('MUKHAWAR: sold like READY, sold out -> FINISH, return -> back to MUKHAWAR, found by number — ok')
+
+# 19 Dec 2026 (SJ-45871): a 5th colour written as a separate "(0)" for a return counts when the card names 5 colours
+_p = st.parse('Sj = **(45871)** (9) pcs colour= (5) ,,,(2/2/3/2)_(0)')
+assert _p['ok'] and [c[0] for c in _p['cells']] == [2, 2, 3, 2, 0] and _p['gsz'] == [4, 1], _p
+assert st.rewrite('Sj = **(45871)** (9) pcs colour= (5) ,,,(2/2/3/2)_(0)', _p, [2, 2, 3, 2, 4]) == 'Sj = **(45871)** (13) pcs colour= (5) ,,,(2/2/3/2)_(4)'
+_q = st.parse('Sj = **(18634)** (40) pcs ....color = (4)...(8/12/8/12)')
+assert [c[0] for c in _q['cells']] == [8, 12, 8, 12]
+print('a (0) colour kept for a return: counted as colour 5, a return fills it — ok')
