@@ -69,7 +69,7 @@ function tickDue(name, mins) {
 // bills are read on their own, short mark (`goods5`, every 5 min = one Slack call) and AT ONCE when Slack's push says a message was written in
 // #purchasebill-factory (`GOODS_EV`, day and night); the other accounts work (copies between the sheets) stays hourly.
 var GOODS_EV = false;
-function doPost(e) { try { return doPost0(e); } finally { try { if (GOODS_EV || /^(live|cust|bills|orders|cchat|vault)$/.test(String(UF.src))) acctGoodsTick(PropertiesService.getScriptProperties(), GOODS_EV); } catch (g) {} GOODS_EV = false; try { ufFlush(); } catch (x) {} } }
+function doPost(e) { try { return doPost0(e); } finally { try { if (GOODS_EV || /^(live|cust|bills|orders|cchat|vault)$/.test(String(UF.src))) acctGoodsTick(PropertiesService.getScriptProperties(), GOODS_EV); } catch (g) {} GOODS_EV = false; try { if (CL_RV_EV) { CacheService.getScriptCache().remove('CL_RV'); var clP = PropertiesService.getScriptProperties(); clRv(clP, clP.getProperty('SLACK_BOT_TOKEN')); } } catch (c2) {} CL_RV_EV = false; try { ufFlush(); } catch (x) {} } }
 function doPost0(e) {
   try {
     var b = JSON.parse(e.postData.contents); UF.src = b.type === 'event_callback' ? 'slack-event' : String(b.job || b.type || '?');
@@ -77,7 +77,8 @@ function doPost0(e) {
     // 15 Oct 2026: Slack's Event Subscriptions point here. The event is only a nudge ("something was written in a channel"): it makes every
     // phone's next poll re-read Slack at once. Nothing in it is trusted or stored, so a fake one can only cause an extra re-read.
     if (b.type === 'url_verification' && b.challenge) return ContentService.createTextOutput(String(b.challenge)).setMimeType(ContentService.MimeType.TEXT);
-    if (b.type === 'event_callback') { var cE = CacheService.getScriptCache(), eid = String(b.event_id || '').slice(0, 40); if (eid && cE.get('FEV_' + eid)) return out({ ok: true }); if (eid) cE.put('FEV_' + eid, '1', 3600); try { var evc = b.event || {}; if (evc.type === 'message') { var evcid = facCardOf(P, evc); if (!b.fw) facNudge(P, evcid); if (/^[0-9a-f]{24}$/.test(evcid || '') && evc.ts) { var evh = {}; evh[evcid] = String(evc.ts); facHotAdd(P, evh); } } } catch (x) {} /* 31 Oct 2026: a Slack event on a card's chat makes it hot */ try { facBump(); cE.put('FAC_EV_AT', String(Date.now()), 900); if (!P.getProperty('FAC_EVENTS_ON')) P.setProperty('FAC_EVENTS_ON', String(Date.now())); } catch (x) {} try { var evg = b.event || {}; if (evg.type === 'message' && evg.channel === (P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH)) GOODS_EV = true; } catch (x) {} try { var evm = b.event || {}; if (evm.type === 'message' && evm.channel === CC_CH) { var cEE = CacheService.getScriptCache(); cEE.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEE, 'CC_HIST'); var rk = ''; try { var hh = ccHist(P.getProperty('SLACK_BOT_TOKEN'), true).filter(function (m) { return m.ts === (evm.thread_ts || evm.ts); })[0]; rk = hh ? ccKey(ccName(hh.text)) : ''; } catch (x) {} ccNudge(P, rk); if (evm.thread_ts) ccNudge(P, 'O' + evm.thread_ts); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && evm.channel === GD_CH) { var cEG = CacheService.getScriptCache(); cEG.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEG, 'GD_HIST'); ccNudge(P, 'G' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && dmIsCh(P, evm.channel)) { var cED = CacheService.getScriptCache(); cED.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); cED.remove('DM_HIST_' + evm.channel); ccNudge(P, 'D' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } } catch (x) {} try { if ((b.event || {}).type === 'message') facNotifyScan(P, 'event'); } catch (x) {} try { facWarm(P, b.event || {}); } catch (x) {} return out({ ok: true }); }
+    if (b.type === 'event_callback') { var cE = CacheService.getScriptCache(), eid = String(b.event_id || '').slice(0, 40); if (eid && cE.get('FEV_' + eid)) return out({ ok: true }); if (eid) cE.put('FEV_' + eid, '1', 3600); try { var evc = b.event || {}; if (String(evc.channel || '') === (P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH) && !evc.thread_ts) GOODS_EV = true;   /* 16 Dec 2026: a new cost bill is read the second Slack says it was posted */
+ if (evc.type === 'message') { var evcid = facCardOf(P, evc); if (!b.fw) facNudge(P, evcid); if (/^[0-9a-f]{24}$/.test(evcid || '') && evc.ts) { var evh = {}; evh[evcid] = String(evc.ts); facHotAdd(P, evh); } } } catch (x) {} /* 31 Oct 2026: a Slack event on a card's chat makes it hot */ try { facBump(); cE.put('FAC_EV_AT', String(Date.now()), 900); if (!P.getProperty('FAC_EVENTS_ON')) P.setProperty('FAC_EVENTS_ON', String(Date.now())); } catch (x) {} try { var evg = b.event || {}; if (evg.type === 'message' && evg.channel === (P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH)) GOODS_EV = true; } catch (x) {} try { var evm = b.event || {}; if (evm.type === 'message' && evm.channel === CC_CH) { var cEE = CacheService.getScriptCache(); cEE.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEE, 'CC_HIST'); var rk = ''; try { var hh = ccHist(P.getProperty('SLACK_BOT_TOKEN'), true).filter(function (m) { return m.ts === (evm.thread_ts || evm.ts); })[0]; rk = hh ? ccKey(ccName(hh.text)) : ''; } catch (x) {} ccNudge(P, rk); if (evm.thread_ts) ccNudge(P, 'O' + evm.thread_ts); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && evm.channel === GD_CH) { var cEG = CacheService.getScriptCache(); cEG.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEG, 'GD_HIST'); ccNudge(P, 'G' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && dmIsCh(P, evm.channel)) { var cED = CacheService.getScriptCache(); cED.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); cED.remove('DM_HIST_' + evm.channel); ccNudge(P, 'D' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } } catch (x) {} try { if ((b.event || {}).type === 'message') facNotifyScan(P, 'event'); } catch (x) {} try { facWarm(P, b.event || {}); } catch (x) {} return out({ ok: true }); }
     var pw = P.getProperty('MEMO_PASSWORD'), gh = P.getProperty('GH');
     if (!pw) return out({ ok: false, error: 'Relay not set up (script properties missing)' });
     if (b.job === 'fastchk') {                                // 16 Oct 2026: the FAST LANE worker (Cloudflare) asks "is this phone key right?" - key = sha256("sjfast|" + password)
@@ -109,6 +110,7 @@ function doPost0(e) {
     if (b.job === 'dorder') return dorder(b.req, P);
     if (b.job === 'cust') return cust(b.req, P);
     if (b.job === 'cash') return cashPost(b.req, P);
+    if (b.job === 'cashlive') return cashLive(b.req, P);   // 17 Dec 2026: the cash box and the live cash entries (CASH LIVE in SJTC10DEC)
     if (b.job === 'cchat') return cchat(b.req, P);
     if (b.job === 'bills') return bills(b.req, P);           // 18 Oct 2026: saved bills (drafts a phone can reopen and change)
     if (b.job === 'timo') return timo(b.req, P);         // 19 Oct 2026: Timo planner (owner phones) - one saved copy, synced between his phone and iPad
@@ -129,7 +131,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-20a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-20b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1135,7 +1137,7 @@ function fac0(reqText, P) {
         return { id: c.id, name: c.name, l: c.idList, pos: c.pos, url: c.shortUrl, img: img, f: f, at: c.dateLastActivity, due: c.due ? String(c.due).slice(0, 10) : '', lb: (c.labels || []).filter(function (l) { return l.name; }).map(function (l) { return { n: l.name, c: l.color || '' }; }) };
       });
       var res = { ok: true, t: Date.now(), lists: FAC.LISTS, show: listIds, cards: outc, w: !!wtok, th: {}, tg: !!P.getProperty('TG_FACTORY_TOKEN') };
-      try { bigPut(cache, 'FAC_LIST', JSON.stringify(res), 25); bigPut(cache, 'FAC_LIST_L', JSON.stringify(res), 3600); } catch (e) {}
+      try { bigPut(cache, 'FAC_LIST', JSON.stringify(res), 60);   /* 17 Dec 2026: 25 -> 60 s, Google's daily fetch limit ran out on 16 and 17 Dec */ bigPut(cache, 'FAC_LIST_L', JSON.stringify(res), 3600); } catch (e) {}
       try { if (P.getProperty('SLACK_FACTORY_TOKEN')) res.th = facUnread(P, P.getProperty('SLACK_FACTORY_TOKEN'), outc, who0, !!req.fresh); } catch (e) {}
       res.later = facLater(P, who0);
       try { res.dm = facDmFor(P, P.getProperty('SLACK_FACTORY_TOKEN'), who0); } catch (e) { res.dm = null; } res.dmno = facDmOk(P, who0) ? 0 : 1; res.lais = facLaisFor(P, P.getProperty('SLACK_FACTORY_TOKEN'), who0); res.rooms = facXRoomsFor(P, P.getProperty('SLACK_FACTORY_TOKEN'), who0); res.lo = facLaisOrders(P, who0, false);
@@ -2466,9 +2468,9 @@ function dorder(reqText, P) {
       var bytes = Utilities.base64Decode(String(req.b64 || '')), fname = String(req.name || ('file-' + i)).replace(/[^\w.\- ]+/g, '-').slice(0, 80), mime = String(req.mime || 'application/octet-stream');
       var rec = { i: i, kind: req.kind, name: fname, size: bytes.length };
       if (bytes.length <= DOX.TRELLO_MAX) {
-        try { trApi('post', '/cards/' + st.card.id + '/attachments', { name: fname, setCover: req.design && st.newCard ? 'true' : 'false', mimeType: mime }, tok, { file: Utilities.newBlob(bytes, mime, fname) }, true); rec.trello = true; }
+        try { trApi('post', '/cards/' + st.card.id + '/attachments', { name: fname, setCover: (req.cover != null ? !!req.cover : (req.design && st.newCard)) ? 'true' : 'false', mimeType: mime }, tok, { file: Utilities.newBlob(bytes, mime, fname) }, true); rec.trello = true; }
         catch (e) { rec.trelloErr = e.message.slice(0, 100); }
-        if (st.ucard) try { trApi('post', '/cards/' + st.ucard.id + '/attachments', { name: fname, setCover: req.design && st.newCard ? 'true' : 'false', mimeType: mime }, tok, { file: Utilities.newBlob(bytes, mime, fname) }, true); rec.utrello = true; }
+        if (st.ucard) try { trApi('post', '/cards/' + st.ucard.id + '/attachments', { name: fname, setCover: (req.cover != null ? !!req.cover : (req.design && st.newCard)) ? 'true' : 'false', mimeType: mime }, tok, { file: Utilities.newBlob(bytes, mime, fname) }, true); rec.utrello = true; }
         catch (e) { rec.utrelloErr = e.message.slice(0, 100); }
       }
       rec.slack = slackUp(FT, fname, bytes);
@@ -2478,6 +2480,7 @@ function dorder(reqText, P) {
     if (op === 'send') {
       if (!st.card) return out({ ok: false, error: 'build the card first' });
       var text = String(req.text || '').slice(0, 3500), sample = String(req.sample || ('SJ-' + st.no + ' SAMPLE')), at = +req.at || 0;
+      if (req.nosample) st.nosample = 1; else delete st.nosample;   // 16 Dec 2026 (Abbas: "I did not press include sample. It still is sending samples there"): the app's 'not ticked' was never read here
       // 10 Nov 2026 (Abbas: "send that message on schedule, like Slack — long press, give it a time and date"): the card and the files are done now;
       // they stay hidden (archived, see op card `later`) and the factory message (+ #samplesneed) waits here; both appear at that time (doSchedTick, every minute)
       if (at > Date.now() + 30000 && !st.factory) {
@@ -2513,14 +2516,14 @@ function doDeliver(P, st, text, sample, FT, ST, save) {
   doReveal(P, st, save);
   if (!st.factory) {
     if (!FT) throw new Error('the relay has no SLACK_FACTORY_TOKEN yet');
-    var chans = st.mode === 'out' ? [factoryChannel(P, FT, 'emaan')] : st.usman ? [DOX.CUTTING, DOX.USMANCUT] : [DOX.CUTTING];
+    var chans = st.mode === 'out' ? [factoryChannel(P, FT, 'emaan')] : st.usman ? [DOX.USMANCUT] : [DOX.CUTTING];   // 17 Dec 2026 (Abbas: "When it's Usman, you don't need to add it to #cutting"): Usman hand-work orders go to #usmancutting only
     var ids = (st.coverF ? [st.coverF] : []).concat((st.files || []).map(function (x) { return x.slack; })).filter(Boolean);
     try { slackShare(FT, ids, chans, text); }
     catch (e) { if (!ids.length || /not_in_channel|channel_not_found|invalid_auth|token/.test(String(e.message))) throw e;
       slackShare(FT, [], chans, text + '\n(photos / videos: on the Trello card above)'); (st.notes = st.notes || []).push('Slack had let the files go — sent without them; they are on the Trello card'); }
     st.factory = Date.now(); save();
   }
-  if (st.mode !== 'out' && !st.samples) {
+  if (st.mode !== 'out' && !st.samples && !st.nosample) {
     if (!ST) throw new Error('the relay has no SLACK_BOT_TOKEN for #samplesneed');
     var sm = sample || ('SJ-' + st.no + ' SAMPLE');
     try { slackShare(ST, st.sampleF ? [st.sampleF] : [], [DOX.SAMPLESNEED], sm); } catch (e) { if (!st.sampleF) throw e; slackShare(ST, [], [DOX.SAMPLESNEED], sm); }
@@ -2621,7 +2624,7 @@ function custBackup(P, ss) {
 function cust(reqText, P) {
   var req = JSON.parse(reqText);
   if (Math.abs(Date.now() - (+req.t || 0)) > 10 * 60 * 1000) return out({ ok: false, error: 'request too old - check the phone clock' });
-  var op = req.op, owner = req.chk ? ownerOk(P, req.chk) : false;
+  var op = req.op, owner = req.chk ? ownerOk(P, req.chk) : false; if (op === 'post') CL_RV_EV = true;   // 17 Dec 2026: a saved receipt goes into the cash at once
   try {
     var ss = custBook(P), lock = null;
     if (op === 'post' || op === 'void' || op === 'setopen' || op === 'delcust') { lock = LockService.getScriptLock(); lock.waitLock(15000); }
@@ -2721,7 +2724,8 @@ function cashPost(reqText, P) {
     st.done = Date.now(); P.setProperty(key, JSON.stringify(st));
     var log = JSON.parse(P.getProperty('CASHLOG') || '[]'); log.unshift({ t: st.done, text: (text.trim() || '(photo only)').slice(0, 300), n: st.files.length, read: String(req.read || '').slice(0, 160) });
     P.setProperty('CASHLOG', JSON.stringify(log.slice(0, 30)));
-    return out({ ok: true });
+    var live = null; if (text.trim()) { try { var lts = clTsOf(tok, text); if (lts) live = clEntry(P, tok, { ts: lts, text: text, files: nph > 0 }); } catch (eL) { live = { ok: false, error: String(eL && eL.message || eL).slice(0, 160) }; } }   // 17 Dec 2026: entered the moment it is posted
+    return out({ ok: true, live: live });
   } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 200) + (/not_in_channel|channel_not_found/.test(String(e)) ? ' - invite @SJ Memo to #purchase' : '') }); }
 }
 function doGet() { return out({ ok: true, relay: 'sj-memo' }); }
@@ -2959,6 +2963,7 @@ function acctGoods(P) {
           moved[k] = 1; n++;
         }
       } finally { lock.releaseLock(); }
+      if (!more && p.lines.length && !p.bad.length) { try { acctMark(P, tok, ch, m.ts, p, at); } catch (eMk) {} }   // 16 Dec 2026: the bill gets its like and its IN SJ ACCOUNTS line at once
     }
     if (!more && +m.ts > newest) { newest = +m.ts; P.setProperty('ACCT_GOODS_TS', m.ts); }      // a bill counts as read only when every line of it is in
   }
@@ -3158,12 +3163,48 @@ function acctSV(P, req) {
 }
 function acctGoodsTick(P, now) {
   if (now || tickDue('goods5', 5)) { UF.src = 'timer:goods';
-    try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods5'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} } }
+    try { if (/more$/.test(String(acctGoods(P)))) CacheService.getScriptCache().remove('TICK_goods5'); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
+    try { acctMarkBack(P); } catch (eMb) {} }
   if (!tickDue('goods', 60)) return; UF.src = 'timer:goods';
   try { acctHourly(P); } catch (e3) {}
   try { acctCash(P); } catch (eC) {}
   try { acctLink(P, null, true); } catch (eLf) {}
   try { acctSM(P); } catch (e4) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' SM ' + String(e4.message || e4).slice(0, 150)); } catch (e5) {} }
+}
+// 16 Dec 2026 (Abbas, SJ-88595: "I cannot sell the designs unless and until it's completed ... when a card is labeled as entered, the cost
+// goes ... to the stock ... within 5 to 10 seconds ... with a like, of course"): the goods were already written into "SJ Goods in" within minutes,
+// but the bill never got a mark, so Jarvis kept saying "waiting for SJ accounts". Now the moment a bill's rows are written the SJ Memo bot puts a
+// thumbs-up on the bill and replies "IN SJ ACCOUNTS" under it (once per bill: CBOK_<ts>). acctMarkBack gives the same mark, once, to the bills of
+// the last 7 days whose rows are already in the sheet.
+// 16 Dec 2026: the project had NO timer at all, so new cost bills were read only when the Stock app happened to call. goodsTimer runs every
+// minute, day and night (one Slack call when nothing is new) and writes a new bill into SJ Goods in + SJ Stock, with its like and its line.
+function goodsTimer() { var P = PropertiesService.getScriptProperties(); UF.src = 'timer:goods';
+  var gT = CacheService.getScriptCache(); if (gT.get('GOODS_T')) return; gT.put('GOODS_T', '1', 290);   // 17 Dec 2026: every 5 min, not every minute (the daily fetch limit ran out; it used ~1,100 fetches a day)
+  try { acctGoods(P); } catch (e) { try { P.setProperty('ACCT_GOODS_ERR', new Date().toISOString() + ' ' + String(e.message || e).slice(0, 200)); } catch (e2) {} }
+  try { acctMarkBack(P); } catch (e3) {} try { ufFlush(); } catch (e4) {} }
+function goodsTimerSetup() { if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'goodsTimer'; })) ScriptApp.newTrigger('goodsTimer').timeBased().everyMinutes(1).create(); return 'ok'; }
+function acctMarkPost(P, tok, ch, ts, lines) {
+  if (P.getProperty('CBOK_' + ts)) return; P.setProperty('CBOK_' + ts, '1');
+  try { slackApi(tok, 'reactions.add', { channel: ch, timestamp: ts, name: '+1' }); } catch (e) {}
+  try { slackApi(tok, 'chat.postMessage', { channel: ch, thread_ts: ts, text: '\u2705 IN SJ ACCOUNTS \u2014 ' + lines.join(' \u00b7 ') + ' (SJ Goods in + SJ Stock)' }); } catch (e2) {}
+}
+function acctMark(P, tok, ch, ts, p, at) {
+  acctMarkPost(P, tok, ch, ts, p.lines.map(function (l) { var dz = acctResolve(l.dz, at), c = at[dz] || {}; return (c.name || dz) + ': ' + l.pcs + ' pcs @ ' + l.cost + ' \u2192 average ' + (c.cost || l.cost); }));
+}
+function acctMarkBack(P) {
+  if (P.getProperty('ACCT_OFF')) return; var cc = CacheService.getScriptCache(); if (cc.get('CBOK_back')) return; cc.put('CBOK_back', '1', 290);
+  var tok = P.getProperty('SLACK_BOT_TOKEN'), ch = P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH; if (!tok) return;
+  var j = slackApi(tok, 'conversations.history', { channel: ch, oldest: String(Math.floor(Math.max(1797200000, Date.now() / 1000 - 7 * 86400))), limit: 200 }, true); if (!j.ok) return;
+  var G = SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID).getSheetByName('SJ Goods in'); if (!G) return;
+  var refs = {}; G.getDataRange().getValues().forEach(function (r, i) { var f = String(r[8] || '').trim(); if (i < 3 || !f || typeof r[7] !== 'number') return; (refs[f] = refs[f] || []).push(r); });
+  var n = 0;
+  (j.messages || []).forEach(function (m) {
+    if (n >= 10 || P.getProperty('CBOK_' + m.ts)) return; var p = acctGoodsParse(m.text); if (!p.lines.length || p.bad.length) return;
+    var rows = refs['CB-' + m.ts] || []; if (rows.length < p.lines.length) return;
+    if (+m.reply_count > 0) { var rp = slackApi(tok, 'conversations.replies', { channel: ch, ts: m.ts, limit: 50 }, true);
+      if (rp.ok && (rp.messages || []).some(function (x) { return x.ts !== m.ts && /IN SJ ACCOUNTS/i.test(String(x.text)) && !/NOT IN SJ ACCOUNTS/i.test(String(x.text)); })) { P.setProperty('CBOK_' + m.ts, '1'); return; } }
+    acctMarkPost(P, tok, ch, m.ts, rows.map(function (r) { return r[1] + ': ' + r[2] + ' pcs @ ' + r[3] + ' \u2192 average ' + r[7]; })); n++;
+  });
 }
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }
 function bills(reqText, P) {
