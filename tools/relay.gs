@@ -129,7 +129,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-17a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-20a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -513,6 +513,22 @@ function facPRoom(P, FT, s, name, ch) {                            // make (or l
 // numbers. Read only - nothing is ever written. The sheet is private and belongs to the relay's own Google account (FAC_GS_SHEET overrides the id).
 // A tab is kept 45 s, the list 5 min. No outside call (not counted in the 20,000).
 var FAC_GS_ID = '11AZ9d6FvyDnloE6X-eY3tT8jb2ldcYQET8tSPl6XBiQ';
+// 20 Dec 2026 (Abbas: "the live dashboard for Al-Mutajaddid ... only and only that small tab has to be in the main page of Al-Mutajaddid as well, live ... I don't want
+// you to give him access for my data"; then: "just the small red tab ... just write AL-MU bills versus paid and the amount, that's it"): ONE figure for the factory app's Home - the balance
+// of the row AL-MU on MASTER of the vendor ledger, the figure the sheet itself shows. Nothing else of that sheet is read or sent: no other vendor, no cash, no lines. Read at most once a
+// minute for all phones together (cache), no outside call; null when it cannot be read, and the app then shows no tile.
+function facAlmBal(P) {
+  var c = CacheService.getScriptCache(), hit = c.get('FAC_ALMBAL');
+  if (hit) { if (hit === 'x') return null; try { return JSON.parse(hit); } catch (e) {} }
+  var v = null;
+  try {
+    var M = SpreadsheetApp.openById(P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID).getSheetByName('MASTER');
+    if (M) { var V = M.getRange(1, 2, Math.min(M.getLastRow(), 80), 2).getValues();
+      for (var i = 0; i < V.length; i++) if (String(V[i][0]).trim().toUpperCase() === 'AL-MU') { var n = typeof V[i][1] === 'number' ? V[i][1] : custNum(V[i][1]); if (typeof n === 'number' && isFinite(n) && String(V[i][1]).trim() !== '') v = { b: Math.round(n * 100) / 100 }; break; } }
+  } catch (e) {}
+  c.put('FAC_ALMBAL', v ? JSON.stringify(v) : 'x', 60);
+  return v;
+}
 function facGsBook(P) { return SpreadsheetApp.openById(P.getProperty('FAC_GS_SHEET') || FAC_GS_ID); }
 // a tab as it is: every row that has something in it (cells = what the sheet shows, rn = its row number in the sheet), hi = which of them is the headings row
 function facGsGrid(sh) {
@@ -1135,7 +1151,8 @@ function fac0(reqText, P) {
       var pdm = null; try { pdm = facDmFor(P, FTp, whp); } catch (e) {} try { facPhoneSeen(P, req); } catch (e) {}
       var prs = null; try { prs = facRetSum(P); } catch (e) {}
       var pact; try { pact = facAct(P, FTp, pcards); } catch (e) {}   // 17 Oct 2026: last-line time per chat on every ping, so the Chats tab never shows an older line
-      return out({ ok: true, rv: RELAY_VER, uf: ufStat().h24, ufl: UF_LIMIT, th: pth, later: facLater(P, whp), dm: pdm, dmno: facDmOk(P, whp) ? 0 : 1, lais: facLaisFor(P, FTp, whp), rooms: facXRoomsFor(P, FTp, whp), lo: facLaisOrders(P, whp, false), gen: facGen(), ev: !!P.getProperty('FAC_EVENTS_ON'), live: facLive(P), ret: prs, fast: P.getProperty('FAC_FAST') || '', refs: facRefs(P), act: pact });
+      var pamb = null; try { pamb = facAlmBal(P); } catch (e) {}
+      return out({ ok: true, rv: RELAY_VER, amb: pamb, uf: ufStat().h24, ufl: UF_LIMIT, th: pth, later: facLater(P, whp), dm: pdm, dmno: facDmOk(P, whp) ? 0 : 1, lais: facLaisFor(P, FTp, whp), rooms: facXRoomsFor(P, FTp, whp), lo: facLaisOrders(P, whp, false), gen: facGen(), ev: !!P.getProperty('FAC_EVENTS_ON'), live: facLive(P), ret: prs, fast: P.getProperty('FAC_FAST') || '', refs: facRefs(P), act: pact });
     }
     if (req.op === 'ntfyset') {                               // turn phone notifications on/off for this person (topic made on the phone)
       var nw = String(req.who || '').trim().toUpperCase().slice(0, 40), ntp = String(req.topic || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64); if (!nw) return out({ ok: false, error: 'bad request' });

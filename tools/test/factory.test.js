@@ -1264,6 +1264,21 @@ async function lookSuite(browser) {
         await until(() => page.evaluate(() => { const a = Date.now() - window.__f.HM.at; return a > 700000 && a < 900000; }), 30000, 'the failed read is due again in about a minute');
       } finally { T.relayDown = false; }
     });
+    await test('Home: one small tile "AL-MU · bills vs paid" = the vendor ledger\'s own figure for that row; nothing else of the sheet is sent, nothing opens; no tile when it cannot be read', async () => {   // 20 Dec 2026
+      const VL = '1SdVRWsmmZSdBMXFCfBlxRNQftT59mIAzzPj-ohOQr5c', M = [['', 'SAYED JAMAL TRADING - VENDOR PAYABLES LEDGER', ''], ['', '', ''], ['#', 'Vendor', 'Balance (AED)'], ['1', 'AL-MU', -12345], ['2', 'USMAN', 22222], ['', 'TOTAL PAYABLES', 33333.5], ['', 'TOTAL CASH', 4444]];
+      let bal = -12345, fail = false; const prev = T.relay.ctx.SpreadsheetApp, drop = () => T.relay.ctx.CacheService.getScriptCache().put('FAC_ALMBAL', '', 1), pg = () => page.evaluate(() => window.__f.ping(true));
+      T.relay.ctx.SpreadsheetApp = { openById: id => { if (id !== VL || fail) throw new Error('no such sheet'); return { getSheetByName: n => n !== 'MASTER' ? null : { getLastRow: () => M.length, getRange: (r, c, n2, m2) => ({ getValues: () => M.slice(r - 1, r - 1 + n2).map(row => row.slice(c - 1, c - 1 + m2).map(v => v === -12345 ? bal : v)) }) } }; } };
+      try {
+        drop(); await page.click('#tabs button[data-t="home"]'); await pg(); await until(() => page.locator('#hamb').count(), 15000, 'the tile on Home');
+        const tx = await page.textContent('#hamb'); ok(/AL-MU · bills vs paid/.test(tx) && /−12,345/.test(tx) && tx.replace('AL-MU · bills vs paid', '').replace('−12,345', '').trim() === '', 'the name and the amount, nothing more: ' + tx);
+        ok(await page.$eval('#hamb', e => e.tagName === 'DIV' && !e.querySelector('button, a') && !e.onclick && !e.dataset.go && e.classList.contains('m')), 'not a button - nothing opens; minus is red');
+        ok((await page.$eval('#hm', e => e.firstElementChild.nextElementSibling.id)) === 'hamb', 'right under the greeting');
+        const pj = await page.evaluate(() => window.__f.call({ op: 'ping' })), ps = JSON.stringify(pj); ok(JSON.stringify(pj.amb) === '{"b":-12345}' && !/22222|33333|4444|USMAN|PAYABLES/.test(ps), 'the ping carries that one figure and nothing else of the ledger: ' + JSON.stringify(pj.amb));
+        const gs = await page.evaluate(() => window.__f.call({ op: 'gsheet', k: 'main' })); ok(gs && gs.ok === false, 'the Sheets screen still cannot open the vendor ledger');
+        bal = 1200.5; drop(); await pg(); await until(async () => /\+1,200\.5/.test(await page.textContent('#hamb').catch(() => '')), 15000, 'it follows the sheet'); ok(!(await page.$eval('#hamb', e => e.classList.contains('m'))), 'plus is not red');
+        fail = true; drop(); await pg(); await until(async () => (await page.locator('#hamb').count()) === 0, 15000, 'the sheet cannot be read: no tile');
+      } finally { T.relay.ctx.SpreadsheetApp = prev; drop(); }
+    });
     await test('Sheets: the cash book, every worker\'s tab and the sales of the AL MUTAGADED sheet, shown as the sheet itself (rows, columns, its own TOTAL); no Main cash, no figure of the app\'s own', async () => {   // 30 Nov / 1 Dec 2026
       const rect = rows => { const w = Math.max(...rows.map(r => r.length), 1); return rows.map(r => r.concat(Array(w - r.length).fill(''))); };
       const cash = [['AL MUTAGADED GARMENTS - CASH BOOK'], [], ['DATE', 'DESCRIPTION', 'REF', 'CASH IN (AED)', 'CASH OUT (AED)', 'BALANCE (AED)'], ['31-Jul-2026', 'Opening Balance', '', '0', '', '0'], ['01-Aug-2026', 'Cash received from customer Al-Mu', 'JV-001', '114', '', '114'], ['03-Aug-2026', 'Advance - Nahid', 'JV-007', '', '250', '-136']];
@@ -1304,7 +1319,7 @@ async function lookSuite(browser) {
       ok(!/LABOUR|Sheet2/.test(wl.join(' ')), 'other tabs are not listed');
       await page.click('#gshbody .gsw[data-gw="w:W - Dildar"]'); await until(async () => /Salary - Oct 2026/.test(await page.textContent('#gshbody')), 8000, 'Dildar\'s tab');
       const dg = await page.$$eval('#gshbody .xl tr', t => t.map(r => [...r.children].map(c => c.textContent))); ok(dg[1][1] === 'WORKER ACCOUNT - DILDAR' && dg[dg.length - 1].join('|') === '6|02-Nov-2026|Advance|300|0|333', 'his tab, row for row: ' + dg[dg.length - 1].join('|'));
-      ok((W.ufetch || 0) === uf0, 'no Slack / Trello call was made for it (' + ((W.ufetch || 0) - uf0) + ')'); ok(opened.length > 0 && opened.every(id => /^11AZ/.test(id)), 'only the AL MUTAGADED sheet was opened - no other sheet: ' + [...new Set(opened)].join(','));
+      ok((W.ufetch || 0) === uf0, 'no Slack / Trello call was made for it (' + ((W.ufetch || 0) - uf0) + ')'); ok(opened.length > 0 && opened.filter(id => id !== '1SdVRWsmmZSdBMXFCfBlxRNQftT59mIAzzPj-ohOQr5c').every(id => /^11AZ/.test(id)), 'only the AL MUTAGADED sheet was opened for this screen (the ping\'s one AL-MU figure of 20 Dec apart) - no other sheet: ' + [...new Set(opened)].join(','));
       const mainc = await page.evaluate(() => window.__f.call({ op: 'gsheet', k: 'main' })), other = await page.evaluate(() => window.__f.call({ op: 'gsheet', k: 'w:LABOUR ADVANCES' })), lst = await page.evaluate(() => window.__f.call({ op: 'gsheet', fresh: 1 }));
       ok(mainc && mainc.ok === false && other && other.ok === false, 'Main cash and any other tab cannot be asked for: ' + JSON.stringify(mainc).slice(0, 90)); ok(lst.ok && lst.tabs.map(x => x.k).join(',') === 'cash,sales,w:W - Arif,w:W - Dildar,w:W - Newman', 'the list: ' + lst.tabs.map(x => x.k).join(','));
       await page.goBack(); await until(() => page.locator('#gshbody .gsw').count(), 3000, 'Back from a worker = the workers list'); ok(await page.locator('#gsh').isVisible(), 'screen still open');

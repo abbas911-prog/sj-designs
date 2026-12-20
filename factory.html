@@ -41,6 +41,7 @@ section[data-t]{animation:fade .18s ease}@keyframes fade{from{opacity:.4;transfo
 /* ---- Home (21 Nov 2026) ---- */
 #hm h1{font-size:23px;margin:2px 0 0;letter-spacing:-.01em}#hm h1 small{display:block;font-size:13px;color:var(--mute);font-weight:500;letter-spacing:0}
 .hlab{font-size:11.5px;letter-spacing:.09em;font-weight:800;color:var(--mute);margin:16px 2px 7px;display:flex;justify-content:space-between;align-items:baseline}.hlab b{color:var(--gold);letter-spacing:0;font-size:12px}
+.hamb{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 14px;margin:12px 0 0;border:1.5px solid #2e9e5b}.hamb span{font-size:13px;font-weight:700;color:var(--mute)}.hamb b{font-size:19px;font-weight:800;color:#1f7a45}.hamb.m{border-color:#d64545}.hamb.m b{color:#c0392b}
 .hsec{background:#fff;border-radius:18px;box-shadow:var(--sh);overflow:hidden}.need{display:flex;width:100%;align-items:center;gap:11px;padding:11px 12px;border:0;border-top:1px solid var(--line);background:#fff;font:inherit;color:var(--ink);text-align:left}.need:first-child{border-top:0}.need:active{background:#fbf8f2}
 .need .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}.need .t{flex:1;min-width:0}.need .t b{display:block;font-size:14.5px}.need .t small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .need .n{font-weight:800;font-size:13px;border-radius:999px;padding:3px 9px;color:#fff;flex:none}.need .ic.blue{background:#e6effb}.need .ic.amb{background:#fff3d6}.need .ic.red{background:#fdecea}.need .ic.pur{background:#efe7fb}.need .n.blue{background:#2f6fd0}.need .n.amb{background:#c98a12}.need .n.red{background:var(--red)}.need .n.pur{background:#7a52c7}
@@ -336,7 +337,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-17a';
+var VER = '2026-12-20a';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -682,12 +683,17 @@ function homeNeeds(){ var N = [], tot = totUnread();
     if (bad.length) { var b0 = bad[0], ob = b0.d.filter(phBad).reduce(function(a, d){ return a + (d.ob || 0); }, 0), old = b0.d.filter(phBad).some(function(d){ return d.v && d.v < VER; });
       N.push({ ic: '📱', c: 'pur', n: bad.length > 1 ? bad.length : '!', t: bad.length > 1 ? bad.length + ' phones need a look · ফোন' : b0.n + '\'s phone · ফোন', s: [ob ? ob + ' message' + (ob > 1 ? 's' : '') + ' stuck' : '', old ? 'old app' : ''].filter(Boolean).join(' · '), go: 'people' }); } }
   return N; }
+// 20 Dec 2026 (Abbas: "just the small red tab ... just write AL-MU bills versus paid and the amount, that's it" - nothing under it, nothing opens): the one figure the relay's ping
+// carries (amb). Kept outside D, which the card-list refresh rebuilds. No tile until a relay that sends it is deployed, or when the sheet could not be read.
+var AMB = null;
+function ambHtml(){ if (!AMB || typeof AMB.b !== 'number') return ''; var n = AMB.b, t = (n < 0 ? '\u2212' : n > 0 ? '+' : '') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return '<div class="hamb' + (n < 0 ? ' m' : '') + '" id="hamb"><span>AL-MU \u00B7 bills vs paid</span><b>' + t + '</b></div>'; }
 function homeDraw(){ var el = $('hm'); if (!el || !D.cards || !D.cards.length) return;
   var hr = new Date(Date.now() + 4 * 3600000).getUTCHours(), gr = hr < 12 ? ['Good morning', 'সুপ্রভাত'] : hr < 17 ? ['Good afternoon', 'শুভ অপরাহ্ন'] : ['Good evening', 'শুভ সন্ধ্যা'], dd = new Date(Date.now() + 4 * 3600000);
   var first = String(WHO || '').trim().split(/\s+/).filter(function(w){ return !/^(md|mohd|mohammad|mohammed|muhammad)\.?$/i.test(w); })[0] || '';
   var N = homeNeeds(), ws = (WKR && WKR.workers) || [], tod = ws.reduce(function(a, w){ return a + (w.today || 0); }, 0), busy = ws.filter(function(w){ return (w.hand || []).length; }).length, free = ws.filter(function(w){ return !(w.hand || []).length && !wrole(w.name); }).length;
   var act = D.cards.filter(function(c){ return GRP.slice(0, 6).some(function(G){ return G[3].some(function(i){ return inChip(c, i); }); }); }).length;
-  el.innerHTML = '<h1>' + gr[0] + (first ? ', ' + esc(first.charAt(0).toUpperCase() + first.slice(1)) : '') + '<small>' + DAYN[dd.getUTCDay()] + ' ' + dd.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dd.getUTCMonth()] + ' · ' + gr[1] + '</small></h1>'
+  el.innerHTML = '<h1>' + gr[0] + (first ? ', ' + esc(first.charAt(0).toUpperCase() + first.slice(1)) : '') + '<small>' + DAYN[dd.getUTCDay()] + ' ' + dd.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dd.getUTCMonth()] + ' · ' + gr[1] + '</small></h1>' + ambHtml()
     + '<div class="hlab">NEEDS YOU · আপনার দরকার' + (N.length ? '<b>' + N.length + '</b>' : '') + '</div><div class="hsec" id="hneeds">' + (N.length ? N.map(function(x){ return '<button class="need" data-go="' + x.go + '"><div class="ic ' + x.c + '">' + x.ic + '</div><div class="t"><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><span class="n ' + x.c + '">' + x.n + '</span></button>'; }).join('') : '<div class="hok">✓ Nothing needs you right now<small>সব ঠিক আছে</small></div>') + '</div>'
     + '<div class="hlab">FACTORY NOW · কারখানা<b>' + act + ' design' + (act === 1 ? '' : 's') + ' in work</b></div><div class="groups" id="hgroups">' + groupsHtml(-1) + '</div>'
     + (function(){ var rs = D.cards.filter(function(c){ return lname(c.l) === 'RETURNS'; }), ru = rs.reduce(function(x, c){ return x + (unread(c) ? 1 : 0); }, 0);   // 21 Nov 2026 (Abbas: "why have you removed the return process?"): Returns is back in front - on Home and in the bottom bar
@@ -1958,6 +1964,7 @@ async function ping(fresh){ if (!PW || !D.cards) return; if (PINGING && Date.now
   if (!j || !j.ok) hotBack(hq); if (PAGAIN) { PAGAIN = false; setTimeout(function(){ ping(false); }, 30); } if (!j || !j.ok) return;
   var th = j.th || {}; if (open && looking()) delete th[open.id];     // the open chat is being read right now
   if (j.uf != null) { D.uf = +j.uf || 0; D.ufl = +j.ufl || 20000; }   // 22 Nov 2026: outside calls the relay made in the last 24 h (Google's daily limit)
+  if (j.amb !== undefined) { var amb0 = JSON.stringify(AMB); AMB = j.amb || null; if (JSON.stringify(AMB) !== amb0 && TAB === 'home') { try { homeDraw(); } catch (e9) {} } }
   D.closed = !!j.closed; D.th = th; D.later = j.later || D.later || {}; if (j.dm !== undefined) D.dm = j.dm; if (j.dmno !== undefined) D.dmno = !!j.dmno; if (j.lais !== undefined) D.lais = j.lais; if (j.rooms !== undefined) { D.rooms = j.rooms || []; xrooms().forEach(function(c){ D.byId[c.id] = c; }); } if (j.lo !== undefined) { D.lo = j.lo || []; loSync(); } if (j.live) liveStart(j.live); if (j.fast !== undefined) fastSet(j.fast); if (j.rv) rvSet(j.rv); if (j.refs) refsSet(j.refs, true); if (j.act) D.act = j.act; draw(); alertNew(); liveMark(); prefetch(); }
 // 15 Oct 2026 (Abbas: "you see how long it is taking refreshing? I run a business - when a message comes I want it as instant as possible, without
 // any long loading of the chats"): (a) the "anything new?" check no longer waits behind the card-list refresh; (b) the status line shows the
@@ -2058,7 +2065,7 @@ async function checkVer(){ if (busyWork()) { if (!VBUSY) VBUSY = setTimeout(func
 $('who').textContent = WHO;
 thcLoad(); oload(); setInterval(function(){ if (OUT.length && !OUTRUN) outRun(); }, 10000);
 // 24 Oct 2026: the relay tells its version (rv); the app shows it under More and refuses a button the deployed relay does not know yet
-var RV_LATEST = '2026-12-17a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
+var RV_LATEST = '2026-12-20a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
 var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', close: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b', close: '2026-12-06a', letin: '2026-12-07a' };
 function rvSet(v){ D.rv = String(v || ''); ls('sj_fac_rv', D.rv); verLine(); if (PW && !isOwner() && !LETIN0.test(WHO) && !rvOk('close')) authLost({ off: 1, closed: 1 }); }   // 6 Dec 2026: closed for the employees also before the new relay is deployed
 function rvOk(k){ return !RV_NEED[k] || (D.rv || ls('sj_fac_rv') || '') >= RV_NEED[k]; }
