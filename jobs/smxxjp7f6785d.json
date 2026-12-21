@@ -1,0 +1,30 @@
+{
+ "id": "smxxjp7f6785d",
+ "op": "sell",
+ "ref": "INV-0117",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6ad133351e3f2131f18fed3f",
+   "no": "48188",
+   "before": "SJ = **(48188)** (124) pcs __ colour= (11)__(8-OFFICE/8-OFFICE/8-OFFICE/8-OFFICE/8-OFFICE/8-OFFICE)_(8-OFFICE/8-OFFICE/8-OFFICE/8-OFFICE/8-OFFICE)(16/0/0/0-1/0-1)_(0-5/0-5/0-1/4-5/4-5)_(0-1/0-1/8-1/4-1)",
+   "after": "SJ = **(48188)** (36) pcs __ colour= (11)__(0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE)_(0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE)(16/0/0/0-1/0-1)_(0-5/0-5/0-1/4-5/4-5)_(0-1/0-1/8-1/4-1)",
+   "left": 36,
+   "lines": [
+    "colour 1: 8 → 0 (−8)",
+    "colour 2: 8 → 0 (−8)",
+    "colour 3: 8 → 0 (−8)",
+    "colour 4: 8 → 0 (−8)",
+    "colour 5: 8 → 0 (−8)",
+    "colour 6: 8 → 0 (−8)",
+    "colour 7: 8 → 0 (−8)",
+    "colour 8: 8 → 0 (−8)",
+    "colour 9: 8 → 0 (−8)",
+    "colour 10: 8 → 0 (−8)",
+    "colour 11: 8 → 0 (−8)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
