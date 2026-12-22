@@ -1019,7 +1019,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-19c';
+var VER = '2026-12-22a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1905,7 +1905,7 @@ $('dinc').onclick = async function(){
   d.sold = colLines().filter(function(l){ return l.qty > 0; }).map(function(l){ return { no: l.no, card: (byNo(l.no) || {}).id || '', c: l.c, pcs: l.qty, rate: l.rate, ph: l.photo ? l.photo.att : '', qi: l.qi || 0, n: l.n || 1 }; });   // 31 Oct 2026: ph/qi/n = its photo, kept for a reopened bill after the card is sold
   d.soldAt = Date.now(); d.soldBy = me(); d.soldDev = devId();          // 19 Nov 2026: these two used to sit inside the comment above and never ran
   slkPost('inv', d);
-  if (!d.oid) { var so = curOid(d.name || $('name').value) || ordForBill(d.name || $('name').value, d.ref); if (so) d.oid = so; }   // the order this bill belongs to (16 Dec 2026: also a bill made without opening its order)
+  if (!d.oid) { var so = ordForBill(d.name || $('name').value, d.ref, d); if (so) d.oid = so; }   // the order this bill belongs to (16 Dec 2026: also a bill made without opening its order)
   d.status = 'included'; bsSave(true); drDone('bd');
   if (B.inv === d && B.mode === 'inv') drawForm();                 // 19 Nov 2026: the green mark + lock show at once
   if (d.oid && RELAY) ordCall({ op: 'link', id: d.oid, bill: d.ref }).then(function(){ d.linked = d.ref; }).catch(function(){});   // the order's "Continue bill" opens THIS bill
@@ -3155,9 +3155,17 @@ function ordFindBill(o){ if (!o || o.bill) return null; var nm = nmKey(o.name); 
   var L = (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.type === 'inv' && b.status !== 'deleted' && !used[b.ref] && nmKey(b.name) === nm && (!t0 || !b.updated || new Date(b.updated).getTime() >= t0); });
   L.sort(function(a, b){ var r = (b.status === 'included' ? 1 : 0) - (a.status === 'included' ? 1 : 0); return r || (String(a.updated) < String(b.updated) ? 1 : -1); });
   return L[0] || null; }
-function ordForBill(name, ref){ var nm = nmKey(name); if (!nm) return '';   // the open order of this customer a bill made without one belongs to
-  var L = (ORD.list || []).filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm && (!o.bill || o.bill === ref); });
-  L.sort(function(a, b){ return new Date(b.created || 0).getTime() - new Date(a.created || 0).getTime(); }); return L[0] ? L[0].id : ''; }
+function ordForBill(name, ref, d){ var nm = nmKey(name); if (!nm) return '';   // the open order of this customer a bill made without one belongs to
+  var L = (ORD.list || []).filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm; });
+  // 22 Dec 2026 (SJ-71352 still in the catalogue): INV-0114 (34729, 72504 …) ticked "Bill made" on Matiullah's other, 188-pc order, only because the
+  // name matched. A bill now belongs to the open order that shares the most designs with it; no shared design = no order is ticked.
+  var base = function(x){ return String(x || '').toUpperCase().replace(/^SJ-?/, '').replace(/-\d+$/, ''); }, mine = {}, cur = curOid(name);
+  ((d && d.sold) || []).forEach(function(l){ mine[base(l.no)] = 1; });
+  ((d && d.man) || []).forEach(function(l){ var m = /SJ-?\s*(\d{3,6}(?:-[A-Z])?)/i.exec(String((l && (l.desc || l.d || l.no)) || '')); if (m) mine[m[1].toUpperCase()] = 1; });
+  var hit = function(o){ var h = {}; (o.items || []).forEach(function(x){ if (mine[base(x.no)]) h[base(x.no)] = 1; }); return Object.keys(h).length; };
+  L = L.filter(hit);
+  var fr = function(o){ return !o.bill || o.bill === ref ? 1 : 0; };   // an order that already has another bill comes last (that link can be a wrong one: INV-0114)
+  L.sort(function(a, b){ return fr(b) - fr(a) || hit(b) - hit(a) || (b.id === cur ? 1 : 0) - (a.id === cur ? 1 : 0) || new Date(b.created || 0).getTime() - new Date(a.created || 0).getTime(); }); return L[0] ? L[0].id : ''; }
 function ordBillOf(o){ return o.bill ? (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.ref === o.bill && b.type === 'inv'; })[0] : null; }
 function ordDraw(){
   var el = $('ordbody'), L = ORD.list, h = '';
@@ -3294,7 +3302,7 @@ function ordPvSrc(o){ var keep = ORD.pv[o.id] || ('keep/' + encodeURIComponent(o
 async function ordKeep(oid, bd){ var url = await ordPreview(bd); if (!url) return; ORD.pv[oid] = url; if (!$('ords').hidden) ordDraw();
   await relay('stock', { id: jobId('k'), op: 'keep', ref: oid, dev: devId(), lines: [], img: url.split(',')[1] }); }
 // the bill of this memo was included: tick "Bill made" on its order
-function ordBillMade(ref, oid){ oid = oid || curOid(); if (oid && RELAY) ordCall({ op: 'tick', id: oid, step: 'bill', on: true, by: me(), note: ref || '' }).catch(function(){}); }
+function ordBillMade(ref, oid){ if (oid && RELAY) ordCall({ op: 'tick', id: oid, step: 'bill', on: true, by: me(), note: ref || '' }).catch(function(){}); }
 setTimeout(ordLoad, 2500);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - (ORD.last || 0) > 60000) { ORD.last = Date.now(); ordLoad(); } });
 
