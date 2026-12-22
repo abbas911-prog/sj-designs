@@ -1,0 +1,126 @@
+{
+ "id": "smxz9j6ng2ivq",
+ "op": "sell",
+ "ref": "INV-0118",
+ "ok": true,
+ "cards": [
+  {
+   "card": "69949a4c2770f46464f30765",
+   "no": "13782",
+   "before": "Sj = **13782** (71) pcs ….colors = (5)….(16/12/16/11/16)👍",
+   "after": "Sj = **13782** (31) pcs ….colors = (5)….(8/4/8/3/8)👍",
+   "left": 31,
+   "lines": [
+    "colour 1: 16 → 8 (−8)",
+    "colour 2: 12 → 4 (−8)",
+    "colour 3: 16 → 8 (−8)",
+    "colour 4: 11 → 3 (−8)",
+    "colour 5: 16 → 8 (−8)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6ae61a2b85fe944c607b105f",
+   "no": "54758",
+   "before": "Sj = **(54758)**__(56) pcs colour=(4)___(12-5/11-5/11-5/10-5/12-5)",
+   "after": "Sj = **(54758)**__(0) pcs colour=(4)___(0-5/0-5/0-5/0-5/0-5)",
+   "left": 0,
+   "lines": [
+    "colour 1: 12 → 0 (−12)",
+    "colour 2: 11 → 0 (−11)",
+    "colour 3: 11 → 0 (−11)",
+    "colour 4: 10 → 0 (−10)",
+    "colour 5: 12 → 0 (−12)"
+   ],
+   "moved": "moved to FINISH (sold out) from MUKHAWAR"
+  },
+  {
+   "card": "6b2165d9a593cb5b92aa8d23",
+   "no": "74704",
+   "before": "SJ = **(74704)** (54) pcs __ colour= (5)__(16-OFFICE/12-OFFICE/11-OFFICE/9-OFFICE/6-OFFICE)",
+   "after": "SJ = **(74704)** (0) pcs __ colour= (5)__(0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE)",
+   "left": 0,
+   "lines": [
+    "colour 1: 16 → 0 (−16)",
+    "colour 2: 12 → 0 (−12)",
+    "colour 3: 11 → 0 (−11)",
+    "colour 4: 9 → 0 (−9)",
+    "colour 5: 6 → 0 (−6)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "69a850c8370ca9a3124ac246",
+   "no": "91273",
+   "before": "SJ =**91273**,,,,(112) pcs …. = (4) colors …..(28/28/28/28)👍",
+   "after": "SJ =**91273**,,,,(64) pcs …. = (4) colors …..(16/16/16/16)👍",
+   "left": 64,
+   "lines": [
+    "colour 1: 28 → 16 (−12)",
+    "colour 2: 28 → 16 (−12)",
+    "colour 3: 28 → 16 (−12)",
+    "colour 4: 28 → 16 (−12)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "695ff0e7e408ef49e186e928",
+   "no": "13782",
+   "before": "**SJ-13782**, (76) pcs….color = (5) ,,,,(17/16/16/13/14)👍",
+   "after": "**SJ-13782**, (36) pcs….color = (5) ,,,,(9/8/8/5/6)👍",
+   "left": 36,
+   "lines": [
+    "colour 1: 17 → 9 (−8)",
+    "colour 2: 16 → 8 (−8)",
+    "colour 3: 16 → 8 (−8)",
+    "colour 4: 13 → 5 (−8)",
+    "colour 5: 14 → 6 (−8)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6ae4d283e122366933874662",
+   "no": "54758",
+   "before": "Sj = **(54758)**__(16) pcs colour=(4)___(5-5/3-5/4-5/4-5)",
+   "after": "Sj = **(54758)**__(0) pcs colour=(4)___(0-5/0-5/0-5/0-5)",
+   "left": 0,
+   "lines": [
+    "colour 1: 5 → 0 (−5)",
+    "colour 2: 3 → 0 (−3)",
+    "colour 3: 4 → 0 (−4)",
+    "colour 4: 4 → 0 (−4)"
+   ],
+   "moved": "moved to FINISH (sold out) from MUKHAWAR"
+  },
+  {
+   "card": "6b215ec3bb8c688a6199898d",
+   "no": "74704",
+   "before": "SJ = **(74704)** (36) pcs __ colour= (5)__(15-OFFICE/5-OFFICE/9-OFFICE/5-OFFICE/2-OFFICE)",
+   "after": "SJ = **(74704)** (0) pcs __ colour= (5)__(0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE/0-OFFICE)",
+   "left": 0,
+   "lines": [
+    "colour 1: 15 → 0 (−15)",
+    "colour 2: 5 → 0 (−5)",
+    "colour 3: 9 → 0 (−9)",
+    "colour 4: 5 → 0 (−5)",
+    "colour 5: 2 → 0 (−2)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "69a850c022718beb720f3dbe",
+   "no": "91273",
+   "before": "SJ = **91273**,,,(64) pcs…colors = (4)…(18/16/16/14)👍",
+   "after": "SJ = **91273**,,,(36) pcs…colors = (4)…(10/8/8/10)👍",
+   "left": 36,
+   "lines": [
+    "colour 1: 18 → 10 (−8)",
+    "colour 2: 16 → 8 (−8)",
+    "colour 3: 16 → 8 (−8)",
+    "colour 4: 14 → 10 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
