@@ -131,7 +131,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-22a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-22b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -825,7 +825,7 @@ function facMat(P) { var r = null; try { r = JSON.parse(P.getProperty('FAC_MAT')
 function facMatLow(P) { return facMat(P).filter(function (m) { return m.low != null && m.low !== '' && +m.q <= +m.low; }); }
 function facLate(P, rtok) {                                     // cards with a due date that is past or within 2 days, not yet READY / FINISH (Trello, cached 60 s)
   var c = CacheService.getScriptCache(), h = c.get('FAC_LATE'); if (h) return JSON.parse(h);
-  var cards = []; try { cards = (trApi('get', '/boards/' + FAC.BOARD + '/cards', { filter: 'open', limit: 1000, fields: 'name,idList,due' }, rtok) || []).map(function (x) { return { id: x.id, name: x.name, l: x.idList, due: x.due ? String(x.due).slice(0, 10) : '' }; }); } catch (e) {}
+  var cards = []; try { cards = (trApi('get', '/boards/' + FAC.BOARD + '/cards', { filter: 'open', limit: 1000, fields: 'name,idList,due,dueComplete' }, rtok) || []).map(function (x) { return { id: x.id, name: x.name, l: x.idList, due: x.due && !x.dueComplete ? String(x.due).slice(0, 10) : '' }; }); } catch (e) {}
   var done = {}; FAC.LISTS.forEach(function (l) { if (/^(READY|READY 2|FINISH|FINISH SAMPLES|SAMPLE DONE|RETURNS BACK)$/.test(l[0])) done[l[1]] = 1; });
   var today = Date.parse(facYmd(Date.now()) + 'T00:00:00Z');
   var late = cards.filter(function (x) { return x.due && !done[x.l]; }).map(function (x) { return { id: x.id, name: x.name, l: x.l, due: x.due, days: Math.round((Date.parse(x.due + 'T00:00:00Z') - today) / 86400000) }; }).filter(function (x) { return x.days <= 2; }).sort(function (a, b) { return a.days - b.days; });
@@ -908,8 +908,11 @@ function facStages(acts, card) {                               // time in each l
   var known = FAC.LISTS.map(function (l) { return l[0]; }); order.sort(function (a, b) { var x = known.indexOf(a), y = known.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
   return { born: born, end: end, total: end - born, segs: order.map(function (n) { return segs[n]; }), steps: steps, endList: cut != null ? evs[cut].to : fin != null ? evs[fin].to : '', done: cut != null ? 'READY' : fin != null ? 'FINISH' : '', finished: fin != null };
 }
+// 22 Dec 2026: the pieces in a card's title, read exactly like the app (pcsOf in factory.html): the design number is taken out first
+function facPcs(name) { var s = String(name || ''), m = s.match(/(?:SJ|SH|US)\s*[-=:*#(]*\s*\**\(?\s*\d{3,6}(?:-[A-Z])?/i) || s.match(/\b\d{4,6}\b/), r = m ? s.slice(0, m.index) + '#' + s.slice(m.index + m[0].length) : s;
+  return (r.match(/(?:^|\D)(\d{1,4})[\s)>\],]*(?:pcs|pc|pieces?)(?![a-z])/i) || r.match(/#[\s*)]*,\s*(\d{1,4})\s*(?:[(,]|OP\b|$)/) || [])[1] || ''; }
 function facReportText(card, st, wk) {                       // 24 Oct 2026 (Abbas: "give me the report in the chat very clean"): header, timeline with dates, totals, workers
-  var p = String(card.name || ''), no = (p.match(/(?:SJ|SH|US)\s*[-=:*#(]*\s*\**\(?\s*(\d{3,6}(?:-[A-Z])?)/i) || p.match(/\b(\d{4,6})\b/) || [])[1] || '', pcs = (p.match(/(\d{1,4})\s*pcs/i) || [])[1] || '';
+  var p = String(card.name || ''), no = (p.match(/(?:SJ|SH|US)\s*[-=:*#(]*\s*\**\(?\s*(\d{3,6}(?:-[A-Z])?)/i) || p.match(/\b(\d{4,6})\b/) || [])[1] || '', pcs = facPcs(p);
   var NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮'], L = [];
   L.push('📊 *' + (no ? 'SJ-' + no : p.slice(0, 40)) + ' · PRODUCTION REPORT*' + (pcs ? ' · ' + pcs + ' pcs' : '') + (st.done ? '' : ' · so far'));
   L.push('🗓 *' + facDay(st.born) + ' → ' + (st.done ? (st.endList || st.done) + ' ' : 'today ') + facDay(st.end) + '* · *' + facDur(st.total) + '* total · মোট');
@@ -1125,7 +1128,7 @@ function fac0(reqText, P) {
       var cf = facCf(rtok), listIds = FAC.LISTS.map(function (l) { return l[1]; });
       // ONE Trello call for the whole board (newest cards first), instead of one per list: Abbas wants the app updated right away, and the
       // phones ask every 10 s - this keeps the relay inside Google's daily fetch quota
-      var cards = trApi('get', '/boards/' + FAC.BOARD + '/cards', { filter: 'open', limit: 1000, fields: 'name,idList,pos,shortUrl,idAttachmentCover,dateLastActivity,labels,due', customFieldItems: 'true', attachments: 'cover', attachment_fields: 'id,previews,mimeType' }, rtok) || [];
+      var cards = trApi('get', '/boards/' + FAC.BOARD + '/cards', { filter: 'open', limit: 1000, fields: 'name,idList,pos,shortUrl,idAttachmentCover,dateLastActivity,labels,due,dueComplete', customFieldItems: 'true', attachments: 'cover', attachment_fields: 'id,previews,mimeType' }, rtok) || [];
       try { if (!cache.get('FAC_GC') && cards.length > 50) { cache.put('FAC_GC', '1', 86400); var onB = {}; cards.forEach(function (c) { onB[c.id] = 1; }); var allP = P.getProperties();
         Object.keys(allP).forEach(function (k) { if (k.indexOf('FTH_') === 0 && !onB[k.slice(4)]) P.deleteProperty(k); }); } } catch (e) {}   // archived / deleted cards: their chat link is not needed any more
       cards = cards.filter(function (c) { return listIds.indexOf(c.idList) >= 0; });
@@ -1134,7 +1137,7 @@ function fac0(reqText, P) {
       var outc = cards.map(function (c) {
         var f = {}; (c.customFieldItems || []).forEach(function (it) { var n = cf[it.idCustomField], v = it.value || {}; var x = v.text != null ? v.text : v.number != null ? v.number : v.date || (v.checked === 'true' ? '✓' : null); if (n && x != null && String(x).trim() !== '') f[n] = String(x); });
         var a = (c.attachments || [])[0], img = a && a.previews && a.previews.length ? a.id : '';
-        return { id: c.id, name: c.name, l: c.idList, pos: c.pos, url: c.shortUrl, img: img, f: f, at: c.dateLastActivity, due: c.due ? String(c.due).slice(0, 10) : '', lb: (c.labels || []).filter(function (l) { return l.name; }).map(function (l) { return { n: l.name, c: l.color || '' }; }) };
+        return { id: c.id, name: c.name, l: c.idList, pos: c.pos, url: c.shortUrl, img: img, f: f, at: c.dateLastActivity, due: c.due && !c.dueComplete ? String(c.due).slice(0, 10) : '', dd: c.due && c.dueComplete ? String(c.due).slice(0, 10) : '', lb: (c.labels || []).filter(function (l) { return l.name; }).map(function (l) { return { n: l.name, c: l.color || '' }; }) };
       });
       var res = { ok: true, t: Date.now(), lists: FAC.LISTS, show: listIds, cards: outc, w: !!wtok, th: {}, tg: !!P.getProperty('TG_FACTORY_TOKEN') };
       try { bigPut(cache, 'FAC_LIST', JSON.stringify(res), 60);   /* 17 Dec 2026: 25 -> 60 s, Google's daily fetch limit ran out on 16 and 17 Dec */ bigPut(cache, 'FAC_LIST_L', JSON.stringify(res), 3600); } catch (e) {}
@@ -1636,7 +1639,7 @@ function fac0(reqText, P) {
       var scard = trApi('get', '/cards/' + sc0, { fields: 'idBoard,name,due' }, wtok); if (scard.idBoard !== FAC.BOARD) return out({ ok: false, error: 'not an ALM card' });
       var sdue = scard.due ? String(scard.due).slice(0, 10) : '', sline;
       if (sk === 'due') { var sd = String(req.due || ''); if (sd && !/^\d{4}-\d\d-\d\d$/.test(sd)) return out({ ok: false, error: 'bad request' });
-        trApi('put', '/cards/' + sc0, {}, wtok, { due: sd ? sd + 'T18:00:00.000Z' : null }); sdue = sd;
+        trApi('put', '/cards/' + sc0, {}, wtok, { due: sd ? sd + 'T18:00:00.000Z' : null, dueComplete: false }); sdue = sd;
         trApi('post', '/cards/' + sc0 + '/actions/comments', { text: '📋 DUE · ' + (sd || 'none') + ' · ' + swho + ' (factory app) · ' + facWhen(snow) }, wtok);
         sline = sd ? '📅 *Due ' + facDay(Date.parse(sd + 'T12:00:00Z')) + '* · ডেলিভারি তারিখ' : '📅 Due date removed · তারিখ মুছে ফেলা হয়েছে'; }
       else { var sn = sk === 'first' ? 1 : Math.floor(+req.pcs || 0); if (!(sn >= 0 && sn < 100000)) return out({ ok: false, error: 'bad request' });

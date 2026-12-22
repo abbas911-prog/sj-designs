@@ -337,7 +337,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-22a';
+var VER = '2026-12-22b';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -355,7 +355,7 @@ async function sha256hex(t){ var d = await crypto.subtle.digest('SHA-256', new T
 // sign themselves out. Until that relay code is deployed this app does it by itself: a name that is not his, in front of an older relay, is signed out.
 var CLOSEDTXT = 'The factory app is closed for now — Abbas has switched it off · অ্যাপটি এখন বন্ধ আছে';
 var LETIN0 = /ibrahim/i;   // 7 Dec 2026 (Abbas: "I just want to let this one employee in. His name is Ibrahim" ... "I had removed the lock, still not opening"): the block the APP itself keeps up in front of a relay older than 2026-12-06a had no switch at all - the name he asked for passes it. With the new relay the relay decides (People -> Let him in).
-function authLost(j){ if (!PW) return; PW = ''; ls('sj_fac_pw', null); FAST.k = ''; try { showLogin(); $('lerr').textContent = j.closed && j.off ? CLOSEDTXT : j.closed ? (isOwner() ? 'The password opens nothing while the app is closed — type YOUR OWN CODE here (People → My code) · নিজের কোড লিখুন' : 'Type the code Abbas gave you in the password box · আব্বাসের দেওয়া কোড লিখুন') : j.off ? 'Abbas removed this name from the app · এই নাম বাদ দেওয়া হয়েছে' : j.needcode ? 'Type your own code (ask Abbas) · নিজের কোড লিখুন (আব্বাসের কাছে চান)' : 'Sign in again · আবার ঢুকুন'; } catch(e){} }
+function authLost(j){ if (!PW) return; PW = ''; ls('sj_fac_pw', null); FAST.k = ''; DRAFT = {}; DPEND = {}; ls('sj_fac_drafts', null); try { showLogin(); $('lerr').textContent = j.closed && j.off ? CLOSEDTXT : j.closed ? (isOwner() ? 'The password opens nothing while the app is closed — type YOUR OWN CODE here (People → My code) · নিজের কোড লিখুন' : 'Type the code Abbas gave you in the password box · আব্বাসের দেওয়া কোড লিখুন') : j.off ? 'Abbas removed this name from the app · এই নাম বাদ দেওয়া হয়েছে' : j.needcode ? 'Type your own code (ask Abbas) · নিজের কোড লিখুন (আব্বাসের কাছে চান)' : 'Sign in again · আবার ঢুকুন'; } catch(e){} }
 
 // ----- stages: the ALM production lists (ids come from the relay); hand-work lists are one chip -----
 var CHIPS = [['SAMPLES', ['SAMPLES'], 'স্যাম্পল'], ['SAMPLE DONE', ['SAMPLE DONE'], 'স্যাম্পল হয়ে গেছে'],
@@ -425,9 +425,13 @@ async function call0(obj, pw){
 }
 
 // ----- title reading: SJ number, pieces, colours, size -----
+// 22 Dec 2026: titles as they are really typed - "SJ-63747 , 60( 2 sets)", "SJ-69709 , 20 ( S=8,G=12)", "SJ-93810 ,88,pcs OP", "SJ-48293 <  9 >pcs" showed no pieces.
+// The design number is taken out first, so it can never be read as the pieces. The same reading is in the relay (facPcs).
+function pcsOf(name){ var s = String(name || ''), m = s.match(/(?:SJ|SH|US)\s*[-=:*#(]*\s*\**\(?\s*\d{3,6}(?:-[A-Z])?/i) || s.match(/\b\d{4,6}\b/), r = m ? s.slice(0, m.index) + '#' + s.slice(m.index + m[0].length) : s;
+  return (r.match(/(?:^|\D)(\d{1,4})[\s)>\],]*(?:pcs|pc|pieces?)(?![a-z])/i) || r.match(/#[\s*)]*,\s*(\d{1,4})\s*(?:[(,]|OP\b|$)/) || [])[1] || ''; }
 function parse(name){
   var s = String(name || ''), no = (s.match(/(?:SJ|Sj|sj|SH|US)\s*[-=:*#(]*\s*\**\(?\s*(\d{3,6}(?:-[A-Z])?)/) || s.match(/\b(\d{4,6})\b/) || [])[1] || '';
-  var pcs = (s.match(/\(?\s*(\d{1,4})\s*\)?\s*(?:pcs|pc|PCS|PC|Pcs)\b/) || s.match(/(\d{1,4})\s*pcs/i) || [])[1] || '';
+  var pcs = pcsOf(s);
   if (!pcs && /\bOP\b/.test(s)) pcs = 'OP';
   var col = (s.match(/colou?rs?\s*[=:.]*\s*\(?\s*(\d{1,2})/i) || [])[1] || '';
   var size = (s.match(/size\s*[=:]*\s*(.*)$/i) || [])[1] || '';
@@ -490,7 +494,12 @@ function loSync(){ if (!D.byId) return; var by = {}; (D.cards || []).forEach(fun
     c.no = o.no; c.name = o.no ? 'SJ-' + o.no : 'Order'; c.title = o.no ? 'SJ-' + o.no : '🧵 Order'; c.sub = o.sub || ''; c.ts = o.ts; c.lr = o.lr || ''; c.rc = o.rc || 0; c.src = src; c.img = src ? src.img : '';
     D.byId[o.id] = c; }); }
 function phc(c){ return c && c.lo ? (c.src || c) : c; }          // 14 Oct 2026 (Abbas): ONE direct chat with the employee on the main page = a Slack channel of the ChatGPT workspace
-function applyList(j){ D.lists = j.lists; if (j.workers) D.workers = j.workers; if (j.wroles) D.wroles = j.wroles; D.show = j.show || []; if (j.limit) D.limit = j.limit; D.cards = j.cards; D.w = j.w; D.th = j.th || {}; D.later = j.later || {}; D.dm = j.dm || null; D.dmno = !!j.dmno; D.lais = j.lais || null; D.rooms = j.rooms || []; D.lo = j.lo || []; if (j.fast !== undefined) fastSet(j.fast); if (j.rv) rvSet(j.rv); if (j.refs) refsSet(j.refs, true); if (j.act) D.act = j.act; D.byId = {}; D.cards.forEach(function(c){ D.byId[c.id] = c; }); D.byId.dm = DMC; D.byId.lais = LAISC; xrooms().forEach(function(c){ D.byId[c.id] = c; }); loSync(); bellPaint(); }
+// 22 Dec 2026: a due date TICKED complete in Trello is finished, not late (SJ-50473, SJ-71352 stood under "late"). The relay's list sends such a date as "dd"
+// instead of "due"; the fast lane still sends the bare date, so the phone remembers which date of which card is done.
+var DUEOK = {}; try { DUEOK = JSON.parse(ls('sj_fac_dueok') || '{}') || {}; } catch(e){}
+function dueSync(cards, relay){ if (!cards) return cards; if (relay) { var n = {}; cards.forEach(function(c){ if (c.dd) n[c.id] = c.dd; }); DUEOK = n; ls('sj_fac_dueok', JSON.stringify(n)); }
+  cards.forEach(function(c){ if (DUEOK[c.id]) { if (c.due && c.due === DUEOK[c.id]) c.due = ''; c.dd = DUEOK[c.id]; } else if (c.dd) c.dd = ''; }); return cards; }
+function applyList(j){ dueSync(j.cards, false); D.lists = j.lists; if (j.workers) D.workers = j.workers; if (j.wroles) D.wroles = j.wroles; D.show = j.show || []; if (j.limit) D.limit = j.limit; D.cards = j.cards; D.w = j.w; D.th = j.th || {}; D.later = j.later || {}; D.dm = j.dm || null; D.dmno = !!j.dmno; D.lais = j.lais || null; D.rooms = j.rooms || []; D.lo = j.lo || []; if (j.fast !== undefined) fastSet(j.fast); if (j.rv) rvSet(j.rv); if (j.refs) refsSet(j.refs, true); if (j.act) D.act = j.act; D.byId = {}; D.cards.forEach(function(c){ D.byId[c.id] = c; }); D.byId.dm = DMC; D.byId.lais = LAISC; xrooms().forEach(function(c){ D.byId[c.id] = c; }); loSync(); bellPaint(); }
 function loadCached(){ try { var j = JSON.parse(ls('sj_fac_list') || 'null'); if (!j || !j.cards) return false; applyList(j); if (j.live && PW) liveStart(j.live); var t = new Date(j.t || 0); $('msg').className = 'ok'; $('msg').textContent = '⏳ Cards from ' + t.getHours().toString().padStart(2, '0') + ':' + t.getMinutes().toString().padStart(2, '0') + ' · লোড হচ্ছে'; draw(); return true; } catch(e){ return false; } }
 // 18 Oct 2026 (Abbas: "when it's done it has to be in Came back, but it's not there — it's deleted. Why?"): the fast lane does not read the
 // long done-lists (RETURNS BACK, FINISH, SAMPLE DONE, FINISH SAMPLES — Cloudflare's CPU limit); the phone kept them from the relay's list, but the
@@ -511,8 +520,8 @@ async function load(fresh){
     if (fj && fj.ok) fj.cards.forEach(function(c){ if (c.due === undefined) { var o = D.byId && D.byId[c.id]; if (o && o.due) c.due = o.due; } });   // 24 Oct 2026: an older worker sends no due date - keep the relay's
     if (fj && fj.ok) j = { ok: true, t: fj.t, lists: D.lists, show: D.show, limit: D.limit, cards: fj.cards.concat((D.cards || []).filter(function(c){ return (fj.covered || []).indexOf(c.l) < 0; })), w: D.w, th: D.th, later: D.later, dm: D.dm, dmno: D.dmno, lais: D.lais, rooms: D.rooms, lo: D.lo, live: LIVE.topic, fast: FAST.url, via: 'fast' };
     else if (fj && fj.notrello) FAST.notr = Date.now() + 600000; }
-  if (j && (fresh || Date.now() - (FAST.relAt || 0) > 90000)) { FAST.relAt = Date.now(); call({ op: 'list', fresh: !!fresh }).then(function(rj){ if (rj && rj.ok && !LOADING) { relCards(rj); D.th = rj.th || D.th; D.later = rj.later || D.later; if (rj.dm !== undefined) D.dm = rj.dm; if (rj.dmno !== undefined) D.dmno = !!rj.dmno; if (rj.lais !== undefined) D.lais = rj.lais; if (rj.rooms !== undefined) { D.rooms = rj.rooms || []; xrooms().forEach(function(c){ D.byId[c.id] = c; }); } if (rj.lo !== undefined) { D.lo = rj.lo || []; loSync(); } if (rj.limit) D.limit = rj.limit; if (rj.lists) D.lists = rj.lists; if (rj.show) D.show = rj.show; D.w = rj.w; if (rj.refs) refsSet(rj.refs, true); if (rj.act) D.act = rj.act; if (rj.fast !== undefined) fastSet(rj.fast); if (rj.live) liveStart(rj.live); CHATSIG = ''; draw(); } }); }
-  if (!j) { j = await call({ op: 'list', fresh: !!fresh }); if (j && j.ok) FAST.relAt = Date.now(); }
+  if (j && (fresh || Date.now() - (FAST.relAt || 0) > 90000)) { FAST.relAt = Date.now(); call({ op: 'list', fresh: !!fresh }).then(function(rj){ if (rj && rj.ok) { dueSync(rj.cards, true); dueSync(D.cards, false); } if (rj && rj.ok && !LOADING) { relCards(rj); D.th = rj.th || D.th; D.later = rj.later || D.later; if (rj.dm !== undefined) D.dm = rj.dm; if (rj.dmno !== undefined) D.dmno = !!rj.dmno; if (rj.lais !== undefined) D.lais = rj.lais; if (rj.rooms !== undefined) { D.rooms = rj.rooms || []; xrooms().forEach(function(c){ D.byId[c.id] = c; }); } if (rj.lo !== undefined) { D.lo = rj.lo || []; loSync(); } if (rj.limit) D.limit = rj.limit; if (rj.lists) D.lists = rj.lists; if (rj.show) D.show = rj.show; D.w = rj.w; if (rj.refs) refsSet(rj.refs, true); if (rj.act) D.act = rj.act; if (rj.fast !== undefined) fastSet(rj.fast); if (rj.live) liveStart(rj.live); CHATSIG = ''; draw(); } }); }
+  if (!j) { j = await call({ op: 'list', fresh: !!fresh }); if (j && j.ok) { FAST.relAt = Date.now(); dueSync(j.cards, true); } }
   $('rf').classList.remove('spin'); LOADING = 0;
   if (!j.ok) { $('msg').className = ''; $('msg').textContent = j.error === 'wrong password' ? 'Wrong password · ভুল পাসওয়ার্ড' : '⚠ Could not load · লোড হয়নি'; if (j.error === 'wrong password') showLogin(); return false; }
   applyList(j); if (j.live) liveStart(j.live); j.t = Date.now(); try { ls('sj_fac_list', JSON.stringify(j)); } catch(e){}
@@ -574,10 +583,7 @@ function inbox(){
   el.hidden = false; el.innerHTML = '<h3>💬 New messages · নতুন মেসেজ · ' + tot + '<button id="bcatch">⚡ Catch up</button></h3>' + us.map(function(c){ var p = parse(c.name); return '<div class="row" data-id="' + c.id + '"><div><b>' + (c.dm ? c.title : p.no ? 'SJ-' + esc(p.no) : isRet(c) ? '↩️ Return' : 'Card') + '</b><small>' + esc(c.dm ? roomSub(c) : lname(c.l)) + '</small>' + ((D.th[c.id] || {}).tx ? '<em class="itx">' + whoLine(D.th[c.id].tx) + '</em>' : '') + '</div><span class="newb">NEW ' + unread(c) + '</span></div>'; }).join('');
 }
 // ---- 13 Oct 2026 (Abbas): "like Slack's Catch up" - read but cannot do it now -> 📌 LATER, per person, stays on the home screen until unpinned ----
-function laterBox(){ $('later').hidden = true; return;   // 17 Oct: pinned chats are now on top of Chats
-  var el = $('later'), ids = Object.keys(D.later || {}), cs = ids.map(function(id){ return D.byId[id]; }).filter(Boolean).sort(function(a, b){ return +D.later[b.id] - +D.later[a.id]; });
-  if (!cs.length) { el.hidden = true; return; }
-  el.hidden = false; el.innerHTML = '<h3>📌 Later · পরে করব · ' + cs.length + '</h3>' + cs.map(function(c){ var p = parse(c.name); return '<div class="row" data-id="' + c.id + '"><div><b>' + (c.dm ? c.title : p.no ? 'SJ-' + esc(p.no) : isRet(c) ? '↩️ Return' : 'Card') + '</b><small>' + esc(c.dm ? roomSub(c) : lname(c.l)) + '</small></div><span class="pinb">📌</span></div>'; }).join(''); }
+function laterBox(){ $('later').hidden = true; }   // 17 Oct: pinned chats are now on top of Chats
 $('later').onclick = function(e){ var r = e.target.closest('.row'); if (r && D.byId[r.dataset.id]) openCard(D.byId[r.dataset.id]); };
 async function setLater(c, on){ if (!c) return; if (on) D.later[c.id] = String(Date.now()); else delete D.later[c.id]; pinPaint(); draw();
   var j = await call({ op: 'later', card: c.id, on: on ? 1 : 0 }); if (!j.ok) { toast('✗ ' + j.error); return; } D.later = j.later || D.later; pinPaint(); draw(); toast(on ? '📌 Kept for later · পরে করার জন্য রাখা হলো' : '✓ Removed from Later · সরানো হলো'); }
@@ -594,7 +600,7 @@ $('inbox').onclick = function(e){ if (e.target.closest('#bcatch')) { catchUp(); 
 var DRAWN = '';
 function draw(force){
   mvApply();
-  var sig = cur + (GA ? 'a' : '') + '|' + Math.floor(Date.now() / 86400000) + '|' + $('q').value + '|' + D.cards.map(function(c){ return c.id + c.l + c.pos + c.img + c.name + (c.due || '') + JSON.stringify(c.lb || '') + (D.th[c.id] ? D.th[c.id].n : 0) + ((D.later || {})[c.id] ? 'L' : ''); }).join(',') + '|' + D.w;
+  var sig = cur + (GA ? 'a' : '') + '|' + isoDay(Date.now()) + '|' + $('q').value + '|' + D.cards.map(function(c){ return c.id + c.l + c.pos + c.img + c.name + (c.due || '') + JSON.stringify(c.lb || '') + (D.th[c.id] ? D.th[c.id].n : 0) + ((D.later || {})[c.id] ? 'L' : ''); }).join(',') + '|' + D.w;
   if (!FABINIT) { FABINIT = 1; fabAll(true); } sig += '|fb' + FABV + '.' + OUT.filter(function(x){ return /^FABRIC NEEDED/.test(x.text || ''); }).length;
   sig += '|xr' + xrooms().map(function(c){ return c.id + unread(c) + ((D.th[c.id] || {}).tx || '') + ((D.later || {})[c.id] ? 'L' : ''); }).join(',') + '|dm' + unread(DMC) + ((D.dm || {}).name || '') + ((D.later || {}).dm ? 'L' : '') + '|lais' + unread(LAISC) + ((D.lais || {}).name || '') + ((D.later || {}).lais ? 'L' : '');
   sig += '|wk' + (WKR ? WKR.t : 0);
@@ -650,7 +656,7 @@ function setTab(t){ TAB = t; ls('sj_fac_tab', t); document.querySelectorAll('#ho
 $('tabs').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.id === 'tplus') { $('plus').hidden = false; return; } if (b.id === 'twork') { wksShow(); return; } if (b.dataset.t === TAB) window.scrollTo({ top: 0, behavior: 'smooth' }); setTab(b.dataset.t); };
 $('tmore').onclick = function(){ if (TAB === 'more') window.scrollTo({ top: 0, behavior: 'smooth' }); setTab('more'); };
 $('mret').onclick = function(){ setTab('returns'); }; $('mlate').onclick = function(){ facShow('late'); }; $('mmat').onclick = function(){ facShow('mat'); }; $('mdaily').onclick = function(){ facShow('daily'); };
-$('mrep').onclick = function(){ facShow('rep'); }; $('mpeople').onclick = function(){ facShow('people'); }; $('mmonth').onclick = function(){ monShow(); };
+$('mrep').onclick = function(){ facShow('rep'); }; $('mpeople').onclick = function(){ facShow('people'); }; $('mmonth').onclick = function(){ monShow(isoDay(Date.now()).slice(0, 7)); };
 // ===== 21 Nov 2026 (Abbas approved the four new screens): HOME - what needs you, the factory in one look, today =====
 // Stage GROUPS (also the Cards tab's picker): each box = one or more Trello lists (indexes into CHIPS).
 var GRP = [['START', 'শুরু', 'g1', [2]], ['CUTTING', 'কাটিং', 'g1', [3, 4]], ['IN LINE', 'লাইন', 'g2', [5, 9]], ['HAND WORK', 'হ্যান্ড ওয়ার্ক', 'g3', [6, 7, 8]], ['IRON · CHECK', 'ইস্ত্রি · চেক', 'g2', [10]], ['READY', 'রেডি', 'g4', [11, 12]], ['SAMPLES', 'স্যাম্পল', 'g5', [0, 1]], ['FINISH', 'শেষ', 'g6', [13, 14]]];
@@ -673,7 +679,7 @@ function homeNeeds(){ var N = [], tot = totUnread();
   if (isOwner() && D.closed) N.push({ ic: '🔒', c: 'pur', n: '!', t: 'The app is closed for the employees · কর্মীদের জন্য বন্ধ', s: 'only you can use it · tap to let them in again', go: 'people' });
   if (quotaHit()) N.push({ ic: '⏳', c: 'amb', n: '!', t: "Google's daily limit is used up · দৈনিক সীমা শেষ", s: 'new cards / Work / Sheet wait until it comes back by itself · chats still work', go: 'chats' });
   if (tot) { var top = null; Object.keys(D.th || {}).forEach(function(k){ var t = D.th[k]; if (t && t.n && (!top || +t.last > +top.last)) top = { k: k, last: t.last, tx: t.tx }; }); var tc = top && D.byId[top.k];
-    N.push({ ic: '💬', c: 'blue', n: tot, t: tot + ' new message' + (tot > 1 ? 's' : '') + ' · নতুন মেসেজ', s: (tc ? (tc.dm ? tc.title : cardTitle(tc).replace(/<[^>]+>/g, '')) + ' · ' : '') + String((top && top.tx) || '').slice(0, 60), go: 'chats' }); }
+    N.push({ ic: '💬', c: 'blue', n: tot, t: tot + ' new message' + (tot > 1 ? 's' : '') + ' · নতুন মেসেজ', s: (tc ? (tc.dm ? tc.title : cardTitle(tc).replace(/<[^>]+>/g, '')) + ' · ' : '') + emo(sdec((top && top.tx) || '')).replace(/\*/g, '').replace(/\s+/g, ' ').slice(0, 60), go: 'chats' }); }
   var st = OUT.filter(function(x){ return x.tries >= 3; }).length; if (st) N.push({ ic: '📤', c: 'red', n: st, t: st + ' message' + (st > 1 ? 's' : '') + ' not sent from this phone · পাঠানো যায়নি', s: 'tap to see why · কারণ দেখুন', go: 'chats' });
   var late = D.cards.filter(function(c){ var d = dueDays(c); return d !== null && d < 0 && !AGEOFF.test(lname(c.l)); }); if (late.length) N.push({ ic: '⏰', c: 'amb', n: late.length, t: late.length + ' design' + (late.length > 1 ? 's are' : ' is') + ' late · দেরি', s: cardTitle(late[0]).replace(/<[^>]+>/g, '') + ' · ' + dueLabel(late[0]).replace(/ · .*$/, '').replace(/^⏰ /, ''), go: 'late' });
   if (WKR) { var fn = 0, fp = 0, fw = ''; (WKR.workers || []).forEach(function(w){ (w.hand || []).forEach(function(h){ if (h.fin) { fn++; fp += h.g; fw = fw || w.name; } }); });
@@ -880,7 +886,7 @@ function sheetDraw(c){ var el = $('sheet'); if (!c || c.dm || c.lo || !(D.worker
   var typed = {}; $('shrows').querySelectorAll('.sr').forEach(function(r){ var i = r.querySelector('input'); if (i && i.value && i.type !== 'date') typed[r.dataset.k] = i.value; });
   $('shrows').innerHTML = Object.keys(SHK).map(function(k){ var L = SHK[k], v = s[k] || 0; return '<div class="sr" data-k="' + k + '"><div><b>' + L[0] + ' ' + L[1] + '</b><small>' + L[2] + (v ? ' · now ' + v + ' pcs' : '') + '</small></div><input type="number" inputmode="numeric" min="0" placeholder="pcs"><button data-k="' + k + '"' + (D.w ? '' : ' disabled') + '>' + (L[3] === 'add' ? '+ Add' : 'Save') + '</button></div>'; }).join('')
     + '<div class="sr" data-k="first"><div><b>✅ First piece</b><small>' + (first ? 'approved by ' + esc(first.by) + ' · ' + wkWhen(first.t) : 'প্রথম পিস · not yet') + '</small></div>' + (first ? '<span class="okm">✓</span>' : '<button data-k="first" style="grid-column:2/4"' + (D.w ? '' : ' disabled') + '>Approve · ঠিক আছে</button>') + '</div>'
-    + '<div class="sr" data-k="due"><div><b>📅 Due date</b><small>' + (c.due ? esc(dueLabel(c)) : 'ডেলিভারি তারিখ · none') + '</small></div><input type="date" value="' + esc(c.due || '') + '"><button data-k="due"' + (D.w ? '' : ' disabled') + '>' + (c.due ? 'Change' : 'Set') + '</button></div>';
+    + '<div class="sr" data-k="due"><div><b>📅 Due date</b><small>' + (c.due ? esc(dueLabel(c)) : c.dd ? '✓ ' + esc(c.dd.slice(8) + '/' + c.dd.slice(5, 7)) + ' done in Trello · হয়ে গেছে' : 'ডেলিভারি তারিখ · none') + '</small></div><input type="date" value="' + esc(c.due || '') + '"><button data-k="due"' + (D.w ? '' : ' disabled') + '>' + (c.due ? 'Change' : 'Set') + '</button></div>';
   Object.keys(typed).forEach(function(k){ var i = $('shrows').querySelector('.sr[data-k="' + k + '"] input'); if (i && !i.value) i.value = typed[k]; });
 }
 $('shh').onclick = function(){ if (!open || $('card').classList.contains('tabs')) return; SHOPEN[open.id] = $('shbody').hidden; sheetDraw(open); };
@@ -888,9 +894,10 @@ $('shrows').onclick = async function(e){ var b = e.target.closest('button[data-k
   if (k === 'due') { req.due = inp.value || ''; if (!req.due && !c.due) { toast('Pick a date · তারিখ বাছুন'); return; } }
   else if (k !== 'first') { var n = Math.floor(+inp.value); if (!inp.value || !(n >= 0)) { inp.focus(); toast('How many pieces? · কত পিস?'); return; } req.pcs = n; }
   if (k === 'first' && !confirm('First piece approved - the line can run? · প্রথম পিস ঠিক আছে?')) return;
-  b.disabled = true; b.textContent = '⏳'; var j = await call(req); if (!j.ok) { toast('✗ ' + j.error); sheetDraw(c); return; }
-  c._sheet = j.sheet || c._sheet; if (k === 'due') c.due = j.due || ''; toast('✓ ' + (SHK[k] ? SHK[k][1] : k === 'due' ? (c.due ? 'Due date set' : 'Due date removed') : 'First piece approved') + ' · সেভ হয়েছে');
-  sheetDraw(c); workDraw(c); if (k === 'due') { paintCard(); draw(true); } TH.force = true; thPull(); };
+  b.disabled = true; b.textContent = '⏳'; var j = await call(req); var here = !!open && open.id === c.id; if (here) c = open; else c = (D.byId && D.byId[c.id]) || c;   // 22 Dec 2026: another card was opened while the relay was answering - its boxes were painted over with this one's
+  if (!j.ok) { toast('✗ ' + j.error); if (here) sheetDraw(c); return; }
+  c._sheet = j.sheet || c._sheet; if (k === 'due') { c.due = j.due || ''; c.dd = ''; delete DUEOK[c.id]; ls('sj_fac_dueok', JSON.stringify(DUEOK)); } toast('✓ ' + (SHK[k] ? SHK[k][1] : k === 'due' ? (c.due ? 'Due date set' : 'Due date removed') : 'First piece approved') + ' · সেভ হয়েছে');
+  if (here) { sheetDraw(c); workDraw(c); if (k === 'due') paintCard(); } if (k === 'due') draw(true); if (here) { TH.force = true; thPull(); } };
 var WKB = {}, workDraw0 = workDraw;                             // rows with a request on its way stay locked through every redraw
 workDraw = function(c){ workDraw0(c); wkArrange(c); if (c) Array.prototype.forEach.call(document.querySelectorAll('#wkrows .wr'), function(r){ if (WKB[c.id + '|' + r.dataset.w]) Array.prototype.forEach.call(r.querySelectorAll('button[data-k]'), function(x){ x.disabled = true; }); }); };
 $('wkrows').onclick = async function(e){ var b = e.target.closest('button[data-k]'); if (!b || !open) return; var row = b.closest('.wr'), w = row.dataset.w, k = b.dataset.k, pcs = Math.floor(+row.querySelector('input').value || 0), c = open;
@@ -905,12 +912,13 @@ $('wkrows').onclick = async function(e){ var b = e.target.closest('button[data-k
   var bk = c.id + '|' + w; if (WKB[bk]) return; WKB[bk] = 1;      // 20 Nov 2026: a row redrawn while the relay was still answering (10+ s) showed a fresh button - a second tap gave the pieces twice (SJ-49712: 81 + 81)
   b.disabled = true; b.textContent = '⏳';
   var j; try { j = await call({ op: 'workset', card: c.id, worker: w, pcs: pcs, kind: k, who: WHO }); } finally { delete WKB[bk]; }
-  if (!j.ok) { toast('✗ ' + j.error); b.disabled = false; workDraw(c); return; }
+  var here = !!open && open.id === c.id; if (here) c = open; else c = (D.byId && D.byId[c.id]) || c;   // 22 Dec 2026: only the card still on the screen is redrawn (the workers of this one showed up inside the next)
+  if (!j.ok) { toast('✗ ' + j.error); b.disabled = false; if (here) workDraw(c); return; }
   HM.at = 0;                                                    // the card rows / Home read the workers again
   toast(k === 'in' ? '▶ ' + w + ' · ' + pcs + ' pcs · timer started · টাইমার চালু' : k === 'part' ? '✓ ' + w + ' · ' + pcs + ' pcs done · ' + (rem - pcs) + ' still in hand · হাতে' : '■ ' + w + ' · batch done · হয়ে গেছে');
   var wk = c._wk = c._wk || {}, bs = wk[w.toUpperCase()] = wk[w.toUpperCase()] || [];   // on screen at once; the relay's copy comes right after
   var o = bs.filter(function(x){ return !x.out; })[0]; if (k === 'in') { if (o) { o.g += pcs; o.adds = (o.adds || []).concat([pcs]); } else bs.push({ in: Date.now(), g: pcs, by: WHO }); } else if (o && k === 'part') { o.pd = (o.pd || 0) + pcs; o.parts = (o.parts || []).concat([{ t: Date.now(), n: pcs }]); } else if (o) { o.out = Date.now(); o.d = (o.pd || 0) + pcs; }
-  WKR = null; workDraw(c); setTimeout(function(){ if (open && open.id === c.id) { c._wkAt = 0; workLoad(c); TH.force = true; thPull(); } }, 1500); };
+  if (here) workDraw(c); setTimeout(function(){ if (open && open.id === c.id) { c._wkAt = 0; workLoad(c); TH.force = true; thPull(); } }, 1500); };
 setInterval(function(){ if (open && !$('card').hidden && !$('wkbody').hidden && !document.activeElement.closest('#wkrows')) workDraw(open); }, 60000);
 // 21 Oct 2026 (Abbas): "when the card finishes give me a complete report in the chat - how many days in START, CUTTING, IN LINE, hand work,
 // IRON/CHECKING … until READY". The relay posts it by itself when a card reaches FINISH; this button asks for it by hand (also "so far").
@@ -1018,10 +1026,16 @@ $('wksbody').onclick = function(e){ if (e.target.closest('#wkclose')) { wkClose(
 // numbers into the Direct chat at 10 pm, Fri 12; on / off, preview, post now). Nothing here changes how cards, chats or WORK behave.
 var FD = { att: null, day: '', mat: null, daily: null, rep: null, wd: 7 }, FACT = null;
 function isOwner(){ return /^abbas/i.test(String(WHO || '').trim()); }
-function facShow(sec){ $('fac').hidden = false; facDraw(); facLoad(true); if (!history.state || !history.state.fac) history.pushState({ fac: 1 }, ''); clearInterval(FACT); FACT = setInterval(function(){ if ($('fac').hidden || document.hidden) return; facLoad(false); }, 60000); if (sec) setTimeout(function(){ var e = $('fs-' + sec); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
+// 22 Dec 2026: FD.day = '' means TODAY (whatever day it is by then) - it used to keep the date of the first look, so an app left open overnight still
+// clocked yesterday ("Only today can be clocked"). A day's records are shown only under their own date, and a late answer never changes the day on screen.
+function facDay(){ return FD.day || isoDay(Date.now()); }
+function facAttOf(day){ return FD.att && FD.att.day === day ? FD.att.att || {} : {}; }
+function facAttPut(day, n, rec){ if (facDay() !== day) return; if (!FD.att || FD.att.day !== day) FD.att = { workers: (FD.att || {}).workers || D.workers, att: {}, day: day }; FD.att.att = FD.att.att || {}; if (rec) FD.att.att[n.toUpperCase()] = rec; else delete FD.att.att[n.toUpperCase()]; }
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && !$('fac').hidden && FD.att && FD.att.day !== facDay()) { facDraw(); facLoad(false); } });
+function facShow(sec){ FD.day = ''; $('fac').hidden = false; facDraw(); facLoad(true); if (!history.state || !history.state.fac) history.pushState({ fac: 1 }, ''); clearInterval(FACT); FACT = setInterval(function(){ if ($('fac').hidden || document.hidden) return; facLoad(false); }, 60000); if (sec) setTimeout(function(){ var e = $('fs-' + sec); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
 function facHide(){ $('fac').hidden = true; clearInterval(FACT); }
-async function facLoad(all){ var day = FD.day || isoDay(Date.now());
-  var a = await call({ op: 'att', day: day }); if (a && a.ok) { FD.att = a; FD.day = a.day; if (a.roles) D.wroles = a.roles; }
+async function facLoad(all){ var day = facDay();
+  var a = await call({ op: 'att', day: day }); if (a && a.ok) { if (a.day === facDay()) FD.att = a; if (a.roles) D.wroles = a.roles; }
   var r = await call({ op: 'workrep', days: FD.wd }); if (r && r.ok) { FD.rep = r; if (FD.wd === WKD) WKR = r; }
   if (all && isOwner() && rvOk('people')) { var pp = await call({ op: 'people', act: 'list' }); if (pp && pp.ok) FD.people = pp; }
   if (all) { var m = await call({ op: 'mat' }); if (m && m.ok) FD.mat = m; var d = await call({ op: 'daily', kind: 'get' }); if (d && d.ok) FD.daily = d; }
@@ -1058,7 +1072,7 @@ async function repFill(){ if (FD.repBusy) return; FD.repBusy = true; FD.repMsg =
     n += j.wrote.length; names = names.concat(j.wrote.map(function(x){ var m = String(x).match(/\d{3,6}(?:-[A-Z])?/); return m ? 'SJ-' + m[0] : x; }));
     FD.repMsg = j.left ? '✓ ' + n + ' written · ' + j.left + ' of ' + j.total + ' cards still to check… · চলছে' : '✓ Done: ' + n + ' report' + (n === 1 ? '' : 's') + ' written' + (names.length ? ' (' + names.join(', ') + ')' : '') + ' · ' + j.total + ' finished cards checked · শেষ'; if (!$('fac').hidden) facDraw(); if (!j.left) break; }
   FD.repBusy = false; if (!$('fac').hidden) facDraw(); }
-function facDraw(){ var el = $('facbody'), now = Date.now(), today = isoDay(now), day = FD.day || today, H = [], names = (FD.att && FD.att.workers) || D.workers || [], att = (FD.att && FD.att.att) || {};
+function facDraw(){ var el = $('facbody'), now = Date.now(), today = isoDay(now), day = FD.day || today, H = [], names = (FD.att && FD.att.workers) || D.workers || [], att = facAttOf(day);
   var dd = new Date(day + 'T12:00:00Z'), dlab = (day === today ? 'Today · আজ' : DAYN[dd.getUTCDay()]) + ' ' + dd.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dd.getUTCMonth()];
   var pres = names.filter(function(n){ var r = attRec(att[n.toUpperCase()]); return r && !r.a; }).length, abs = names.filter(function(n){ var r = attRec(att[n.toUpperCase()]); return r && r.a; }).length, byW = {}; ((FD.rep || {}).workers || []).forEach(function(w){ byW[w.name.toUpperCase()] = w; });
   H.push('<div class="fsec" id="fs-att"><h3>📅 ATTENDANCE · CLOCK<small>হাজিরা</small><button id="monbtn">🗓 Month · মাস</button></h3><div class="dsub" style="margin:0 0 6px"><b>' + pres + ' in</b> · ' + abs + ' absent' + (names.length - pres - abs ? ' · ' + (names.length - pres - abs) + ' not yet' : '') + ' · উপস্থিত ' + pres + ' · অনুপস্থিত ' + abs + '</div><div class="anav"><button data-nav="-1">‹</button><b>' + esc(dlab) + '</b><button data-nav="1"' + (day >= today ? ' disabled style="opacity:.3"' : '') + '>›</button></div>'
@@ -1088,15 +1102,15 @@ $('facx').onclick = function(){ facHide(); }; $('facrf').onclick = function(){ f
 $('facbody').onclick = async function(e){
   var ppb = e.target.closest('[data-pp]'); if (ppb) { var ppr = ppb.closest('.ppr'); await ppDo(ppb.dataset.pp, ppb.dataset.n || (ppr ? ppr.dataset.n : ''), ppb.tagName === 'BUTTON' ? ppb : null); return; }
   if (e.target.closest('#repfill')) { repFill(); return; }
-  var nav = e.target.closest('button[data-nav]'); if (nav) { var d = new Date((FD.day || isoDay(Date.now())) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + (+nav.dataset.nav)); var nd = d.toISOString().slice(0, 10); if (nd > isoDay(Date.now())) return; FD.day = nd; FD.att = { workers: (FD.att || {}).workers || D.workers, att: {} }; facDraw(); var a = await call({ op: 'att', day: nd }); if (a && a.ok && FD.day === nd) { FD.att = a; facDraw(); } return; }
-  var fx = e.target.closest('.ar i[data-fix]'); if (fx) { var rn = fx.closest('.ar').dataset.n, rr = attRec(((FD.att || {}).att || {})[rn.toUpperCase()]) || {}; ATTE = { n: rn, day: FD.day || isoDay(Date.now()) }; $('atteh').textContent = '✏️ ' + rn + ' · ' + (FD.day || isoDay(Date.now())); $('attein').value = rr.in ? hhmm(rr.in) : ''; $('atteout').value = rr.out ? hhmm(rr.out) : ''; $('atte').hidden = false; return; }
+  var nav = e.target.closest('button[data-nav]'); if (nav) { var d = new Date((FD.day || isoDay(Date.now())) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + (+nav.dataset.nav)); var nd = d.toISOString().slice(0, 10); if (nd > isoDay(Date.now())) return; FD.day = nd === isoDay(Date.now()) ? '' : nd; FD.att = { workers: (FD.att || {}).workers || D.workers, att: {}, day: nd }; facDraw(); var a = await call({ op: 'att', day: nd }); if (a && a.ok && facDay() === nd) { FD.att = a; facDraw(); } return; }
+  var fx = e.target.closest('.ar i[data-fix]'); if (fx) { var rn = fx.closest('.ar').dataset.n, rr = attRec(facAttOf(facDay())[rn.toUpperCase()]) || {}; ATTE = { n: rn, day: FD.day || isoDay(Date.now()) }; $('atteh').textContent = '✏️ ' + rn + ' · ' + (FD.day || isoDay(Date.now())); $('attein').value = rr.in ? hhmm(rr.in) : ''; $('atteout').value = rr.out ? hhmm(rr.out) : ''; $('atte').hidden = false; return; }
   var ab = e.target.closest('.ar button[data-k]'); if (ab) { var row = ab.closest('.ar'), n = row.dataset.n, k = ab.dataset.k, dayk = FD.day || isoDay(Date.now());
     if (k === 'in' && dayk !== isoDay(Date.now())) { if (!isOwner()) { toast('Only today can be clocked · শুধু আজ'); return; } ATTE = { n: n, day: dayk }; $('atteh').textContent = '✏️ ' + n + ' · ' + dayk; $('attein').value = '08:00'; $('atteout').value = ''; $('atte').hidden = false; return; }
     ab.disabled = true; var j = await call({ op: 'attset', day: dayk, name: n, kind: k, who: WHO }); if (!j.ok) { toast('✗ ' + j.error); facLoad(false); return; }
-    FD.att = FD.att || {}; FD.att.att = FD.att.att || {}; if (j.att[n.toUpperCase()]) FD.att.att[n.toUpperCase()] = j.att[n.toUpperCase()]; else delete FD.att.att[n.toUpperCase()]; WKR = null; facDraw(); toast(k === 'in' ? '▶ ' + n + ' in · ' + hhmm(Date.now()) + (j.att[n.toUpperCase()].late ? ' · ⏰ late ' + j.att[n.toUpperCase()].late + ' min' : '') : k === 'out' ? '■ ' + n + ' out · ' + hhmm(Date.now()) : k === 'absent' ? '✗ ' + n + ' absent · অনুপস্থিত' : '↩ cleared'); return; }
-  if (e.target.closest('#monbtn')) { monShow(); return; }
+    facAttPut(dayk, n, j.att[n.toUpperCase()]); HM.at = 0; facDraw(); toast(k === 'in' ? '▶ ' + n + ' in · ' + hhmm(Date.now()) + (j.att[n.toUpperCase()].late ? ' · ⏰ late ' + j.att[n.toUpperCase()].late + ' min' : '') : k === 'out' ? '■ ' + n + ' out · ' + hhmm(Date.now()) : k === 'absent' ? '✗ ' + n + ' absent · অনুপস্থিত' : '↩ cleared'); return; }
+  if (e.target.closest('#monbtn')) { monShow(facDay().slice(0, 7)); return; }
   var lr = e.target.closest('.lrow'); if (lr) { var c = D.byId && D.byId[lr.dataset.id]; if (c) { facHide(); openCard(c); } return; }
-  if (e.target.closest('#matedit')) { matEdit(); return; } if (e.target.closest('#salbtn')) { monShow(); return; }
+  if (e.target.closest('#matedit')) { matEdit(); return; } if (e.target.closest('#salbtn')) { monShow(facDay().slice(0, 7)); return; }
   if (e.target.closest('#dailytgl')) { if (!isOwner()) { toast('Only Abbas can switch this · শুধু আব্বাস'); return; } var on = !((FD.daily || {}).on !== false); FD.daily = Object.assign({}, FD.daily, { on: on }); facDraw(); var js = await call({ op: 'daily', kind: 'set', on: on ? 1 : 0, who: WHO }); if (!js.ok) { toast('✗ ' + js.error); } else { FD.daily.on = js.on; toast(js.on ? '📒 Daily closing on · চালু' : '📒 Daily closing off · বন্ধ'); } facDraw(); return; }
   if (e.target.closest('#dailypv')) { toast('👁 Making the preview… · তৈরি হচ্ছে'); var jp = await call({ op: 'daily', kind: 'preview', who: WHO }); if (!jp.ok) { toast('✗ ' + jp.error); return; } alertBox('📒 Daily closing · preview', jp.text.replace(/\*/g, '')); return; }
   if (e.target.closest('#dailynow')) { if (!confirm('Post the daily closing into the Direct chat now? · এখন পাঠাবেন?')) return; toast('📒 Posting… · পাঠানো হচ্ছে'); var jn = await call({ op: 'daily', kind: 'now', who: WHO }); if (!jn.ok) { toast('✗ ' + jn.error); return; } toast(jn.posted ? '📒 Posted in the Direct chat · পাঠানো হয়েছে' : '✗ Not posted - no Direct chat channel yet'); FD.daily = Object.assign({}, FD.daily, { last: isoDay(Date.now()) }); facDraw(); return; }
@@ -1105,7 +1119,7 @@ var ATTE = null, MONYM = '', MONR = null;
 $('attex').onclick = function(){ $('atte').hidden = true; };
 $('attego').onclick = async function(){ if (!ATTE) return; var vi = $('attein').value, vo = $('atteout').value; if (!vi) { toast('In time? · ইন সময়?'); return; } this.disabled = true;
   try { var j = await call({ op: 'attset', day: ATTE.day, name: ATTE.n, kind: 'in', at: vi, who: WHO }); if (j.ok && vo) j = await call({ op: 'attset', day: ATTE.day, name: ATTE.n, kind: 'out', at: vo, who: WHO }); if (!j.ok) { toast('✗ ' + j.error); return; }
-    $('atte').hidden = true; FD.att = FD.att || {}; FD.att.att = FD.att.att || {}; if ((FD.day || isoDay(Date.now())) === ATTE.day) FD.att.att[ATTE.n.toUpperCase()] = j.att[ATTE.n.toUpperCase()]; WKR = null; MONR = null; facDraw(); toast('✓ ' + ATTE.n + ' · ' + vi + (vo ? ' → ' + vo : '') + ' · সেভ হয়েছে'); } finally { this.disabled = false; } };
+    $('atte').hidden = true; facAttPut(ATTE.day, ATTE.n, j.att[ATTE.n.toUpperCase()]); HM.at = 0; MONR = null; facDraw(); toast('✓ ' + ATTE.n + ' · ' + vi + (vo ? ' → ' + vo : '') + ' · সেভ হয়েছে'); } finally { this.disabled = false; } };
 // 🗓 Month: days present / absent / late, hours on the clock; for Abbas also salary and the pay estimate (salary − absent × salary ÷ 30)
 function monShow(ym){ MONYM = ym || MONYM || isoDay(Date.now()).slice(0, 7); $('mon').hidden = false; if (!history.state || !history.state.mon) history.pushState({ mon: 1 }, ''); $('monbody').innerHTML = '<div class="empty">Loading… · লোড হচ্ছে</div>'; monLoad(); }
 function monHide(){ $('mon').hidden = true; }
@@ -1138,13 +1152,13 @@ $('mateadd').onclick = function(){ $('materows').insertAdjacentHTML('beforeend',
 $('materows').onclick = function(e){ var b = e.target.closest('button[data-del]'); if (b) b.closest('.mrow').remove(); };
 $('matex').onclick = function(){ $('mate').hidden = true; };
 $('matego').onclick = async function(){ var items = Array.from($('materows').querySelectorAll('.mrow')).map(function(r){ var g = function(f){ return r.querySelector('input[data-f="' + f + '"]').value.trim(); }; return g('n') ? { n: g('n'), q: +g('q') || 0, u: g('u'), low: g('low') === '' ? null : +g('low') } : null; }).filter(Boolean);
-  this.disabled = true; try { var j = await call({ op: 'matset', items: items, who: WHO }); if (!j.ok) { toast('✗ ' + j.error); return; } FD.mat = j; $('mate').hidden = true; toast('✓ Materials saved · সেভ হয়েছে'); WKR = null; facDraw(); } finally { this.disabled = false; } };
+  this.disabled = true; try { var j = await call({ op: 'matset', items: items, who: WHO }); if (!j.ok) { toast('✗ ' + j.error); return; } FD.mat = j; $('mate').hidden = true; toast('✓ Materials saved · সেভ হয়েছে'); HM.at = 0; facLoad(false); facDraw(); } finally { this.disabled = false; } };
 // the list of workers is kept on the relay (shared by every phone); changed here
 function wrole(n){ return ((D.wroles || {})[String(n).toUpperCase()] || ''); }   // 23 Oct 2026: 'checking', 'iron' … = not a machine worker
 $('wkedit').onclick = function(){ $('wkenames').value = (D.workers || []).map(function(n){ return n + (wrole(n) ? ' (' + wrole(n) + ')' : ''); }).join('\n'); $('wke').hidden = false; $('wkenames').focus(); };
 $('wkex').onclick = function(){ $('wke').hidden = true; };
 $('wkego').onclick = async function(){ var names = $('wkenames').value.split('\n').map(function(x){ return x.trim(); }).filter(Boolean); if (!names.length) { toast('Write at least one name · অন্তত একটি নাম লিখুন'); return; }
-  this.disabled = true; try { var j = await call({ op: 'workers', names: names }); if (!j.ok) { toast('✗ ' + j.error); return; } D.workers = j.workers || names; D.wroles = j.roles || {}; $('wke').hidden = true; toast('✓ ' + D.workers.length + ' workers saved · সেভ হয়েছে'); if (open) workDraw(open); WKR = null; wksShow(); } finally { this.disabled = false; } };
+  this.disabled = true; try { var j = await call({ op: 'workers', names: names }); if (!j.ok) { toast('✗ ' + j.error); return; } D.workers = j.workers || names; D.wroles = j.roles || {}; $('wke').hidden = true; toast('✓ ' + D.workers.length + ' workers saved · সেভ হয়েছে'); if (open) workDraw(open); HM.at = 0; wksShow(); } finally { this.disabled = false; } };
 $('wkseg').onclick = function(e){ var b = e.target.closest('button[data-d]'); if (!b) return; WKD = +b.dataset.d; wksShow(); };
 async function attsLoad(c){ var j = fastTr() ? await fast({ op: 'tatts', card: c.id }) : null; if (!j || !j.ok) j = await call({ op: 'atts', card: c.id }); if (!j.ok || !open || open.id !== c.id) return; c = open; c._atts = j.atts || []; c._cover = j.cover || ''; c.desc = j.desc || ''; attsDraw(c); }   // 16 Oct: by id - the card object is replaced on every list refresh, and a dropped answer left the LAST card's photo strip showing (Abbas: SJ-48188 photos on a return card)   // the description is NOT shown on the card (Abbas 13 Oct: keep the custom-field view as before) - it lives in ✏️ Edit card
 function attsDraw(c){
@@ -1203,7 +1217,11 @@ $('btrello').onclick = function(){ if (open) window.open(open.url, '_blank'); };
 // ---- 13 Oct 2026 (Abbas): edit the card's description/title, copy the card, add a new card ----
 function listSel(sel, def){ sel.innerHTML = D.lists.map(function(l){ return '<option value="' + esc(l[1]) + '"' + (l[1] === def ? ' selected' : '') + '>' + esc(l[0]) + ' · ' + (UR[l[0]] || '') + '</option>'; }).join(''); }
 function needW(){ if (!D.w) { toast('View only — the relay cannot change cards yet · এখনো কার্ড বদলানো যাবে না'); return false; } return true; }
-$('bedit').onclick = async function(){ if (!open || !needW()) return; if (MV && MV.id === open.id) mvGo(); var c = open; if (c.desc == null) { var j = await call({ op: 'atts', card: c.id }); if (j.ok) { c.desc = j.desc || ''; c._atts = j.atts || []; c._cover = j.cover || ''; } } if (!open || open.id !== c.id) return; c = open; $('edname').value = c.name; $('eddesc').value = c.desc || ''; $('ed').hidden = false; $('eddesc').focus(); };
+$('bedit').onclick = async function(){ if (!open || !needW()) return; if (MV && MV.id === open.id) mvGo(); var c = open;
+  // 22 Dec 2026: the description is read fresh every time, and without it the box does not open - it opened EMPTY when the read failed, and saving then wrote over the real description
+  var j = await call({ op: 'atts', card: c.id }); if (!open || open.id !== c.id || !$('ed').hidden) return; c = open;
+  if (!j.ok) { toast('✗ The description could not be read - try again · বিবরণ পড়া যায়নি, আবার চাপুন'); return; }
+  c.desc = j.desc || ''; c._atts = j.atts || []; c._cover = j.cover || ''; $('edname').value = c.name; $('eddesc').value = c.desc; $('ed').hidden = false; $('eddesc').focus(); };
 $('edx').onclick = function(){ $('ed').hidden = true; };
 $('edgo').onclick = async function(){ var c = open; if (!c) return; var nm = $('edname').value.trim(), ds = $('eddesc').value; if (!nm) { toast('Title cannot be empty · শিরোনাম লিখুন'); return; }
   var r = {}; if (nm !== c.name) r.name = nm; if (ds !== (c.desc || '')) r.desc = ds; if (!Object.keys(r).length) { $('ed').hidden = true; return; }
@@ -1222,6 +1240,7 @@ $('ncgo').onclick = async function(){ var nm = $('ncname').value.trim(); if (!nm
 async function gotoNew(id, listId){ if (!$('card').hidden) { $('card').hidden = true; cardShow(false); thStop(); open = null; }
   var i = CHIPS.findIndex(function(ch){ return ch[1].some(function(n){ return lid(n) === listId; }); });
   if (i >= 0 && /^RETURNS/.test(CHIPS[i][0])) { RSEG = CHIPS[i][0]; document.querySelectorAll('#rseg button').forEach(function(x){ x.classList.toggle('on', x.dataset.r === RSEG); }); setTab('returns'); } else if (i >= 0) { setTab('cards'); cur = i; ls('sj_fac_chip', String(cur)); } $('q').value = '';
+  for (var w = 0; w < 60 && LOADING; w++) await new Promise(function(ok){ setTimeout(ok, 200); });   // 22 Dec 2026: a refresh already on its way made this load() return at once - the new card was made but did not open
   await load(false); var c = D.byId[id]; if (c) openCard(c); else draw(); }
 $('battach').onclick = function(){ if (open) $('tfile').click(); };
 $('tfile').onchange = async function(){                     // 13 Oct 2026 (Abbas): photos from the phone onto the real Trello card (first one becomes the cover when the card has none)
@@ -1250,7 +1269,7 @@ function move(toName, card){
   if (!D.w) { toast('View only — cannot move yet · এখনো সরানো যাবে না'); return; }
   if (MV && MV.id === c.id && Date.now() - MV.at < 1200) return;      // a double tap on Done moves once
   if (MV) mvGo();
-  MV = { id: c.id, from: c.l, to: to, name: toName, no: parse(c.name).no, at: Date.now(), t: setTimeout(mvGo, 5000) };
+  MV = { id: c.id, from: c.l, pos: c.pos, to: to, name: toName, no: parse(c.name).no, at: Date.now(), t: setTimeout(mvGo, 5000) };
   mvApply(); if (open && open.id === c.id) paintCard(); draw(); undoShow();
 }
 var MVD = {};   // 25 Oct 2026: a card moved in the last 25 s keeps its new list even when an older card list arrives meanwhile (the move was still on its way to Trello) - it used to jump back for up to 32 s
@@ -1259,22 +1278,28 @@ function mvApply(){ if (MV) { var c = D.byId && D.byId[MV.id]; if (c) { c.l = MV
 function undoShow(){ var el = $('undo'), m = MV; if (!m) return;
   el.innerHTML = '<span>✓ ' + (m.no ? 'SJ-' + esc(m.no) + ' ' : '') + '→ <b>' + esc(m.name) + '</b><small>' + esc(UR[m.name] || '') + ' -এ পাঠানো হয়েছে</small></span><button id="undob">↩ Undo · ফেরত</button><i></i>';
   el.hidden = false; el.classList.remove('run'); void el.offsetWidth; el.classList.add('run'); }
+function mvBack(m){ var c = D.byId[m.id]; if (c) { c.l = m.from; if (m.pos != null) c.pos = m.pos; } if (open && open.id === m.id) { open.l = m.from; if (m.pos != null) open.pos = m.pos; paintCard(); } }   // 22 Dec 2026: back to its own place in the list (it stayed at the top)
 function mvUndo(){ if (!MV) return; var m = MV; MV = null; clearTimeout(m.t); $('undo').hidden = true;
-  var c = D.byId[m.id]; if (c) c.l = m.from; if (open && open.id === m.id) { open.l = m.from; paintCard(); } draw(); toast('↩ Not moved · সরানো হয়নি'); }
+  mvBack(m); draw(); toast('↩ Not moved · সরানো হয়নি'); }
 $('undo').onclick = function(e){ if (e.target.closest('#undob')) mvUndo(); };
 async function mvGo(){ var m = MV; if (!m) return; MV = null; clearTimeout(m.t); $('undo').hidden = true; mvSend(m); }
 // 25 Oct 2026 (Abbas: "so buggy"): a Done whose send failed (no line for a moment) used to jump the card back with a 2-s "✗" toast - easy to miss, the
 // move was lost. Now the card stays where Done put it and the move is sent again every 10 s (same once-only id, so it can never move twice),
 // for up to 1.5 min; only "someone moved it meanwhile" or a final failure puts it back. MVR = moves still waiting.
 var MVR = 0;
-async function mvSend(m){ MVD[m.id] = { to: m.to, until: Date.now() + 25000 }; if (!m.tries) MVR++;
+// 22 Dec 2026: one card's moves go one after the other - with a move still waiting for the line, a second Done on the same card was refused or put back by the first one
+var MVQ = {};
+async function mvSend(m){ if (!m.q) { m.q = 1; m.prev = MVQ[m.id]; MVQ[m.id] = m; MVR++; }
+  var last = function(){ return MVQ[m.id] === m; }, hold = function(){ if (last()) MVD[m.id] = { to: m.to, until: Date.now() + 25000 }; }; hold();
+  if (m.prev && !m.prev.fin) { setTimeout(function(){ mvSend(m); }, 700); return; }
+  if (m.prev) { if (m.prev.bad) { m.from = m.prev.from; m.pos = m.prev.pos; } m.prev = null; }
   var j = null, mrid = m.rid || (m.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   if (fastTr()) { j = await fast({ op: 'tmove', card: m.id, from: m.from, to: m.to, who: WHO, rid: mrid, lists: D.lists, ref: FAST.refs[m.id] || null, topic: LIVE.topic }, true); if (j && !j.ok && !j.moved) j = null; }
   if (!j) j = await call({ op: 'move', card: m.id, to: m.to, who: WHO, rid: mrid, from: m.tries ? m.from : '' });   // the relay (no "from" on the first try: if the worker did move it, this is a no-op)
-  if (!j.ok && !j.moved && (m.tries = (m.tries || 0) + 1) <= 9) { MVD[m.id].until = Date.now() + 25000; if (m.tries === 1) toast('⏳ ' + (m.no ? 'SJ-' + m.no + ' ' : '') + 'move waits for the line… · লাইন ফিরলে পাঠানো হবে'); setTimeout(function(){ mvSend(m); }, 10000); return; }
-  MVR = Math.max(0, MVR - 1);
-  if (!j.ok) { delete MVD[m.id]; var c = D.byId[m.id]; if (c) c.l = m.from; if (open && open.id === m.id) { open.l = m.from; paintCard(); } draw(); toast('✗ ' + (m.no ? 'SJ-' + m.no + ' ' : '') + j.error); if (j.moved) load(false); return; }
-  MVD[m.id] = { to: m.to, until: Date.now() + 25000 }; hotAdd(m.id, (Date.now() / 1000).toFixed(6));
+  if (!j.ok && !j.moved && (m.tries = (m.tries || 0) + 1) <= 9) { hold(); if (m.tries === 1) toast('⏳ ' + (m.no ? 'SJ-' + m.no + ' ' : '') + 'move waits for the line… · লাইন ফিরলে পাঠানো হবে'); setTimeout(function(){ mvSend(m); }, 10000); return; }
+  MVR = Math.max(0, MVR - 1); m.fin = true; m.bad = !j.ok; var only = last(); if (only) delete MVQ[m.id];
+  if (!j.ok) { if (only) { delete MVD[m.id]; if (MV && MV.id === m.id) { MV.from = m.from; MV.pos = m.pos; } else mvBack(m); } draw(); toast('✗ ' + (m.no ? 'SJ-' + m.no + ' ' : '') + j.error); if (j.moved) load(false); return; }
+  if (only) MVD[m.id] = { to: m.to, until: Date.now() + 25000 }; hotAdd(m.id, (Date.now() / 1000).toFixed(6));
   setTimeout(thPull, 800); setTimeout(function(){ load(false); }, 1200);
   if (/^(FINISH|FINISH SAMPLES)$/.test(m.name)) setTimeout(function(){ call({ op: 'reportauto', card: m.id, who: WHO }).then(function(){ if (open && open.id === m.id) { TH.force = true; thPull(); } }); }, 1500);   // 21 Oct 2026: the production report (the relay posts it once)
 }
@@ -1309,8 +1334,15 @@ document.addEventListener('visibilitychange', function(){ if (!document.hidden) 
 window.__LOOK = LOOK; window.__call = function(o, pw, t){ return call(o, pw, t); };
 function looking(){ return !document.hidden && Date.now() - LOOK.vis > 1500 && Date.now() - LOOK.act < 60000; }
 var THC = {};                                                   // last seen thread per card (this session) - shown at once when the card is reopened
-function thStart(c){ if (TH.card && TH.msgs.length) THC[TH.card.id] = TH.msgs.filter(function(m){ return !m.pend; }); TH.card = c; TH.msgs = (THC[c.id] || []).slice(); TH.opened = Date.now(); TH.stick = true; var un0 = unread(c); TH.un = un0 ? { n: un0 } : null; TH.unTs = ''; TH.unScroll = !!un0; /* 27 Oct 2026: every chat opens at its newest line (the flag stayed false after scrolling up in another chat -> the next chat opened at the TOP, newest lines hidden, voice notes not loading) */ replySet(null); if (DRAFT[c.id]) { $('txt').value = DRAFT[c.id]; delete DRAFT[c.id]; } PEND.length = 0; pendDraw(); LOOK.act = Date.now(); seen(c); draw(); TH.none = false; $('tmsg').textContent = ''; if (TH.msgs.length) thDraw(); else { $('thread').innerHTML = '<div class="empty" style="padding:14px">Loading chat… · লোড হচ্ছে</div>'; $('tcount').textContent = ''; } thPull(); clearInterval(TH.timer); TH.timer = setInterval(function(){ if (document.hidden) return; TH.tick = (TH.tick || 0) + 1; if (liveOk() && TH.tick % 3) return; if (!liveOk() && fastOn() && TH.tick % 2) return; thPull(); }, 4000); }
-function thStop(){ clearInterval(TH.timer); TH.timer = null; TH.card = null; }
+var DRAFT = {};
+// 22 Dec 2026: what is typed / picked but not sent belongs to ITS chat. The text stayed in the box when another card was opened (Send then put it in the wrong
+// chat) and picked photos were thrown away; both now wait in their own chat. A voice note still recording ends and stays with the chat it was started in.
+try { DRAFT = JSON.parse(ls('sj_fac_drafts') || '{}') || {}; } catch(e){}
+function draftSave(){ var o = Object.keys(DRAFT).length ? JSON.stringify(DRAFT) : null; ls('sj_fac_drafts', o); }
+function draftKeep(){ var c = TH.card; if (!c) return; if (REC.r && REC.cid === c.id) recStop(); var t = $('txt').value; if (t.trim()) DRAFT[c.id] = t; else delete DRAFT[c.id];
+  if (PEND.length) { DPEND[c.id] = PEND.splice(0); DPAT = Date.now(); } $('txt').value = ''; pendDraw(); draftSave(); }
+function thStart(c){ draftKeep(); if (TH.card && TH.msgs.length) THC[TH.card.id] = TH.msgs.filter(function(m){ return !m.pend; }); TH.card = c; TH.msgs = (THC[c.id] || []).slice(); TH.opened = Date.now(); TH.stick = true; var un0 = unread(c); TH.un = un0 ? { n: un0 } : null; TH.unTs = ''; TH.unScroll = !!un0; /* 27 Oct 2026: every chat opens at its newest line (the flag stayed false after scrolling up in another chat -> the next chat opened at the TOP, newest lines hidden, voice notes not loading) */ replySet(null); $('txt').value = DRAFT[c.id] || ''; delete DRAFT[c.id]; draftSave(); PEND.length = 0; (DPEND[c.id] || []).forEach(function(x){ PEND.push(x); }); delete DPEND[c.id]; pendDraw(); LOOK.act = Date.now(); seen(c); draw(); TH.none = false; $('tmsg').textContent = ''; if (TH.msgs.length) thDraw(); else { $('thread').innerHTML = '<div class="empty" style="padding:14px">Loading chat… · লোড হচ্ছে</div>'; $('tcount').textContent = ''; } thPull(); clearInterval(TH.timer); TH.timer = setInterval(function(){ if (document.hidden) return; TH.tick = (TH.tick || 0) + 1; if (liveOk() && TH.tick % 3) return; if (!liveOk() && fastOn() && TH.tick % 2) return; thPull(); }, 4000); }
+function thStop(){ draftKeep(); clearInterval(TH.timer); TH.timer = null; TH.card = null; }
 
 // ===== FAST LANE (16 Oct 2026, Abbas: "you have to think better and do something about this chat .. not flawless at all"). The Google relay
 // needs 1-3 s (sometimes 10 s) for every request - that was the lag. When the free Cloudflare worker is set up (tools/fast-worker.js, link pasted
@@ -1522,7 +1554,7 @@ function outPaint(){ if (UPNOW) { var ue = $('outbar'), um = Math.floor((Date.no
   var el = $('outbar'), n = OUT.length, bad = OUT.filter(function(x){ return x.tries >= 3; }); if (bad.length) n = bad.length;   // 30 Oct 2026: the banner counts the stuck ones (others are on their way)
   if (!n) { el.hidden = true; } else { el.hidden = false; el.className = bad.length ? 'bad' : ''; el.innerHTML = (bad.length ? '⚠ ' + n + ' message' + (n > 1 ? 's' : '') + ' not sent yet — ' + (bad[0].tries >= 5 ? 'tap to try again' : 'trying again · tap') : '📤 Sending ' + n + ' message' + (n > 1 ? 's' : '') + '… · পাঠানো হচ্ছে') + '<small>' + esc(OUT.map(function(x){ return x.cname; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(' · ')) + (bad.length && bad[0].err ? ' — ' + esc(bad[0].err) : '') + '</small>'; }
   if (TH.card && !$('card').hidden && !playing()) thDraw(); }
-$('outbar').onclick = function(){ var it = OUT[0]; if (!it) return; outRun(true); var c = D.byId[it.card]; if (c) openCard(c); };
+$('outbar').onclick = function(){ var it = OUT.filter(function(x){ return x.tries >= 3; })[0] || OUT[0]; if (!it) return; outRun(true); var c = D.byId[it.card]; if (c) openCard(c); };
 function outBubbles(cid){ SENT = SENT.filter(function(x){ return Date.now() - x.done < 600000 && !((TH.lastMine || 0) * 1000 > x.done - 15000); }); return OUT.concat(SENT.filter(function(x){ return x.card === cid; })).filter(function(x){ return x.card === cid; }).map(function(x){ return '<div class="msg me out' + (x.tries >= 3 ? ' bad' : '') + '"><div class="who">' + esc(x.who) + '</div><div class="bub">' + qfmt(outLabel(x)) + '<span class="tm">' + (x.done ? '✓ sent' : x.tries >= 3 ? '⚠ not sent yet' + (obig(x) && x.tries >= 5 ? '' : ' — retrying') + ' · ' + esc(x.err || '') : x.tries ? '🕓 sending… (try ' + (x.tries + 1) + ')' : '🕓 sending…') + '</span>' + (!x.done && x.tries >= 3 ? '<div class="oact"><button class="ort" data-oid="' + esc(x.id) + '">↻ Try again · আবার</button><button class="orm" data-oid="' + esc(x.id) + '">✕ Remove · বাতিল</button></div>' : '') + '</div></div>'; }).join(''); }
 // 30 Oct 2026: why a big upload failed, in words (was always "Slack did not take the upload")
 function upWhy(e, tot){ var m = String((e && e.message) || e || ''); return (/abort/i.test(m) ? 'the upload took longer than 15 min' : /fetch|network|load failed/i.test(m) ? 'the line dropped during the upload' : m ? 'Slack said: ' + m.replace(/^Slack said\s*/i, '') : 'Slack did not take the upload') + ' (' + mb(tot) + ')'; }
@@ -1577,26 +1609,19 @@ async function thSend(text){
   var c = TH.card; if (!c || !text.trim()) return;
   outAdd(c, text, []); TH.none = false;
 }
-async function thSendOld(text){
-  var c = TH.card; if (!c || !text.trim()) return;
-  var pm = { ts: 'p' + Date.now(), pend: true, who: WHO, app: true, text: text, files: [] }; TH.msgs.push(pm); TH.none = false; thDraw();   // on screen at once
-  var j = await call({ op: 'post', card: c.id, text: text, who: WHO });
-  if (!j.ok) { toast('✗ Not sent — ' + j.error + (TH.card !== c ? ' (' + (c.dm ? c.title : parse(c.name).no ? 'SJ-' + parse(c.name).no : 'card') + ')' : '')); DRAFT[c.id] = text; if (TH.card !== c) return; TH.msgs = TH.msgs.filter(function(m){ return m !== pm; }); thDraw(); $('txt').value = text; return; }
-  if (TH.card !== c) return;
-  if (TH.msgs.some(function(m){ return m !== pm && m.ts === j.ts; })) TH.msgs = TH.msgs.filter(function(m){ return m !== pm; }); else { pm.ts = j.ts; delete pm.pend; }
-  THC[c.id] = TH.msgs.filter(function(m){ return !m.pend; }); thcSave(); thDraw();
-}
-var PEND = [], DRAFT = {}, LASTSEND = {};
+var PEND = [], DPEND = {}, DPAT = 0, LASTSEND = {};   // DPAT: photos waiting in a chat hold an app update back for an hour, not for ever
 function pendDraw(){ $('pend').innerHTML = PEND.map(function(x, i){ return '<div class="pi"' + (x.url ? ' style="background-image:url(' + x.url + ')"' : '') + '>' + (x.url ? '' : x.kind === 'audio' ? '🎤' : x.kind === 'video' ? '🎬' : '📎') + '<small>' + esc(x.label) + '</small><b data-i="' + i + '">✕</b></div>'; }).join('');
   $('send').textContent = PEND.length ? 'Send ' + PEND.length + ' 📎' : 'Send'; }
 $('pend').onclick = function(e){ var b = e.target.closest('b[data-i]'); if (!b) return; var x = PEND.splice(+b.dataset.i, 1)[0]; if (x && x.url) URL.revokeObjectURL(x.url); pendDraw(); };
-async function pendAdd(file, name, kind){
+async function pendAdd(file, name, kind, from){                 // from = where a voice note was started ('ns' = the new-sample sheet, else the chat's card id)
   if (!file) return;
   var blob = file, nm = name || file.name || 'file';
   if (kind === 'photo' && !/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(nm)) nm = 'photo-' + Date.now() + (/png/.test(file.type) ? '.png' : /heic|heif/.test(file.type) ? '.heic' : '.jpg');   // 15 Oct 2026 (Abbas): photos and videos go as they are - never compressed
   if (blob.size > 900 * 1024 * 1024) { toast('Too big (max 900 MB) · ফাইল খুব বড়'); return; }
   var it = { blob: blob, name: nm, kind: kind, label: kind === 'photo' ? 'photo' : kind === 'audio' ? 'voice' : kind === 'video' ? 'video' : nm };
   if (kind === 'photo') it.url = URL.createObjectURL(blob);
+  if (from === 'ns' && $('ns').hidden) return;                  // the sheet was closed while recording
+  if (from && from !== 'ns' && !(TH.card && TH.card.id === from)) { (DPEND[from] = DPEND[from] || []).push(it); DPAT = Date.now(); return; }
   if (!$('ns').hidden) { SP.push(it); spDraw(); toast((kind === 'audio' ? 'Voice note' : kind === 'photo' ? 'Photo' : 'File') + ' added · যোগ হয়েছে'); return; }
   PEND.push(it); pendDraw(); toast((kind === 'audio' ? 'Voice note' : kind === 'photo' ? 'Photo' : 'File') + ' added — press Send · পাঠাতে Send চাপুন');
 }
@@ -1848,16 +1873,15 @@ $('probs').onclick = function(e){ var b = e.target.closest('button[data-p]'); if
 // photo -> staged, not sent
 $('cam').onclick = function(){ $('pfile').value = ''; $('pfile').click(); };
 $('pfile').onchange = function(){ var f = this.files[0]; if (f) pendAdd(f, 'photo-' + Date.now() + '.jpg', 'photo'); };
-function shrink(file){ return new Promise(function(ok){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(function(b){ ok(b || file); }, 'image/jpeg', 0.82); URL.revokeObjectURL(im.src); }; im.onerror = function(){ ok(file); }; im.src = URL.createObjectURL(file); }); }
 // voice: hold the mic
 var REC = { r: null, chunks: [], t0: 0 };
-async function recStart(){ if (REC.r) return; REC.t0 = Date.now();
+async function recStart(){ if (REC.r) return; REC.t0 = Date.now(); REC.cid = !$('ns').hidden ? 'ns' : TH.card ? TH.card.id : '';
   try { var st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch(e){ toast('Allow the microphone · মাইক্রোফোনের অনুমতি দিন'); return; }
   var type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].filter(function(t){ return window.MediaRecorder && MediaRecorder.isTypeSupported(t); })[0] || '';
   REC.chunks = []; var ro = { audioBitsPerSecond: 32000 }; if (type) ro.mimeType = type; try { REC.r = new MediaRecorder(st, ro); } catch(e2){ REC.r = new MediaRecorder(st, type ? { mimeType: type } : {}); } REC.r.ondataavailable = function(e){ if (e.data.size) REC.chunks.push(e.data); };
   REC.r.onstop = function(){ st.getTracks().forEach(function(x){ x.stop(); }); var sec = Math.round((Date.now() - REC.t0) / 1000), mt = REC.r.mimeType || type || 'audio/mp4', blob = new Blob(REC.chunks, { type: mt }); REC.r = null;
     if (sec < 1 || blob.size < 1000) { toast('Too short · খুব ছোট'); return; }
-    pendAdd(blob, 'voice-' + Date.now() + (/mp4/.test(mt) ? '.m4a' : /ogg/.test(mt) ? '.ogg' : '.webm'), 'audio'); };
+    pendAdd(blob, 'voice-' + Date.now() + (/mp4/.test(mt) ? '.m4a' : /ogg/.test(mt) ? '.ogg' : '.webm'), 'audio', REC.cid); };
   REC.r.start(); var bt = REC.btn || $('mic'); bt.classList.add('rec'); bt.textContent = '■ 0:00';
   REC.tick = setInterval(function(){ var sc = Math.floor((Date.now() - REC.t0) / 1000); bt.textContent = '■ ' + Math.floor(sc / 60) + ':' + ('0' + sc % 60).slice(-2); }, 500);
   toast('Recording — tap the mic again to stop · রেকর্ডিং — থামাতে আবার মাইক চাপুন');
@@ -1928,7 +1952,7 @@ if ('serviceWorker' in navigator) { try { wpReg().catch(function(){}); navigator
 $('tgx').onclick = function(){ $('tg').hidden = true; };
 bellPaint();
 // a Telegram link opens the card straight away: factory.html#card=<id>
-function openFromHash(){ var m = (location.hash || '').match(/card=([0-9a-f]{24}|dm|lais|cash|exp|L\d+\.\d+)/); if (!m) return false; var c = D.byId[m[1]]; if (c) { history.replaceState(null, '', location.pathname + location.search); openCard(c); return true; } return false; }
+function openFromHash(){ var m = (location.hash || '').match(/card=([0-9a-f]{24}|dm|lais|cash|exp|p_[a-z0-9]+|L\d+\.\d+)/); if (!m) return false; var c = D.byId[m[1]]; if (c) { history.replaceState(null, '', location.pathname + location.search); openCard(c); return true; } return false; }
 window.addEventListener('hashchange', openFromHash);
 
 // ----- sign in once -----
@@ -2058,15 +2082,15 @@ setInterval(function(){ if (!document.hidden && $('card').hidden) checkVer(); },
 var VBUSY = 0;
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && !PW) checkVer(); if (!document.hidden && PW) { if (LIVE.topic) liveStart(LIVE.topic, true); ping(true); checkVer(); if (open) thPull(); } });
 window.addEventListener('pageshow', function(){ if (PW) ping(true); });
-function busyWork(){ return MV || MVR || OUT.length || PEND.length || SP.length || $('txt').value.trim() || NET.busy > 1 || REC.r || Array.from(document.querySelectorAll('.sheet')).some(function(x){ return !x.hidden; }); }
+function busyWork(){ return MV || MVR || OUT.length || PEND.length || SP.length || $('txt').value.trim() || (Object.keys(DPEND).length && Date.now() - DPAT < 3600000) || NET.busy > 1 || REC.r || Array.from(document.querySelectorAll('.sheet')).some(function(x){ return !x.hidden; }); }
 async function checkVer(){ if (busyWork()) { if (!VBUSY) VBUSY = setTimeout(function(){ VBUSY = 0; checkVer(); }, 20000); return; } try { var t = await (await fetch('factory.html?t=' + Date.now(), { cache: 'no-store' })).text(), m = t.match(/var VER = '([^']+)'/);
   if (m && m[1] !== VER && location.search.indexOf('v=' + m[1]) < 0) location.replace('factory.html?v=' + m[1]); } catch(e){} }
 
 $('who').textContent = WHO;
 thcLoad(); oload(); setInterval(function(){ if (OUT.length && !OUTRUN) outRun(); }, 10000);
 // 24 Oct 2026: the relay tells its version (rv); the app shows it under More and refuses a button the deployed relay does not know yet
-var RV_LATEST = '2026-12-22a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
-var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', close: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b', close: '2026-12-06a', letin: '2026-12-07a' };
+var RV_LATEST = '2026-12-22b';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
+var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b', close: '2026-12-06a', letin: '2026-12-07a' };
 function rvSet(v){ D.rv = String(v || ''); ls('sj_fac_rv', D.rv); verLine(); if (PW && !isOwner() && !LETIN0.test(WHO) && !rvOk('close')) authLost({ off: 1, closed: 1 }); }   // 6 Dec 2026: closed for the employees also before the new relay is deployed
 function rvOk(k){ return !RV_NEED[k] || (D.rv || ls('sj_fac_rv') || '') >= RV_NEED[k]; }
 function verLine(){ var rv = D.rv || ls('sj_fac_rv') || ''; $('verline').textContent = 'AL MUTAGADED GARMENTS · app ' + VER + (rv ? ' · relay ' + rv + (rv >= RV_LATEST ? ' ✓ newest' : ' ⚠ old - newest is ' + RV_LATEST) : ' · relay ?'); }
@@ -2079,7 +2103,7 @@ if (!PW) showLogin(); else { if (loadCached()) { openFromHash(); ping(false); } 
 // 20 Oct 2026: the page can now open from the phone's copy (fac-sw.js), so the version check at start must really run - it waits while the app
 // is busy loading (up to ~30 s) instead of being skipped until the 5-minute check
 (function vtry(n){ if (busyWork() && n < 10) { setTimeout(function(){ vtry(n + 1); }, 3000); return; } checkVer(); })(0);
-window.__f = { GSH: GSH, gshLoad: gshLoad, hotAdd: hotAdd, pingAt: function(){ return PINGAT; }, D: D, parse: parse, call: call, TH: TH, PEND: PEND, ping: ping, load: load, OUT: OUT, NET: NET, LIVE: LIVE, liveOk: liveOk, MVD: MVD, hotq: function(){ return HOTQ; }, mvr: function(){ return MVR; }, wdTxt: wdTxt, wkd: function(){ if (open) workDraw(open); }, outRun: outRun, HM: HM, fabView: fabView, fabKind: fabKind, fab: function(){ return FAB; }, tab: function(){ return TAB; } };
+window.__f = { facLoad: facLoad, GSH: GSH, gshLoad: gshLoad, hotAdd: hotAdd, pingAt: function(){ return PINGAT; }, D: D, parse: parse, call: call, TH: TH, PEND: PEND, ping: ping, load: load, OUT: OUT, NET: NET, LIVE: LIVE, liveOk: liveOk, MVD: MVD, hotq: function(){ return HOTQ; }, mvr: function(){ return MVR; }, wdTxt: wdTxt, wkd: function(){ if (open) workDraw(open); }, outRun: outRun, HM: HM, fabView: fabView, fabKind: fabKind, fab: function(){ return FAB; }, tab: function(){ return TAB; } };
 })();
 </script>
 </body></html>

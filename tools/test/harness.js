@@ -66,6 +66,7 @@ async function boot(opts) {
 // a little test runner
 const results = [];
 async function test(name, fn) {
+  if (process.env.TEST && !new RegExp(process.env.TEST, 'i').test(name)) return;   // TEST='Undo puts' node tools/test/factory.test.js bugsrelay = only the tests whose name matches
   const t0 = Date.now();
   try { await fn(); results.push([true, name, Date.now() - t0]); console.log('  ✓ ' + name + ' (' + (Date.now() - t0) + ' ms)'); }
   catch (e) { results.push([false, name, e]); console.log('  ✗ ' + name + '\n      ' + String(e && e.stack || e).split('\n').slice(0, 4).join('\n      ')); }

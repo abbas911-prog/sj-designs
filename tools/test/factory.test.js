@@ -1430,11 +1430,112 @@ async function fabricSuite(fast, browser) {
   } finally { await T.close(); }
 }
 
+// ---- 22 Dec 2026 (Abbas: "find any bugs in the app and fix them") ----
+async function bugSuite(fast, browser) {
+  console.log('\n— bugs of 22 Dec 2026 (' + (fast ? 'fast lane' : 'relay only') + ') —');
+  const ago = n => new Date(Date.now() - n * 86400000).toISOString();
+  const T = await boot({ fast, browser, home: true, setup: W => { world(W);
+    W.cardD = F.addCard(W, CUTTING, 'SJ-50473 , 216 PCS , COLORS = 9', { ageDays: 12, due: ago(5) }); W.cardD.dueComplete = true;
+    W.cardE = F.addCard(W, CUTTING, 'SJ-66001 (40) pcs late one', { ageDays: 12, due: ago(3) });
+    W.cardS = F.addCard(W, START, 'SJ-63747 , 60( 2 sets)', { ageDays: 1 }); W.cardS.desc = 'velvet, gold lace'; } });
+  const W = T.W, vm = require('vm'), box = (page, g) => page.locator('#hgroups .gp[data-g="' + g + '"]');
+  try {
+    const page = await T.open(); page.setDefaultTimeout(8000);
+    const test1 = (n, f) => test(n, async () => { await home(page); await page.click('#tabs button[data-t="home"]'); await f(); });   // every test from a clean screen, so one failure does not pull the next ones down
+    await test1('a due date ticked complete in Trello is not late (Home, card row, Factory screen); a new date set later counts again', async () => {
+      await until(async () => /1 late/.test(await box(page, 1).textContent()), 12000, 'CUTTING: one late, not two: ' + await box(page, 1).textContent());
+      await page.waitForTimeout(500); ok(/1 late/.test(await box(page, 1).textContent()) && /1 design is late/.test(await page.textContent('#hneeds')) && !/50473/.test(await page.textContent('#hneeds')), 'Home: ' + await page.textContent('#hneeds'));
+      const rep = await page.evaluate(() => window.__call({ op: 'workrep', days: 7, fresh: 1 })); ok(rep.late.length === 1 && /66001/.test(rep.late[0].name), 'late list: ' + JSON.stringify(rep.late));
+      await openCardNo(page, '50473'); ok(!(await page.textContent('#cnm')).includes('late'), 'card head'); await sheetTab(page);
+      if (await page.locator('#shbody').isHidden()) await page.click('#shh');
+      await until(async () => /done in Trello/.test(await page.textContent('#shrows .sr[data-k="due"]')), 8000, 'sheet says done: ' + await page.textContent('#shrows .sr[data-k="due"]'));
+      await page.fill('#shrows .sr[data-k="due"] input', ago(2).slice(0, 10)); await page.click('#shrows button[data-k="due"]');
+      await until(() => W.trello.cards[W.cardD.id].due.slice(0, 10) === ago(2).slice(0, 10) && W.trello.cards[W.cardD.id].dueComplete === false, 10000, 'Trello: new date, no tick');
+      await until(async () => /late/.test(await page.textContent('#shrows .sr[data-k="due"]')), 8000, 'late again'); await page.goBack();
+      await page.evaluate(() => window.__f.load(true)); await page.waitForTimeout(1500); await page.click('#tabs button[data-t="home"]');
+      ok(/2 late/.test(await box(page, 1).textContent()), 'after a refresh too: ' + await box(page, 1).textContent());
+    });
+    await test1('pieces are read from the titles as they are really typed (app and relay alike)', async () => {
+      const N = [['SJ-63747 , 60( 2 sets)', '60'], ['SJ-69709 , 20 ( S=8,G=12)', '20'], ['SJ-93810 ,88,pcs OP', '88'], ['SJ-48293 <  9 >pcs', '9'], ['SJ-71352 , 132 pcs OP , COLORS = 5 , SIZE = M(54) , L(56)', '132'], ['SJ-50473 , 216 PCS', '216'], ['SJ-5 (4) PCS', '4'], ['SJ-85974 , 48 pieces , colors =6', '48'], ['SJ = **(75308-B)** (142) pcs', '142'], ['48188 (32) pcs', '32'],
+        ['SJ-711-A , , COLORS = 5', ''], ['SJ-66038 SAMPLE', ''], ['SJ-18473', ''], ['SJ-93810 , pcs', ''], ['SJ-6668 pcs', ''], ['Need sample', ''], ['↩️ RETURN · 18 Dec · Repair pcs', '']];
+      const app = await page.evaluate(n => n.map(x => window.__f.parse(x).pcs), N.map(x => x[0])), rel = N.map(x => T.relay.ctx.facPcs(x[0]));
+      N.forEach((x, i) => { ok(app[i] === x[1], 'app "' + x[0] + '" = ' + x[1] + ', got ' + app[i]); ok(rel[i] === x[1], 'relay "' + x[0] + '" = ' + x[1] + ', got ' + rel[i]); });
+      ok((await page.evaluate(() => window.__f.parse('SJ-66038 , OP').pcs)) === 'OP', 'OP stays OP');
+    });
+    await test1('pieces given on one card never show inside the card opened next', async () => {
+      await openCardNo(page, '48188'); await workTab(page, true); T.opDelay = { workset: 2500 };
+      try { const r = page.locator('#wkrows .wr').first(), w = await r.getAttribute('data-w'); await r.locator('input').fill('7'); await r.locator('button[data-k="in"]').click();
+        await page.goBack(); await page.waitForSelector('#card', { state: 'hidden' }); await openCardNo(page, '17841'); await workTab(page, true);
+        await until(() => W.trello.actions.some(a => a.type === 'commentCard' && a.data.card.id === W.cardA.id && /👷 IN/.test(a.data.text)), 9000, 'given on the first card'); await page.waitForTimeout(700);
+        ok(!/7 pcs in hand/.test(await page.textContent('#wkrows')), 'the second card shows ' + w + ' with nothing in hand');
+      } finally { T.opDelay = null; await home(page); }
+    });
+    await test1('text and photos not sent stay with their own chat, and are there again when it is opened', async () => {
+      await openCardNo(page, '48188'); await page.fill('#txt', 'only for 48188'); await page.setInputFiles('#afiles', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x'.repeat(50)) });
+      await until(() => page.locator('#pend .pi').count(), 4000, 'photo waiting'); await page.goBack(); await page.waitForSelector('#card', { state: 'hidden' });
+      await openCardNo(page, '17841'); ok((await page.inputValue('#txt')) === '' && (await page.locator('#pend .pi').count()) === 0, 'the next card opens empty: "' + await page.inputValue('#txt') + '"');
+      await page.goBack(); await page.waitForSelector('#card', { state: 'hidden' }); await openCardNo(page, '48188');
+      ok((await page.inputValue('#txt')) === 'only for 48188' && (await page.locator('#pend .pi').count()) === 1, 'back in its own chat'); await page.click('#send');
+      await until(() => W.slack.ch[CUT].msgs.some(m => /only for 48188/.test(m.text || '')), 12000, 'sent'); await home(page); await openCardNo(page, '48188'); ok((await page.inputValue('#txt')) === '', 'nothing left after sending'); await home(page);
+    });
+    await test1('Edit reads the description first; when it cannot be read the box does not open (an empty box wrote over it)', async () => {
+      const vis = () => page.locator('#ed').isVisible(); await openCardNo(page, '63747'); await page.waitForTimeout(800); await page.evaluate(() => { window.__f.D.byId; }); T.relayDown = true; T.fastDown = true;
+      try { await page.evaluate(id => { const c = window.__f.D.byId[id]; c.desc = null; window.__f.TH.card.desc = null; document.getElementById('bedit').click(); }, W.cardS.id);
+        await until(async () => await vis() || /could not be read/.test(await page.textContent('#toast')), 60000, 'an answer'); ok(!(await vis()), 'the box stays closed');
+      } finally { T.relayDown = false; T.fastDown = false; }
+      await until(async () => { if (!(await vis())) await page.evaluate(() => document.getElementById('bedit').click()); await page.waitForTimeout(1200); return vis(); }, 40000, 'opens when the line is back');
+      ok((await page.inputValue('#eddesc')) === 'velvet, gold lace', 'with the real description: ' + await page.inputValue('#eddesc')); await page.click('#edx'); await home(page);
+    });
+    await test1('a new card opens by itself also when a refresh is running at that moment', async () => {
+      T.opDelay = { list: 2500, add: 300 };
+      try { await page.click('#tplus'); await page.click('#pcard'); await page.fill('#ncname', 'SJ-90909 (5) pcs new'); await page.click('#ncgo');
+        if (!fast) await page.evaluate(() => { window.__f.load(true); }); await until(async () => await page.locator('#card').isVisible() && /90909/.test(await page.textContent('#cnm')), 15000, 'the new card is open');
+      } finally { T.opDelay = null; await home(page); }
+    });
+    await test1('Undo puts the card back to its own place in the list, not on top', async () => {
+      await chip(page, 3 - 1); const rows = () => page.$$eval('#list .cardrow', r => r.map(x => x.dataset.id)), a = await rows(), last = a[a.length - 1]; ok(a.length > 2, 'rows ' + a.length);
+      await page.click('#list .cardrow[data-id="' + last + '"] .rdone'); await page.waitForSelector('#undob'); await page.click('#undob'); await page.waitForTimeout(400); const b = await rows();
+      ok(b.join() === a.join(), 'same order as before: ' + a.indexOf(last) + ' -> ' + b.indexOf(last));
+    });
+    await test1('two Dones on one card while the line is down: both arrive, in order, and it ends in the last list', async () => {
+      await home(page); await openCardNo(page, '77001'); const id = W.cardR.id, from = W.trello.cards[id].idList; T.relayDown = true; T.fastDown = true; let b1, b2;
+      try { b1 = (await page.textContent('#bnext')).trim(); await page.click('#bdone'); await page.waitForTimeout(6000); b2 = (await page.textContent('#bnext')).trim(); ok(b1 !== b2, b1 + ' then ' + b2); await page.click('#bdone'); await page.waitForTimeout(5500); }
+      finally { T.relayDown = false; T.fastDown = false; }
+      await until(() => W.trello.cards[id].idList === lidOf(W, b2), 60000, 'Trello: ' + b2 + ' (now ' + (W.trello.lists.find(l => l.id === W.trello.cards[id].idList) || {}).name + ')');
+      await until(async () => (await page.evaluate(() => window.__f.mvr())) === 0, 15000, 'nothing waiting'); await page.waitForTimeout(1500);
+      ok(W.log.filter(l => l[0] === 'comment' && l[1] === id && /^→/.test(l[2])).length === 2, 'two moves, two notes'); ok((await page.evaluate(i => window.__f.D.byId[i].l, id)) === lidOf(W, b2), 'the app shows the last list'); await home(page);
+    });
+    await test1('marking attendance does not empty TODAY on Home', async () => {
+      await page.click('#tabs button[data-t="home"]'); const tile = async () => (await page.locator('#hm .htile b').first().textContent()).trim(); await until(async () => /^\d+$/.test(await tile()), 15000, 'TODAY loaded');
+      await page.click('#tmore'); await page.click('#bfac'); await until(() => page.locator('#facbody .ar button[data-k="in"]').count(), 10000, 'attendance rows');
+      await page.locator('#facbody .ar button[data-k="in"]').first().click(); await until(() => Object.keys(T.relay.P).some(k => /^FAC_ATT_/.test(k)), 8000, 'clocked in'); await page.waitForTimeout(300);
+      await page.evaluate(() => { document.getElementById('fac').hidden = true; }); await page.click('#tabs button[data-t="home"]'); ok(/^\d+$/.test(await tile()), 'TODAY still shows a number: ' + await tile());
+    });
+    await test1('the app left open overnight clocks the NEW day; a slow answer never changes the day on the screen', async () => {
+      await page.click('#tmore'); await page.click('#bfac'); await until(() => page.locator('#facbody .ar').count(), 8000, 'open'); await page.waitForTimeout(800); const k0 = Object.keys(T.relay.P).filter(k => /^FAC_ATT_/.test(k));
+      const shift = 'if (!Date._n) Date._n = Date.now; var _n0 = Date._n; Date.now = function () { return _n0() + 86400000; };'; await page.evaluate(s => { (0, eval)(s); }, shift); vm.runInContext(shift, T.relay.ctx);
+      try { await page.click('#facbody .ar button[data-k="in"] >> nth=0', { timeout: 5000 }).catch(() => page.locator('#facbody .ar button[data-k]').first().click());
+        await until(() => Object.keys(T.relay.P).filter(k => /^FAC_ATT_/.test(k)).length === k0.length + 1, 8000, 'a record under the new date'); ok(await page.locator('#atte').isHidden(), 'no "fix yesterday" sheet');
+      } finally { vm.runInContext('Date.now = Date._n;', T.relay.ctx); await page.evaluate(() => { Date.now = Date._n; document.getElementById('fac').hidden = true; }); }
+      await page.click('#tmore'); await page.click('#bfac'); await page.waitForTimeout(1200); T.opDelay = { att: 1500 };
+      try { const head = () => page.locator('#facbody [data-nav="-1"]').locator('xpath=..').textContent(), h0 = await head(); await page.evaluate(() => window.__f.facLoad(false)); page.evaluate(() => { window.__f.facLoad(false); }); await page.waitForTimeout(200); await page.click('#facbody [data-nav="-1"]'); await page.waitForTimeout(300); const h1 = await head(); ok(h1 !== h0, 'yesterday is shown'); await page.waitForTimeout(3500); ok((await head()) === h1, 'and stays: ' + await head());
+      } finally { T.opDelay = null; await page.evaluate(() => { document.getElementById('fac').hidden = true; }); }
+    });
+    await test1('Home shows the newest message in plain words (no :codes:, no &amp;), and a link to a private room opens it', async () => {
+      F.postSlack(W, CUT, { text: ':microphone: lace &amp; stones', user: 'U1', thread_ts: W.rootB }); T.relay.post(JSON.stringify({ type: 'event_callback', event_id: 'E' + Date.now(), event: { type: 'message', channel: CUT, thread_ts: W.rootB, ts: F.slackTs() } }));
+      await page.click('#tabs button[data-t="home"]'); await until(async () => /lace/.test(await page.textContent('#hneeds')), 30000, 'on Home'); const t = await page.textContent('#hneeds'); ok(/lace & stones/.test(t) && !/&amp;|:microphone:/.test(t), 'plain: ' + t);
+      const r = await page.evaluate(() => { const D = window.__f.D; D.rooms = (D.rooms || []).concat([{ k: 'p_rifat', ch: 'C1', name: 'direct-rifat', title: '💬 Rifat' }]); D.byId.p_rifat = { id: 'p_rifat', dm: true, xr: true, l: '', name: '💬 Rifat', title: '💬 Rifat', ch: 'C1', chname: 'direct-rifat', f: {}, lb: [] }; location.hash = 'card=p_rifat'; return new Promise(k => setTimeout(() => k(!document.getElementById('card').hidden && document.getElementById('cnm').textContent), 600)); });
+      ok(/Rifat/.test(String(r)), 'the room is open: ' + r); await home(page);
+    });
+    await test('no page errors (bugs of 22 Dec)', async () => { ok(!T.errors.length, T.errors.join('\n')); });
+  } finally { await T.close(); }
+}
+
 const ONLY = process.argv[2];   // e.g. node tools/test/factory.test.js push
 (async () => {
   const browser = await chromium.launch();
-  if (ONLY) { try { await ({ push: pushSuite, sw: swSuite, staff: staffSuite, people: peopleSuite, look: lookSuite, fabric: async b => { await fabricSuite(false, b); await fabricSuite(true, b); }, main: b => suite(false, b), fast: b => suite(true, b) }[ONLY])(browser); } finally { await browser.close(); } const bad = results.filter(r => !r[0]); console.log('\n' + (results.length - bad.length) + ' passed, ' + bad.length + ' failed'); process.exit(bad.length ? 1 : 0); }
-  try { await suite(false, browser); await suite(true, browser); await slowSuite(false, browser); await slowSuite(true, browser); await staffSuite(browser); await peopleSuite(browser); await lookSuite(browser); await fabricSuite(false, browser); await fabricSuite(true, browser); await pushSuite(browser); await swSuite(browser); } finally { await browser.close(); }
+  if (ONLY) { try { await ({ push: pushSuite, sw: swSuite, staff: staffSuite, people: peopleSuite, look: lookSuite, bugs: async b => { await bugSuite(false, b); await bugSuite(true, b); }, bugsrelay: b => bugSuite(false, b), bugsfast: b => bugSuite(true, b), fabric: async b => { await fabricSuite(false, b); await fabricSuite(true, b); }, main: b => suite(false, b), fast: b => suite(true, b) }[ONLY])(browser); } finally { await browser.close(); } const bad = results.filter(r => !r[0]); console.log('\n' + (results.length - bad.length) + ' passed, ' + bad.length + ' failed'); process.exit(bad.length ? 1 : 0); }
+  try { await suite(false, browser); await suite(true, browser); await slowSuite(false, browser); await slowSuite(true, browser); await staffSuite(browser); await peopleSuite(browser); await lookSuite(browser); await bugSuite(false, browser); await bugSuite(true, browser); await fabricSuite(false, browser); await fabricSuite(true, browser); await pushSuite(browser); await swSuite(browser); } finally { await browser.close(); }
   const bad = results.filter(r => !r[0]); console.log('\n' + (results.length - bad.length) + ' passed, ' + bad.length + ' failed');
   process.exit(bad.length ? 1 : 0);
 })();
