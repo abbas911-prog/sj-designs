@@ -131,7 +131,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-20b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-22a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2697,7 +2697,7 @@ function cust(reqText, P) {
         var b4 = custBal(custLoad(ss), key); return out({ ok: true, name: b4.name, bal: b4.bal });
       }
       return out({ ok: false, error: 'bad request' });
-    } finally { if (lock) lock.releaseLock(); }
+    } finally { if (lock) lockOff(lock); }
   } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 300) }); }
 }
 // CASH ENTRY (Abbas, 11 Oct 2026): his #purchase lines typed in the app (owner phone only) and posted to #purchase by the SJ Memo
@@ -2884,7 +2884,7 @@ function acctBill(P, ref, type, status, data, vals, held) {     // held = the ca
       }
       try { if (acctRetry(P).indexOf(ref) >= 0) acctRetry(P, ref, false); } catch (eR) {}
       return res;
-    } finally { if (lock) lock.releaseLock(); }
+    } finally { if (lock) lockOff(lock); }
   } catch (e) { try { P.setProperty('ACCT_ERR', new Date().toISOString() + ' ' + ref + ' (' + step + ') ' + String(e.message || e).slice(0, 200)); acctRetry(P, ref, true); } catch (e2) {} return 'err ' + step; }
 }
 function acctHourly(P) {                                        // every hour: bills that could not be written are tried again; a return follows its sale (a cost typed on the sale later)
@@ -2898,7 +2898,7 @@ function acctHourly(P) {                                        // every hour: b
       var c = typeof s[6] === 'number' ? s[6] : '', mid = typeof s[8] === 'number' ? s[8] : '';
       if (r[6] !== c) { F.getRange(i + 1, 7).setValue(c); n++; }
       if (mid !== '' && r[8] !== mid) { F.getRange(i + 1, 9).setValue(mid); n++; } });
-  } finally { lock.releaseLock(); }
+  } finally { lockOff(lock); }
   return n;
 }
 // NEW GOODS (Abbas, 29 Nov 2026: "when a card gets to finish the cost bill goes to #purchasebill-factory - go there, pick the design up
@@ -2962,7 +2962,7 @@ function acctGoods(P) {
           M.getRange(room(M, M.getLastRow() + 1, 12), 1, 1, 12).setValues([[day, acctTxt(name), l.pcs, '', l.cost, ref, 'goods made - average cost now ' + avg + (had > 0 && old > 0 ? ' (was ' + old + ' on ' + had + ' pcs)' : ''), 'factory cost bill', 'auto', stamp, '', '']]);
           moved[k] = 1; n++;
         }
-      } finally { lock.releaseLock(); }
+      } finally { lockOff(lock); }
       if (!more && p.lines.length && !p.bad.length) { try { acctMark(P, tok, ch, m.ts, p, at); } catch (eMk) {} }   // 16 Dec 2026: the bill gets its like and its IN SJ ACCOUNTS line at once
     }
     if (!more && +m.ts > newest) { newest = +m.ts; P.setProperty('ACCT_GOODS_TS', m.ts); }      // a bill counts as read only when every line of it is in
@@ -3206,13 +3206,18 @@ function acctMarkBack(P) {
     acctMarkPost(P, tok, ch, m.ts, rows.map(function (r) { return r[1] + ': ' + r[2] + ' pcs @ ' + r[3] + ' \u2192 average ' + r[7]; })); n++;
   });
 }
+// 22 Dec 2026: Google keeps sheet writes in memory until the script ends. A lock let go BEFORE they are in the sheet lets the next phone read the old rows
+// (two phones could take one bill number, or two statement lines land on one row). Written first, then unlocked.
+function lockOff(lock) { try { SpreadsheetApp.flush(); } catch (e) {} lock.releaseLock(); }
 function billsSheet(ss) { var S = ss.getSheetByName('BILLS'); if (!S) { S = ss.insertSheet('BILLS'); S.appendRow(['REF', 'TYPE', 'CUSTOMER', 'STATUS', 'TOTAL', 'DATE', 'UPDATED', 'BY', 'DEVICE', 'DATA1', 'DATA2', 'DATA3', 'DATA4', 'DATA5', 'DATA6']); S.setFrozenRows(1); S.getRange('A:O').setNumberFormat('@'); } return S; }
 function bills(reqText, P) {
   var req = JSON.parse(reqText);
   if (Math.abs(Date.now() - (+req.t || 0)) > 10 * 60 * 1000) return out({ ok: false, error: 'request too old - check the phone clock' });
   var ref = String(req.ref || '').trim().toUpperCase().slice(0, 30), op = req.op;
   try {
-    var S = billsSheet(custBook(P)), rows = S.getDataRange().getDisplayValues().slice(1);
+    // 22 Dec 2026: a save (put / next) reads the sheet ONLY after it has the lock. It used to read once before waiting too, and Google can hand that first copy
+    // back again - so a save that waited behind the green button still saw "draft" and wrote over it (RET-0023).
+    var S = billsSheet(custBook(P)), rows = op === 'put' || op === 'next' ? [] : S.getDataRange().getDisplayValues().slice(1);
     function row(r) { return { ref: r[0], type: r[1], name: r[2], status: r[3], total: r[4], date: r[5], updated: r[6], by: r[7], dev: r[8] }; }
     if (op === 'list') { var L = rows.map(row).filter(function (b) { return b.ref && b.status !== 'deleted'; }); L.sort(function (a, b) { return a.updated < b.updated ? 1 : -1; }); return out({ ok: true, bills: L.slice(0, 400) }); }
     if (!ref) return out({ ok: false, error: 'no bill number' });
@@ -3226,12 +3231,14 @@ function bills(reqText, P) {
         var old = idx >= 0 ? row(rows[idx]) : null, st = String(req.status || 'draft').slice(0, 12), acc = '', rank = { draft: 0, sent: 1, included: 2 };
         if (old && old.dev && req.dev && old.dev !== String(req.dev) && custKey(old.name) !== custKey(req.name) && !req.force) return out({ ok: false, clash: true, error: ref + ' is already used on another phone (for ' + (old.name || 'another customer') + ')' });   // bill numbers run per phone
         if (old && old.status === 'deleted' && st === 'draft' && !req.force) return out({ ok: true, ref: ref, status: 'deleted', gone: true });   // 16 Dec 2026: a late auto-save never brings back a draft that was set aside
-        if (old && !req.force && (rank[old.status] || 0) > (rank[st] || 0)) st = old.status;      // a bill never goes back from sent/included by itself
+        // 22 Dec 2026 (RET-0023: green, and a second later "draft" again): a late auto-save of the draft kept the word "included" but wrote its OLD contents over
+        // the sold bill (what it sold and the lock were gone). An older copy now changes nothing at all.
+        if (old && !req.force && (rank[old.status] || 0) > (rank[st] || 0)) return out({ ok: true, ref: ref, status: old.status, kept: true });
         var vals = [ref, String(req.type || 'inv').slice(0, 4), String(req.name || '').slice(0, 80), st, String(req.total || '').slice(0, 20), String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)];
         for (var i = 0; i < 6; i++) { var ch = data.slice(i * 45000, (i + 1) * 45000); vals.push(ch ? 'J' + ch : ''); }   // 'J' in front: a cell can never be read as a formula
         if (idx < 0) S.appendRow(vals); else S.getRange(idx + 2, 1, 1, vals.length).setValues([vals]);
         if (String(req.status) === 'included' || (req.force && old && old.status === 'included')) acc = acctBill(P, ref, vals[1], st, data, vals, true); try { acctLink(P); } catch (eLk) {} if (vals[1] === 'pv') { try { acctCash(P); } catch (eCs) {} }   // 29 Nov 2026: the accounts sheet follows the bill - only a save that SAYS included (or a forced step back), inside this lock
-      } finally { lock.releaseLock(); }          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
+      } finally { lockOff(lock); }          // 29 Nov 2026: the accounts sheet follows the bill (never stops the save)
       return out({ ok: true, ref: ref, status: st, acct: acc });
     }
     if (op === 'next') {                                          // 21 Oct 2026: ONE number series for the whole shop. When a bill is finalised (green button / Send) the phone
@@ -3250,7 +3257,7 @@ function bills(reqText, P) {
         if (taken || ri < 0 && mine <= top) { give = pfx + String(top + 1).padStart(4, '0');
           S.appendRow([give, ty, String(req.name || '').slice(0, 80), 'draft', '', String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)]);
           if (ri >= 0 && !taken && rows[ri][3] === 'draft') S.getRange(ri + 2, 4).setValue('deleted'); }
-      } finally { lock2.releaseLock(); }
+      } finally { lockOff(lock2); }
       return out({ ok: true, ref: give, was: ref });
     }
     if (op === 'del') { if (idx >= 0) { S.getRange(idx + 2, 4).setValue('deleted'); acctBill(P, ref, rows[idx][1], 'deleted', '', []); if (rows[idx][1] === 'pv') { try { acctCash(P); } catch (eCd) {} } } return out({ ok: true }); }

@@ -1019,7 +1019,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-22a';
+var VER = '2026-12-22b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1472,7 +1472,7 @@ function rnCustPrices(name){ var k = nmKey(name); if (!k) return Promise.resolve
   c.p = (async function(){ try {
       var L = BS.list; if (!L || !L.length) { var j = await bsCall({ op: 'list' }); if (j.ok) { BS.list = L = j.bills || []; } }
       L = (L || []).filter(function(b){ return b && b.type === 'inv' && b.status === 'included' && nmKey(b.name) === k; })
-        .sort(function(a, b){ return String(b.updated || b.date || '') > String(a.updated || a.date || '') ? 1 : -1; }).slice(0, 12);
+        .sort(function(a, b){ var n = function(x){ return +((String(x.ref).match(/(\d+)\s*$/) || [])[1] || 0); }; return n(b) - n(a); }).slice(0, 12);   // 22 Dec 2026: newest = the bill NUMBER; an old bill saved again later (a chat post, a look) counted as the newest
       for (var i = 0; i < L.length; i++) { try { var g = await bsCall({ op: 'get', ref: L[i].ref }); if (!g.ok) continue; var sn = JSON.parse(g.data || '{}'), put = function(no, r){ var nk = rnNoKey(no); r = n2(r); if (nk && r > 0 && !c.map[nk]) c.map[nk] = { rate: r, ref: L[i].ref }; };
           ((sn.d && sn.d.sold) || []).forEach(function(x){ put(x.no, x.rate); var dz = byNo(x.no); if (dz) put(dz.base, x.rate); });
           (sn.cols || []).forEach(function(x){ put(x.no, x.rate); put(x.base, x.rate); });
@@ -1514,7 +1514,7 @@ function rnLocked(d){ if (!d || d.status !== 'included') return false;
 function rnSig(items){ return JSON.stringify((items || []).filter(function(it){ return String(it.no || '').trim(); }).map(function(it){ return [String(it.no).trim(), String(it.c || ''), n2(it.pcs), n2(it.rate)]; })); }
 function rnDrift(d){ return rnLocked(d) && rnSig(d.items) !== rnSig(d.done.items) ? (d.items || []).filter(function(it){ return String(it.no || '').trim(); }) : null; }
 function rnMove(){ var d = B.rn, lines = rnDrift(d); if (!lines) return; var nm = d.name || '';
-  d.items = JSON.parse(JSON.stringify(d.done.items)); clearTimeout(BS.t); bsSave(true);   // the shared return goes back to what it shared (statement, stock sheet)
+  d.items = JSON.parse(JSON.stringify(d.done.items)); clearTimeout(BS.t); BS.pend = null; bsSave(true, 'rn', d);   // the shared return goes back to what it shared (statement, stock sheet)
   keepNo('rn', d.ref); var n = freshDoc('rn'); n.name = nm; n.items = JSON.parse(JSON.stringify(lines)).map(function(it){ delete it.rateBy; it.hand = 1; return it; });
   n.pad10 = 1; while (n.items.length < 10) n.items.push({ no: '', c: '', pcs: '', rate: '' }); B.rn = n; redraw(); stkShow(); bsMark('');
   uiToast('✓ ' + lines.length + ' lines moved to the new return ' + n.ref + ' — ' + d.ref + ' is back as it was shared. Check them, then Return & share.'); }
@@ -1598,7 +1598,7 @@ function drawForm(){
     h += '<div class="btot" id="btot"></div>';
   }
   h += '<details class="bco"><summary>Company details on bills · بيانات الشركة</summary>' + field('Company name', '<input data-co="name" value="' + co.name.replace(/"/g, '&quot;') + '">') + field('Address / phone', '<input data-co="line" value="' + co.line.replace(/"/g, '&quot;') + '">') + field('TRN (for VAT invoices)', '<input data-co="trn" value="' + co.trn.replace(/"/g, '&quot;') + '" inputmode="numeric">') + '</details>';
-  f.innerHTML = h; drawDyn(); if (k === 'rn') rnPhotos();
+  f.innerHTML = h; f._d = d; drawDyn(); if (k === 'rn') rnPhotos();
   var rfi = f.querySelector('input[data-k="ref"]'); if (rfi) { rfi.readOnly = true; rfi.title = 'The number comes from the shop — one series for everyone'; }   // 9 Nov 2026: typed numbers (RV-00, RV-001) broke the series
   // 9 Nov 2026: Islamudin's sent receipt RV-0020 (5,000) stayed open on a phone, was changed to Matiullah 1,500 and sent again under RV-0020 — it REPLACED
   // his line on his statement. A sent receipt / payment voucher is now locked; the next one starts with New number.
@@ -1636,6 +1636,9 @@ function drawDyn(){   // only the figures change while typing; the boxes being t
 }
 function onForm(e){
   var t = e.target, k = B.mode, d = B[k]; if (!d) return;
+  // 22 Dec 2026: a box still being typed in when another bill comes on the screen sends its last "change" while the form is rebuilt — the amount of a receipt
+  // landed on the payment voucher, and on a bill opened from another phone. A box writes only into the bill it was drawn for.
+  if ($('bform')._d && $('bform')._d !== d) return;
   if (t.dataset.co) { var co = coGet(); co[t.dataset.co] = t.value; coSet(co); }
   else if (t.dataset.p) { var v = parseFloat(t.value); if (v > 0) prices[t.dataset.p] = v; else delete prices[t.dataset.p]; refresh(); }
   else if (t.dataset.x != null) { d.extras[+t.dataset.x][t.dataset.f] = t.value; }
@@ -1811,7 +1814,7 @@ async function slkPost(k, d, again){ if (!RELAY || (k !== 'inv' && k !== 'rv')) 
     if (!j.ok) throw new Error(j.error === 'bad channel' ? 'the relay needs its new version (2026-11-20b) — Apps Script → Deploy → Manage deployments → ✎ → New version' : (j.error || 'refused'));
     d.slk = 'ok'; uiToast('Posted to ' + slkCh(k) + ' ✓'); }
   catch(e){ d.slk = 'err'; d.slkErr = e.message; uiToast('⚠ Not posted to ' + slkCh(k) + ' — see the bill'); }
-  slkPaint(k, d); try { saveWork(); bsSave(true); } catch(e){} }
+  slkPaint(k, d); try { saveWork(); bsSave(true, k, d); } catch(e){} }
 function slkPaint(k, d){ if (B[k] !== d || B.mode !== k || (k !== 'inv' && k !== 'rv') || !d.slk) return; var host = $(k === 'inv' ? 'gmark' : 'vlock'); if (!host) return;
   var el = $('slkst'); if (!el) { el = document.createElement('div'); el.id = 'slkst'; host.appendChild(el); }
   el.innerHTML = d.slk === 'ok' ? '<small>📨 Posted to ' + slkCh(k) + ' ✓</small>' : d.slk === 'busy' ? '<small>📨 Posting to ' + slkCh(k) + '…</small>'
@@ -1831,6 +1834,7 @@ function setMode(m){
   B.mode = m; document.querySelectorAll('#mode button').forEach(function(b){ b.classList.toggle('on', b.dataset.m === m); });
   $('p-memo').hidden = m !== 'memo'; $('p-doc').hidden = m === 'memo' || m === 'cat'; $('p-cat').hidden = m !== 'cat';
   if (m === 'cat') { catOpen(); return; }
+  if (B[m] && B[m].stale) { var stR = B[m].ref; setTimeout(function(){ if (B[m] && B[m].stale) bsOpen(stR); }, 0); }   // the shop has a newer copy of this bill: show that one
   if (m !== 'memo') { setTimeout(stkShow, 0); if (B[m] && !B[m].name) B[m].name = $('name').value.trim(); redraw(); }
 }
 $('mode').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.dataset.m !== B.mode) vchNext(b.dataset.m); setMode(b.dataset.m); };
@@ -1861,10 +1865,10 @@ $('dsend').onclick = async function(){
   if (!(await docShare(shareText(k, d)))) return;
   if (k === 'rv') { slkPost(k, d);
     var hadDisc = d.editing && d.fix && Math.abs(n2(d.fix.disc)) > 0 && !vchCalc(d).disc, was = d.editing && d.fix ? d.fix.name : '';
-    custAfter(k, d).then(function(){ if (hadDisc) custCall({ op: 'void', id: 'disc:' + d.ref + ':' + devId(), by: ls('sj_me') || '' }).catch(function(){}); });   // a corrected receipt that no longer has its discount: the old discount line goes too
+    custAfter(k, d).then(function(){ if (hadDisc) custSend({ op: 'void', id: 'disc:' + d.ref + ':' + devId(), by: ls('sj_me') || '' }).catch(function(){}); });   // a corrected receipt that no longer has its discount: the old discount line goes too
   }      // a receipt counts once it is sent; an invoice (and a return) only on Include & share
   if (k === 'rv' || k === 'pv') { d.sentDev = d.sentDev || devId(); delete d.editing; delete d.fix; }
-  if (d.status !== 'included') d.status = 'sent'; bsSave(true); if (B[k] === d && B.mode === k && (k === 'rv' || k === 'pv')) drawForm();   // 9 Nov 2026: shows the lock at once
+  if (d.status !== 'included') d.status = 'sent'; bsSave(true, k, d); if (B[k] === d && B.mode === k && (k === 'rv' || k === 'pv')) drawForm();   // 9 Nov 2026: shows the lock at once
 };
 // INCLUDE & SHARE (Abbas, 7 Oct 2026): an invoice can still change (discount, add, less, other colour), so a plain Send PDF never touches stock.
 // Only "Include & share" shares the final invoice AND takes its pieces off Trello.
@@ -1906,7 +1910,7 @@ $('dinc').onclick = async function(){
   d.soldAt = Date.now(); d.soldBy = me(); d.soldDev = devId();          // 19 Nov 2026: these two used to sit inside the comment above and never ran
   slkPost('inv', d);
   if (!d.oid) { var so = ordForBill(d.name || $('name').value, d.ref, d); if (so) d.oid = so; }   // the order this bill belongs to (16 Dec 2026: also a bill made without opening its order)
-  d.status = 'included'; bsSave(true); drDone('bd');
+  d.status = 'included'; bsSave(true, 'inv', d); drDone('bd');
   if (B.inv === d && B.mode === 'inv') drawForm();                 // 19 Nov 2026: the green mark + lock show at once
   if (d.oid && RELAY) ordCall({ op: 'link', id: d.oid, bill: d.ref }).then(function(){ d.linked = d.ref; }).catch(function(){});   // the order's "Continue bill" opens THIS bill
   var szl = lines.slice();
@@ -1915,7 +1919,7 @@ $('dinc').onclick = async function(){
 };
 $('dcopy').onclick = async function(){ var t = docText(B.mode, B[B.mode]); try { await navigator.clipboard.writeText(t); $('dcopy').textContent = 'Copied ✓'; setTimeout(function(){ $('dcopy').textContent = 'Copy text · نسخ النص'; }, 1500); } catch(e){ prompt('Copy:', t); } };
 $('dnew').onclick = function(){ var k = B.mode; if (B[k] && B[k].editing) vchUndo(B[k]);   // a correction left half-way is dropped, the sent receipt stays as it was sent
-  clearTimeout(BS.t); bsSave(true); keepNo(k, B[k].ref); B[k] = freshDoc(k); redraw(); stkShow(); bsMark(''); };
+  clearTimeout(BS.t); BS.pend = null; bsSave(true); keepNo(k, B[k].ref); B[k] = freshDoc(k); redraw(); stkShow(); bsMark(''); };
 $('bills').onclick = function(){ custNames(); custFlush(); $('done').hidden = false; window.scrollTo(0, 0); var bm = Object.keys(state).length ? 'inv' : 'rv'; vchNext(bm); setMode(bm); bsSync(); };
 // ---------- SAVED BILLS (Abbas, 18 Oct 2026: "If I make an invoice, I usually send it to a customer, and then the next day the goods come, we
 // confirm, and maybe there are some payments or changes in the invoice. I want you to keep that invoice in the draft somewhere. So if I had to
@@ -1930,7 +1934,7 @@ function bsMark(t, bad){ var el = $('bsv'); if (!el) return; el.textContent = t 
 // 28 Oct 2026 (Abbas: "do whatever you feel is good"): a saved bill / draft / order keeps "All" as the exact pieces it showed when saved — what the
 // customer saw. Opened later: less in READY → cut with an alert (as typed numbers); more in READY → it stays what was sent. The live screen keeps "All".
 function frozen(k){ var s = state[k]; if (!s || !s.all) return s; var p = k.split(':'), d = byNo(p[0]); var q = d ? lab(s, colPcs(d, +p[1])).pcs : 0; return q > 0 ? { sets: 0, all: false, pcs: q } : null; }
-function bsSnap(k){ var d = B[k]; if (!d || !d.ref || k === 'memo' || k === 'cat') return null;
+function bsSnap(k, d0){ var d = d0 || B[k]; if (!d || !d.ref || k === 'memo' || k === 'cat') return null; if (k === 'inv' && d !== B.inv) return null;   // the picks on screen belong to the open invoice only
   var st = {}, pr = {}, c = null, lines = [];
   if (k === 'inv') { c = invCalc(d); if (!c.lines.length) return null; Object.keys(state).forEach(function(x){ var f = frozen(x); if (f) st[x] = f; }); Object.keys(byDesign()).forEach(function(no){ if (prices[no] > 0) pr[no] = prices[no]; });
     lines = c.lines.map(function(l){ return { no: l.no, desc: l.desc, sub: l.sub, qty: l.qty, rate: l.rate, amount: l.amount, manual: !!l.manual }; }); }
@@ -1938,14 +1942,25 @@ function bsSnap(k){ var d = B[k]; if (!d || !d.ref || k === 'memo' || k === 'cat
   else if (!n2(d.amount) && !(d.name || '').trim()) return null;
   var cols = k === 'inv' ? colLines().filter(function(l){ return l.qty > 0; }).map(function(l){ var dz = byNo(l.no); return { no: l.no, base: dz ? dz.base : l.no, card: dz ? dz.id : '', c: l.c, qty: l.qty, rate: l.rate }; }) : [];   // 19 Oct: colour by colour, so a RETURN can be picked from this invoice later
   return { v: 1, k: k, d: d, state: st, prices: pr, cards: cardsOf(), dl: dlv(), lines: lines, cols: cols, total: (k === 'inv' || k === 'rn') ? c.total : n2(d.amount), name: (d.name || $('name').value || '').trim(), date: d.date || today() }; }
-function bsSoon(){ clearTimeout(BS.t); BS.t = setTimeout(function(){ bsSave(false); }, 2500); }
-async function bsSave(force){ if (!RELAY || !token) return; var k = B.mode; if (B[k] && B[k].editing) return;   // 12 Nov 2026: a correction is saved only when it is sent (the saved bill always matches the statement)
-  var snap = bsSnap(k); if (!snap) return;
+// 22 Dec 2026 (RET-0023 fell back to "draft"): the save used to take whatever tab was open when it ran. Changing the tab, or opening another bill, within
+// 2.5 s of the last change lost that change in the shop's copy — and after Send / Return & share it could save the wrong bill and leave the shared one a draft.
+// The bill is now named when the save is asked for (k, d), and a waiting save is done before another bill is opened (bsFlush).
+function bsSoon(){ var k = B.mode, d = B[k]; if (BS.pend && BS.pend.d !== d) bsFlush(); clearTimeout(BS.t); BS.pend = { k: k, d: d };
+  BS.t = setTimeout(function(){ BS.pend = null; bsSave(false, k, d); }, 2500); }
+function bsFlush(){ var p = BS.pend; if (!p) return null; BS.pend = null; clearTimeout(BS.t); return bsSave(false, p.k, p.d); }
+var BSRANK = { draft: 0, sent: 1, included: 2 };
+async function bsSave(force, k0, d0){ if (!RELAY || !token) return; var k = k0 || B.mode, bd0 = d0 || B[k]; if (bd0 && (bd0.editing || bd0.stale)) return;   // 12 Nov 2026: a correction is saved only when it is sent (the saved bill always matches the statement)
+  var snap = bsSnap(k, bd0); if (!snap) return;
   var js = JSON.stringify(snap); if (!force && BS.last[snap.d.ref] === js) return; BS.last[snap.d.ref] = js;
   var stt = snap.d.status || 'draft'; bsMark('saving…');
   var j = null; try { j = await bsCall({ op: 'put', ref: snap.d.ref, type: k, name: snap.name, status: stt, total: amt(snap.total), date: snap.date, data: js }); if (!j.ok) throw new Error(j.error);
     if (k === 'inv' && snap.d.oid && snap.d.linked !== snap.d.ref) { snap.d.linked = snap.d.ref; ordCall({ op: 'link', id: snap.d.oid, bill: snap.d.ref }).catch(function(){ snap.d.linked = ''; }); }   // 20 Oct: the order shows its bill
-    if (j.status && j.status !== stt && B[k] && B[k].ref === snap.d.ref) B[k].status = j.status; bsMark('✓ saved ' + hhmm(Date.now()) + ' · ' + (j.status || stt)); }
+    // 22 Dec 2026: the shop holds a newer copy (this bill was sent / pressed green on another phone). This phone's draft took only the word "included" and
+    // then saved itself over the sold bill; now it is dropped and the shop's own copy is opened. A bill removed from the list says so (it was "✓ saved · deleted").
+    if (j.status === 'deleted' && stt === 'draft') { delete BS.last[snap.d.ref]; bsMark(snap.d.ref + ' was removed from Saved bills — press New number to keep working on it', true); return; }
+    if ((BSRANK[j.status] || 0) > (BSRANK[stt] || 0) && B[k] === snap.d && (snap.d.status || 'draft') === stt) { snap.d.status = j.status; snap.d.stale = 1;
+      if (B.mode === k && !$('done').hidden) { uiToast(snap.d.ref + ' was already ' + (j.status === 'included' ? 'confirmed' : 'sent') + ' on another phone — showing that one'); bsOpen(snap.d.ref); } return; }
+    bsMark('✓ saved ' + hhmm(Date.now()) + ' · ' + (j.status || stt)); }
   catch(e){ delete BS.last[snap.d.ref];
     if (j && j.clash && B[k] && B[k].ref === snap.d.ref) { keepNo(k, snap.d.ref); B[k].ref = nextRef(k); redraw(); uiToast(snap.d.ref + ' was already used on another phone — this bill is now ' + B[k].ref); return; }
     bsMark('not saved: ' + (/bad request|does not know/.test(e.message) ? 'the relay needs its new version' : e.message), true); } }
@@ -1989,15 +2004,27 @@ async function bsList(){ BS.open = true; var el = $('bsaved'); el.hidden = false
   try { var j = await bsCall({ op: 'list' }); if (!j.ok) throw new Error(j.error); BS.list = j.bills || []; bsNos();   /* this phone's counter jumps past every number any phone used */ cKeep('sj_c_bills', function(){ return BS.list; }); if (BS.open) bsDrawList(); }
   catch(e){ if (BS.list && BS.open) { uiToast('Could not refresh the saved bills — showing the last list'); return; } el.innerHTML = '<div class="bsh"><b>Saved bills</b><button type="button" id="bsx">✕</button></div><div class="stk bad">' + esc(e.message) + (/does not know|bad request/.test(e.message) ? '<br><br><b>What to do:</b> Apps Script → Deploy → Manage deployments → ✏️ → New version → Deploy.' : '') + '</div>'; $('bsx').onclick = bsClose; } }
 function bsDrawList(){ var q = ($('bsq') || {}).value || '', qq = q.toUpperCase().trim(), L = (BS.list || []).filter(function(b){ return ['od', 'bd', 'or'].indexOf(b.type) < 0; }).filter(function(b){ return !qq || (b.ref + ' ' + (b.name || '')).toUpperCase().indexOf(qq) >= 0; }), own = isOwner();
-  var h = '<div class="bsh"><b>🗂 Saved bills · ' + (BS.list || []).length + '</b><button type="button" id="bsx">✕</button></div><div class="ccsrch"><input id="bsq" placeholder="Search number or customer · ابحث" autocomplete="off" value="' + esc(q) + '"></div>';
+  var h = '<div class="bsh"><b>🗂 Saved bills · ' + L.length + '</b><button type="button" id="bsx">✕</button></div><div class="ccsrch"><input id="bsq" placeholder="Search number or customer · ابحث" autocomplete="off" value="' + esc(q) + '"></div>';
   h += L.length ? L.map(function(b){ var ty = { inv: 'Invoice', rv: 'Receipt', pv: 'Payment', rn: 'Return' }[b.type] || b.type; return '<div class="bsrow" data-ref="' + esc(b.ref) + '"><div class="t"><b>' + esc(b.ref) + '</b> <span class="bst ' + esc(b.status) + '">' + esc(b.type === 'inv' && b.status === 'included' ? '✅ green pressed' : b.type === 'inv' && b.status !== 'deleted' ? (b.status === 'sent' ? 'sent · not green' : 'draft · not green') : b.status) + '</span><small>' + esc(b.name || 'no name') + ' · ' + ty + ' · ' + esc(dmy(b.date) || '') + (b.total ? ' · AED ' + esc(b.total) : '') + '</small></div><span class="tm">' + esc(bsWhen(b.updated)) + (b.by ? '<br>' + esc(b.by) : '') + '</span>' + (own ? '<button type="button" class="bsdel" data-del="' + esc(b.ref) + '" title="remove from the list">🗑</button>' : '') + '</div>'; }).join('')
     : '<div class="ffempty">' + (qq ? 'Nothing matches.' : 'No saved bill yet. Every invoice or voucher you make is saved here by itself — open it later, change it, send it again.') + '</div>';
   var had = document.activeElement && document.activeElement.id === 'bsq'; $('bsaved').innerHTML = h; $('bform').hidden = true;
   var qi = $('bsq'); qi.oninput = bsDrawList; if (had) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } $('bsx').onclick = bsClose; }
 $('bsaved').addEventListener('click', async function(e){
-  var dl = e.target.closest('[data-del]'); if (dl) { var rf = dl.dataset.del; if (!confirm('Remove ' + rf + ' from the saved bills? (the PDF you already sent is not affected)')) return; try { var j = await bsCall({ op: 'del', ref: rf }); if (!j.ok) throw new Error(j.error); BS.list = (BS.list || []).filter(function(b){ return b.ref !== rf; }); bsDrawList(); } catch(x){ alert(x.message); } return; }
+  var dl = e.target.closest('[data-del]'); if (dl) { var rf = dl.dataset.del; if (!(await bsDelAsk(rf))) return; try { var j = await bsCall({ op: 'del', ref: rf }); if (!j.ok) throw new Error(j.error); BS.list = (BS.list || []).filter(function(b){ return b.ref !== rf; });
+    ['inv', 'rv', 'pv', 'rn'].forEach(function(k){ var o = B[k]; if (!o || o.ref !== rf) return; o.stale = 1; if (BS.pend && BS.pend.d === o) { clearTimeout(BS.t); BS.pend = null; } keepNo(k, rf); B[k] = null; if (B.mode === k) drawForm(); });   // 22 Dec 2026: still open on this phone, it saved itself back into the list a moment later
+    $('bform').hidden = true; bsDrawList(); } catch(x){ alert(x.message); } return; }
   var r = e.target.closest('.bsrow'); if (r) bsOpen(r.dataset.ref); });
-async function bsOpen(ref){ var el = $('bsaved'); el.innerHTML = '<div class="ffempty">Opening ' + esc(ref) + '…</div>';
+// 22 Dec 2026: removing a bill said only "the PDF is not affected". A sent receipt stayed on the customer's statement (his balance stayed lower) with no bill
+// behind it, and a green bill stayed charged with its pieces off Trello. Now a receipt takes its lines off the statement too, and a green bill says what stays.
+async function bsDelAsk(rf){ var b = (BS.list || []).filter(function(x){ return x.ref === rf; })[0] || {}, nm = String(b.name || '').trim(), sent = b.status === 'sent' || b.status === 'included';
+  if (b.type === 'rv' && sent && nm) {
+    if (!confirm('Delete receipt ' + rf + ' (' + nm + (b.total ? ' · ' + b.total + ' AED' : '') + ')?\n\nIt also comes OFF ' + nm + '\'s statement: they owe that amount again.\n\nحذف السند يعيد المبلغ على العميل')) return false;
+    try { var g = await custCall({ op: 'get', name: nm }), ids = (g.entries || []).filter(function(e){ return new RegExp('^(rv|disc|adj):' + rf + ':').test(e.id); }).map(function(e){ return e.id; });
+      for (var i = 0; i < ids.length; i++) await custCall({ op: 'void', id: ids[i], by: ls('sj_me') || '' }); return true; }
+    catch(x){ alert(rf + ' was NOT deleted — its line could not be taken off the statement: ' + x.message + '\n\nTry again.'); return false; } }
+  if ((b.type === 'inv' || b.type === 'rn') && b.status === 'included') return confirm('⚠ ' + rf + ' is a CONFIRMED ' + (b.type === 'inv' ? 'bill (green button)' : 'return') + ' of ' + (nm || 'no name') + '.\n\nDeleting only hides the bill. It does NOT change the customer\'s statement and does NOT move any pieces on Trello.' + (b.type === 'inv' ? '\n\nTo cancel the sale: open it and press Undo first (on the phone that pressed green).' : '') + '\n\nCancel = keep it (recommended).\nOK = hide it anyway.\n\nالحذف لا يغيّر كشف العميل ولا تريلو');
+  return confirm('Remove ' + rf + ' from the saved bills? (the PDF you already sent is not affected)'); }
+async function bsOpen(ref){ try { await bsFlush(); } catch(e){} var el = $('bsaved'); el.innerHTML = '<div class="ffempty">Opening ' + esc(ref) + '…</div>';
   try { var j = await bsCall({ op: 'get', ref: ref }); if (!j.ok) throw new Error(j.error); var snap = JSON.parse(j.data || '{}'); if (!snap.d) throw new Error('this bill has no data'); snap.d.status = j.status || snap.d.status || 'draft'; bsRestore(snap); }
   catch(e){ alert('Could not open ' + ref + ' — ' + e.message); bsList(); } }
 function bsRestore(snap){ var k = snap.k;
@@ -2197,7 +2224,7 @@ async function rnInclude(){
   if (!confirm('Return ' + d.ref + ': share it, take ' + amt(c.total) + ' AED off ' + (d.name || 'the customer') + '\'s balance and put ' + c.pcs + ' pcs back on Trello?')) return;
   keepNo('rn', d.ref);
   if (!(await docShare(shareText('rn', d)))) return;
-  d.status = 'included'; d.doneDev = devId(); d.done = { items: JSON.parse(JSON.stringify(d.items || [])), total: c.total }; bsSave(true); if (B.rn === d && B.mode === 'rn') drawForm();
+  d.status = 'included'; d.doneDev = devId(); d.done = { items: JSON.parse(JSON.stringify(d.items || [])), total: c.total }; bsSave(true, 'rn', d); if (B.rn === d && B.mode === 'rn') drawForm();
   rnCust(d, c);
   rnStock(d, c);
 }
@@ -2219,7 +2246,7 @@ $('stk').addEventListener('click', async function(e){ var b = e.target.closest('
   if (!(c.total > 0)) { alert(d.ref + ' shows 0.00 — its line has no pieces or rate.\n\nType the line again exactly as it was returned (design, colour number, pieces, rate), then press this button.\n\nاكتب السطر كما كان ثم اضغط مرة أخرى'); return; }
   if (!d.done) d.done = { items: JSON.parse(JSON.stringify(d.items || [])), total: c.total };
   b.disabled = true; var ok = await rnCust(d, c); b.disabled = false; if (B.rn === d && B.mode === 'rn') rnPaint();
-  if (ok) { uiToast('✓ ' + d.ref + ' is on ' + (d.saved && d.saved.name || d.name) + '\'s statement · balance ' + amt(d.saved ? d.saved.bal : 0)); bsSave(true); redraw(); } else alert('Not added: ' + (d.saveErr || 'no answer') + '\n\nIt is kept on this phone and sent again by itself.'); });
+  if (ok) { uiToast('✓ ' + d.ref + ' is on ' + (d.saved && d.saved.name || d.name) + '\'s statement · balance ' + amt(d.saved ? d.saved.bal : 0)); bsSave(true, 'rn', d); if (B.rn === d && B.mode === 'rn') redraw(); } else alert('Not added: ' + (d.saveErr || 'no answer') + '\n\nIt is kept on this phone and sent again by itself.'); });
 $('stk').addEventListener('click', function(e){ var b = e.target.closest('button[data-rn]'); if (!b || b.dataset.rn === 'stmt' || !B.rn) return; var bad = (rnShared(B.rn).items || []).filter(function(it){ return n2(it.pcs) > 0 && !rnColOk(it.c); }); if (bad.length) { alert('Pick the colour NUMBER on every line first (tap the colour under the design).'); return; } var s = rnStk(); if (s) delete STK[stkKey(B.rn.ref)]; rnStock(B.rn, rnCalc(rnShared(B.rn))); });
 $('stk').addEventListener('click', function(e){ var b = e.target.closest('button[data-stk]'); if (!b) return;
   if (b.dataset.stk === 'return' && !confirm('Put the pieces of ' + B.inv.ref + ' back on Trello?')) return;
@@ -3906,7 +3933,7 @@ function custQ(v){ if (v === undefined) { try { return JSON.parse(ls('sj_custq')
 // (nothing failed, nothing was sent) kept nothing. A kept line is sent again at the next start / when the app comes to the front / on Bills.
 async function custSend(o){ var q = custQ().filter(function(x){ return x.id !== o.id; }); q.push(o); custQ(q);
   var j = await custCall(Object.assign({}, o)); custQ(custQ().filter(function(x){ return x.id !== o.id; })); return j; }
-async function custFlush(){ var q = custQ(); for (var i = 0; i < q.length; i++) { try { await custCall(Object.assign({}, q[i])); custQ(custQ().filter(function(x){ return x.id !== q[i].id; })); } catch(e){ return; } } }
+async function custFlush(){ var q = custQ(); for (var i = 0; i < q.length; i++) { try { await custCall(Object.assign({}, q[i])); custQ(custQ().filter(function(x){ return x.id !== q[i].id; })); } catch(e){} } }   // 22 Dec 2026: one line the shop refuses no longer holds back every line behind it
 async function custAfter(k, d){
   var nm = (d.name || '').trim(); if (!nm) return;
   var by = ls('sj_me') || '', base = { name: nm, date: d.date, by: by, open: n2(d.open) }, last = null; d.saveErr = ''; d.saved = null; custHint();
@@ -3919,7 +3946,8 @@ async function custAfter(k, d){
   } catch(e){ d.saveErr = e.message; }
   if (B[k] === d && B.mode === k) custHint(); try { saveWork(); } catch(e){}
 }
-async function custVoid(d){ if (!(d.name || '').trim()) return; try { var j = await custCall({ op: 'void', id: custId('inv', d), by: ls('sj_me') || '' }); d.saved = j.name ? { name: j.name, bal: j.bal } : null; d.cust = undefined; if (B.mode === 'inv') custHint(); } catch(e){} }
+async function custVoid(d){ if (!(d.name || '').trim()) return; try { var j = await custSend({ op: 'void', id: custId('inv', d), by: ls('sj_me') || '' }); d.saved = j.name ? { name: j.name, bal: j.bal } : null; d.cust = undefined; if (B.mode === 'inv') custHint(); }
+  catch(e){ alert('⚠ ' + d.ref + ' is undone on Trello, but it is still on ' + d.name + '\'s statement: ' + e.message + '\n\nThis phone tries again by itself. Check the balance in Customer balances.\n\nما زالت الفاتورة في كشف العميل'); } }   // 22 Dec 2026: kept on the phone and sent again, like every statement line (it failed silently)
 async function custNames(){ try { var j = await custCall({ op: 'names' }, 2); $('custnames').innerHTML = (j.names || []).map(function(n){ return '<option value="' + esc(n) + '">'; }).join(''); } catch(e){} }
 // owner screen: every customer's balance, and a statement per customer
 function cbDate(s){ return esc(dmy(s)); }
@@ -4037,7 +4065,7 @@ function cbNew(k, name){ $('cb').hidden = true; navCloseAll(); custNames(); $('d
 // customer's statement opens that saved bill (same as Saved bills); ‹ Back returns to this customer's statement
 async function cbBill(ref){
   if (Object.keys(byDesign()).length && !(B.inv && B.inv.ref === ref) && !confirm('Open ' + ref + '?\n\nWhat is picked on the Stock tab now will be replaced by this bill (the bill open now is saved first). · فتح الفاتورة')) return;
-  var who = CU.view; clearTimeout(BS.t); try { await bsSave(true); } catch(e){}
+  var who = CU.view; clearTimeout(BS.t); BS.pend = null; try { await bsSave(true); } catch(e){}
   navCloseAll(); custNames(); $('done').hidden = false; window.scrollTo(0, 0); B.back = null; B.cbBack = who;
   await bsOpen(ref); }
 $('cbopen').onclick = cbOpen;
