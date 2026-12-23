@@ -982,11 +982,18 @@ function render(){
 function billLocked(){ var d = B.inv; return !!(d && (d.status === 'included' || ((STK[stkKey(d.ref)] || {}).st === 'ok'))); }
 // 28 Oct 2026: the open sold bill's card sold out (its own stock job moved it to FINISH) — the bill keeps that design as a typed line with the
 // pieces and price it sold (as on another device), so Share PDF and the saved copy stay exactly what was sold.
-function soldKeep(no){ var d = B.inv; if (!d || !Array.isArray(d.sold)) return false; var ls3 = d.sold.filter(function(l){ return cardNo(l.no, l.card) === no || l.no === no; }); if (!ls3.length) return false;
-  d.man = d.man || []; if (!d.man.some(function(m){ return m.fz === no; })) { var q3 = ls3.reduce(function(a, l){ return a + l.pcs; }, 0);
-    var lp = ls3.filter(function(l){ return l.ph; })[0];
-    d.man.push({ d: 'SJ-' + no.replace(/~$/, '').replace(/-S$/, '') + ' · ' + ls3.map(function(l){ return 'C' + l.c + ' ' + l.pcs + ' pcs'; }).join(' · '), q: String(q3), r: String(ls3[0].rate || ''), fz: no, ph: lp ? lp.ph : '', qi: lp ? lp.qi : 0, n: lp ? lp.n : 1 });
-    if (!$('done').hidden && B.mode === 'inv') setTimeout(redraw, 0); }
+// 23 Dec 2026 (INV-0118): two cards named 54758 on one bill. When both sold out the second took the plain number, and this wrote the first card twice and lost
+// the second (29,240 instead of 25,640). The typed lines are now made again from what was sold, one per CARD, under the number it was sold with.
+function soldMan(d){ if (!d || !Array.isArray(d.sold) || !d.sold.length) return false; var g = {}, ord = [], nos = {};
+  d.sold.forEach(function(l){ var x = l.card || String(l.no); nos[String(l.no).replace(/~$/, '')] = 1; if (!g[x]) { g[x] = []; ord.push(x); } g[x].push(l); });
+  var was = JSON.stringify(d.man || []), man = (d.man || []).filter(function(m){ return !m.fz || !nos[String(m.fz).replace(/~$/, '')]; });
+  ord.forEach(function(x){ var ls3 = g[x], l0 = ls3[0]; if (l0.card ? designs.some(function(y){ return y.id === l0.card; }) : byNo(l0.no)) return;
+    var no = String(l0.no).replace(/~$/, ''), lp = ls3.filter(function(l){ return l.ph; })[0], q3 = ls3.reduce(function(a, l){ return a + l.pcs; }, 0);
+    man.push({ d: 'SJ-' + no.replace(/-S$/, '') + ' · ' + ls3.map(function(l){ return 'C' + l.c + ' ' + l.pcs + ' pcs'; }).join(' · '), q: String(q3), r: String(l0.rate || ''), fz: no, ph: lp ? lp.ph : '', qi: lp ? lp.qi : 0, n: lp ? lp.n : 1 }); });
+  d.man = man; return JSON.stringify(man) !== was; }
+function soldKeep(no){ var d = B.inv, b0 = (String(no).match(/^\d+/) || [no])[0]; if (!d || !Array.isArray(d.sold)) return false;
+  if (!d.sold.some(function(l){ return l.no === no || (String(l.no).match(/^\d+/) || [l.no])[0] === b0; })) return false;
+  if (soldMan(d) && !$('done').hidden && B.mode === 'inv') setTimeout(redraw, 0);
   return true; }
 function reapply(){
   var gone = [], cut = [], lock = billLocked();
@@ -1019,7 +1026,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-22b';
+var VER = '2026-12-23a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1028,7 +1035,7 @@ async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (
     saveWork();   // only ever forward: a stale cached copy must not send the phone back to an older version
     location.replace(location.pathname + '?v=' + encodeURIComponent(m[1])); return; }
   if (ne && m && m[1] === VER) ls('sj_memo_etag', ne); } catch(e){} }
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) { checkVer(); setTimeout(custFlush, 1500); } });
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) { checkVer(); setTimeout(custFlush, 1500); setTimeout(bsQFlush, 1700); } });
 var NOIX = { of: null, m: {} };   // 20 Oct 2026: design by number in one step (it searched the whole list on every call — thousands of times per tap)
 // 21 Oct 2026 (Abbas, video: "the design is the same but the colours changed"): marks, prices and office/godown choices are tied to the Trello CARD,
 // not only to the design number. When a second card with the same number appears (or the plain number moves to a newer card), every saved
@@ -1369,7 +1376,7 @@ async function boot(){
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
   $('setup').hidden = true; $('load').hidden = false;
   try { designs = await loadCards(); $('load').hidden = true; var w = loadWork(); render(); if (updated) { var d = new Date(updated); $('cnt').title = 'List updated ' + d.toLocaleString(); }
-    setTimeout(checkVer, 800); setTimeout(liveSync, 300); setTimeout(bsSync, 1200); setTimeout(custFlush, 2500);
+    setTimeout(checkVer, 800); setTimeout(liveSync, 300); setTimeout(function(){ greenHeal(B.inv); bsQFlush().then(bsSync); }, 1200); setTimeout(custFlush, 2500);
     if (w) { if (w.open) { $('done').hidden = false; setMode(w.open); } else if (w.at) { var a = document.querySelector('#feed .design[data-no="' + w.at + '"]'); if (a) a.scrollIntoView(); } } }
   catch (e) { $('load').hidden = true;
     if (/not accepted/.test(e.message)) { dropToken(); $('setup').hidden = false; $('tok').value = ''; $('seterr').textContent = 'Wrong password · كلمة السر غير صحيحة'; }
@@ -1948,12 +1955,27 @@ function bsSnap(k, d0){ var d = d0 || B[k]; if (!d || !d.ref || k === 'memo' || 
 function bsSoon(){ var k = B.mode, d = B[k]; if (BS.pend && BS.pend.d !== d) bsFlush(); clearTimeout(BS.t); BS.pend = { k: k, d: d };
   BS.t = setTimeout(function(){ BS.pend = null; bsSave(false, k, d); }, 2500); }
 function bsFlush(){ var p = BS.pend; if (!p) return null; BS.pend = null; clearTimeout(BS.t); return bsSave(false, p.k, p.d); }
+// 23 Dec 2026 (INV-0119: pressed green, pieces off Trello and on the statement, but the shop still had a draft and nothing in the stock / 50-50 sheets): the app
+// was closed before the "green" save had gone out, and reopened with the old draft. A sent / green bill is now kept on the phone until the shop has it (like the
+// statement lines, custQ) and the phone's own work is saved in the same moment.
+function bsQ(v){ if (v === undefined) { try { return JSON.parse(ls('sj_billq') || '[]'); } catch(e){ return []; } } ls('sj_billq', v.length ? JSON.stringify(v) : null); }
+function bsQDrop(ref, js){ var q = bsQ(), n = q.filter(function(x){ return x.ref !== ref || (js && x.data !== js); }); if (n.length !== q.length) bsQ(n); }
+var bsQB = 0;
+async function bsQFlush(){ if (bsQB || !RELAY || !token) return; bsQB = 1;
+  try { var q = bsQ(); for (var i = 0; i < q.length; i++) { try { var j = await bsCall(Object.assign({}, q[i])); if (j.ok || j.clash) bsQDrop(q[i].ref, q[i].data); } catch(e){} } } finally { bsQB = 0; } }
+// a draft whose pieces THIS phone already sent off Trello was pressed green: it is finished, never saved as a draft again
+function greenHeal(d){ var s = d && d.ref && STK[stkKey(d.ref)]; if (!s || s.op !== 'sell' || (d.status || 'draft') === 'included' || d.sold || !(s.lines || []).length) return false;
+  if (!s.lines.every(function(l){ return prices[cardNo(l.no, l.card)] > 0; })) return false;
+  d.sold = s.lines.map(function(l){ var no = cardNo(l.no, l.card); return { no: no, card: l.card || '', c: l.c, pcs: l.pcs, rate: prices[no], ph: '', qi: 0, n: 1 }; });
+  d.soldAt = s.t; d.soldBy = me(); d.soldDev = devId(); d.status = 'included'; setTimeout(function(){ if (B.inv === d) { bsSave(true, 'inv', d); if (B.mode === 'inv' && !$('done').hidden) redraw(); } }, 1500); return true; }
 var BSRANK = { draft: 0, sent: 1, included: 2 };
 async function bsSave(force, k0, d0){ if (!RELAY || !token) return; var k = k0 || B.mode, bd0 = d0 || B[k]; if (bd0 && (bd0.editing || bd0.stale)) return;   // 12 Nov 2026: a correction is saved only when it is sent (the saved bill always matches the statement)
   var snap = bsSnap(k, bd0); if (!snap) return;
   var js = JSON.stringify(snap); if (!force && BS.last[snap.d.ref] === js) return; BS.last[snap.d.ref] = js;
   var stt = snap.d.status || 'draft'; bsMark('saving…');
-  var j = null; try { j = await bsCall({ op: 'put', ref: snap.d.ref, type: k, name: snap.name, status: stt, total: amt(snap.total), date: snap.date, data: js }); if (!j.ok) throw new Error(j.error);
+  var put = { op: 'put', ref: snap.d.ref, type: k, name: snap.name, status: stt, total: amt(snap.total), date: snap.date, data: js };
+  if (stt !== 'draft') { bsQ(bsQ().filter(function(x){ return x.ref !== put.ref; }).concat([Object.assign({}, put)])); try { saveWork(); } catch(e){} }
+  var j = null; try { j = await bsCall(put); if (j.ok || j.clash) bsQDrop(put.ref, js); if (!j.ok) throw new Error(j.error);
     if (k === 'inv' && snap.d.oid && snap.d.linked !== snap.d.ref) { snap.d.linked = snap.d.ref; ordCall({ op: 'link', id: snap.d.oid, bill: snap.d.ref }).catch(function(){ snap.d.linked = ''; }); }   // 20 Oct: the order shows its bill
     // 22 Dec 2026: the shop holds a newer copy (this bill was sent / pressed green on another phone). This phone's draft took only the word "included" and
     // then saved itself over the sold bill; now it is dropped and the shop's own copy is opened. A bill removed from the list says so (it was "✓ saved · deleted").
@@ -2010,7 +2032,7 @@ function bsDrawList(){ var q = ($('bsq') || {}).value || '', qq = q.toUpperCase(
   var had = document.activeElement && document.activeElement.id === 'bsq'; $('bsaved').innerHTML = h; $('bform').hidden = true;
   var qi = $('bsq'); qi.oninput = bsDrawList; if (had) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } $('bsx').onclick = bsClose; }
 $('bsaved').addEventListener('click', async function(e){
-  var dl = e.target.closest('[data-del]'); if (dl) { var rf = dl.dataset.del; if (!(await bsDelAsk(rf))) return; try { var j = await bsCall({ op: 'del', ref: rf }); if (!j.ok) throw new Error(j.error); BS.list = (BS.list || []).filter(function(b){ return b.ref !== rf; });
+  var dl = e.target.closest('[data-del]'); if (dl) { var rf = dl.dataset.del; if (!(await bsDelAsk(rf))) return; try { var j = await bsCall({ op: 'del', ref: rf }); if (!j.ok) throw new Error(j.error); BS.list = (BS.list || []).filter(function(b){ return b.ref !== rf; }); bsQDrop(rf);
     ['inv', 'rv', 'pv', 'rn'].forEach(function(k){ var o = B[k]; if (!o || o.ref !== rf) return; o.stale = 1; if (BS.pend && BS.pend.d === o) { clearTimeout(BS.t); BS.pend = null; } keepNo(k, rf); B[k] = null; if (B.mode === k) drawForm(); });   // 22 Dec 2026: still open on this phone, it saved itself back into the list a moment later
     $('bform').hidden = true; bsDrawList(); } catch(x){ alert(x.message); } return; }
   var r = e.target.closest('.bsrow'); if (r) bsOpen(r.dataset.ref); });
@@ -2032,21 +2054,21 @@ function bsRestore(snap){ var k = snap.k;
     state = keyRemap(snap.state || {}, snap.cards); var pr3 = keyRemap(snap.prices || {}, snap.cards); Object.keys(pr3).forEach(function(no){ prices[no] = pr3[no]; });
     var gone = Object.keys(byDesign()).filter(function(no){ return !byNo(no); });
     B.inv = snap.d;                                              // so reapply knows whether this bill already took its pieces (then nothing is cut)
-    var sk = STK[stkKey(snap.d.ref)], fixed = [];
+    greenHeal(snap.d);
+    var sk = STK[stkKey(snap.d.ref)], fixed = [], healed = false;
     if (Array.isArray(snap.d.sold) && snap.d.sold.length) { var sold2 = snap.d.sold.map(function(l){ return Object.assign({}, l, { no: cardNo(l.no, l.card) }); });                // 21 Oct 2026: a sold bill shows exactly what it sold, on any device
       var st2 = {}; sold2.forEach(function(l){ st2[l.no + ':' + l.c] = { sets: 0, all: false, pcs: l.pcs }; if (l.rate > 0) prices[l.no] = l.rate; });
       Object.keys(st2).forEach(function(k){ var cur = state[k], d3 = byNo(k.split(':')[0]); if (!d3) return; if (!cur || lab(cur, colPcs(d3, +k.split(':')[1])).pcs !== st2[k].pcs) fixed.push('SJ-' + shown(k.split(':')[0]) + ' colour ' + k.split(':')[1] + ': ' + st2[k].pcs + ' pcs'); });
       Object.keys(state).forEach(function(k){ if (!st2[k]) fixed.push('SJ-' + shown(k.split(':')[0]) + ' colour ' + k.split(':')[1] + ': taken off (not sold)'); });
       state = st2; sk = null; gone = Object.keys(byDesign()).filter(function(no){ return !byNo(no); });
-      snap.d.man = snap.d.man || []; gone.forEach(function(no){ if (snap.d.man.some(function(m){ return m.fz === no; })) return;   // sold out since: a typed line with the sold pieces and price
-        var ls3 = sold2.filter(function(l){ return l.no === no; }), q3 = ls3.reduce(function(a, l){ return a + l.pcs; }, 0);
-        snap.d.man.push({ d: 'SJ-' + no.replace(/~$/, '').replace(/-S$/, '') + ' · ' + ls3.map(function(l){ return 'C' + l.c + ' ' + l.pcs + ' pcs'; }).join(' · '), q: String(q3), r: String(ls3[0].rate || ''), fz: no }); }); }                // 21 Oct 2026: this phone sent these exact lines to Trello — put them back if the saved copy lost some
+      healed = soldMan(snap.d); }                // 21 Oct 2026: this phone sent these exact lines to Trello — put them back if the saved copy lost some
     if (snap.d.status === 'included' && sk && sk.op === 'sell' && sk.st === 'ok' && Array.isArray(sk.lines)) sk.lines.forEach(function(l){ var k = l.no + ':' + l.c, d2 = byNo(l.no); if (!d2) return; var cur = state[k] ? lab(state[k], colPcs(d2, l.c)).pcs : 0; if (cur !== l.pcs && l.pcs > 0) { state[k] = { sets: 0, all: false, pcs: l.pcs }; fixed.push('SJ-' + shown(l.no) + ' colour ' + l.c + ': ' + l.pcs + ' pcs'); } });
     reapply();                                                   // paints the rows; designs no longer in READY are taken off (and told)
     if (fixed.length) setTimeout(function(){ alert('This bill already took its pieces off Trello. Lines put back as they were sold: ' + fixed.join(', ') + '.'); bsSoon(); }, 300);
     else if (reapply.cut && reapply.cut.length) setTimeout(function(){ alert('Less in READY than when this draft was made — taken off the bill: ' + reapply.cut.join(', ') + '. Check the bill before sending it.'); }, 300);
     snap.d.man = snap.d.man || [];
-    (snap.lines || []).forEach(function(l){ if (!l.manual && gone.indexOf(l.no) >= 0 && !snap.d.man.some(function(m){ return m.fz === l.no; })) snap.d.man.push({ d: l.desc + ' · ' + l.sub, q: l.qty, r: l.rate, fz: l.no }); });
+    if (!(snap.d.sold || []).length) (snap.lines || []).forEach(function(l){ if (!l.manual && gone.indexOf(l.no) >= 0 && !snap.d.man.some(function(m){ return m.fz === l.no; })) snap.d.man.push({ d: l.desc + ' · ' + l.sub, q: l.qty, r: l.rate, fz: l.no }); });
+    if (healed) setTimeout(bsSoon, 1200);
     if (gone.length) setTimeout(function(){ alert(gone.map(function(x){ return 'SJ-' + shown(x).replace(/~$/, ''); }).join(', ') + ' — no longer in READY (sold or moved). Kept on this bill as typed lines with the same quantity and price, without photo.'); }, 400);
     refresh();
   }
