@@ -31,6 +31,7 @@ const srv = http.createServer((rq, rs) => { const u = rq.url.split('?')[0]; if (
   pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => { alerts.push(d.message()); if (refuse && refuse.test(d.message())) d.dismiss(); else d.accept(); });
   await pg.route(/script\.google\.com/, async r => { const b = JSON.parse(r.request().postData() || '{}'), q = JSON.parse(b.req || '{}'); if (/ntfy/.test(q.op)) await new Promise(x => setTimeout(x, 1500)); r.fulfill({ contentType: 'application/json', body: JSON.stringify(relay(b)) }); });
   await pg.route(/ntfy\.sh|github/, r => r.abort());
+  let done = false; await pg.route(/\/jobs\/s\w+\.json/, rt => done ? rt.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, op: 'sell', cards: [] }) }) : rt.fulfill({ status: 404, body: '' }));
   await pg.addInitScript(() => { window.navigator.canShare = () => false; });
   await pg.goto(URL0); await pg.evaluate(pw => { localStorage.setItem('sj_memo_pw', pw); localStorage.setItem('sj_me', 'Abbas'); localStorage.setItem('sj_dev', 'devB'); }, PW); await pg.reload();
   await pg.waitForSelector('#feed .design:not([hidden])', { timeout: 15000 });
@@ -49,6 +50,16 @@ const srv = http.createServer((rq, rs) => { const u = rq.url.split('?')[0]; if (
   BILLS[r1].status = 'draft'; const old = await pg.evaluate(() => { const w = JSON.parse(localStorage.getItem('sj_work')); ['sold', 'soldAt', 'soldBy', 'soldDev'].forEach(x => delete w.inv[x]); w.inv.status = 'draft'; w.inv.man = []; w.state = {}; [1, 2, 3, 4].forEach(c => w.state['41862:' + c] = { sets: 0, all: false, pcs: 4 }); w.prices = { '41862': 90 }; return JSON.stringify(w); });
   await pg.goto('about:blank'); await pg.addInitScript(o => { if (location.hash === '#old') localStorage.setItem('sj_work', o); }, old); await pg.goto(URL0 + '#old'); await pg.waitForSelector('#feed .design:not([hidden])'); await pg.waitForTimeout(5000);
   ok('2 an old draft of a bill already taken off Trello is finished, not saved as a draft (' + BILLS[r1].status + ')', BILLS[r1].status === 'included' && dat(r1).d.sold && dat(r1).d.sold.reduce((a, l) => a + l.pcs, 0) === 16 && stockReqs.length === 1);
+  await pg.goto('about:blank'); await pg.goto(URL0); await pg.waitForSelector('#feed .design:not([hidden])'); await pg.waitForTimeout(1500);
+  // 2b - the same bill, no longer open on the phone: repaired by itself at the next start, without anybody opening it
+  await pg.goto('about:blank'); await pg.goto(URL0); await pg.waitForSelector('#feed .design:not([hidden])');
+  const dz = dat(r1); ['sold', 'soldAt', 'soldBy', 'soldDev'].forEach(x => delete dz.d[x]); dz.d.status = 'draft'; BILLS[r1].dev = 'devB';
+  const draftIt = q => { const z = JSON.parse(JSON.stringify(dz)); z.lines[0].qty += q; BILLS[r1].status = 'draft'; BILLS[r1].data = JSON.stringify(z); };
+  const shut = async () => { await pg.goto('about:blank'); await pg.addInitScript(() => { if (location.hash === '#none') localStorage.removeItem('sj_work'); }); await pg.goto(URL0 + '#none'); await pg.waitForSelector('#feed .design:not([hidden])'); await pg.waitForTimeout(5000); };
+  draftIt(0); await shut(); ok('2b no word from Trello that the pieces came off: left alone', BILLS[r1].status === 'draft');
+  await pg.goto('about:blank'); done = true; draftIt(3); await shut(); ok('2b pieces that do not match what the stock job took: left alone', BILLS[r1].status === 'draft');
+  await pg.goto('about:blank'); draftIt(0); await shut(); done = false;
+  ok('2b a green bill nobody has open is repaired at the next start (' + BILLS[r1].status + ')', BILLS[r1].status === 'included' && dat(r1).d.sold.length === 4 && dat(r1).d.sold[0].rate === 90 && stockReqs.length === 1);
   await pg.goto('about:blank'); await pg.goto(URL0); await pg.waitForSelector('#feed .design:not([hidden])'); await pg.waitForTimeout(1500);
   // 3 - INV-0118: two cards named 54758, sold out one after the other
   await pg.click('#nav button[data-nv="more"]'); await pg.click('.mgrid button[data-go="bills"]'); await pg.waitForTimeout(400);

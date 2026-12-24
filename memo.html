@@ -1026,7 +1026,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-24b';
+var VER = '2026-12-24c';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1376,7 +1376,7 @@ async function boot(){
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
   $('setup').hidden = true; $('load').hidden = false;
   try { designs = await loadCards(); $('load').hidden = true; var w = loadWork(); render(); if (updated) { var d = new Date(updated); $('cnt').title = 'List updated ' + d.toLocaleString(); }
-    setTimeout(checkVer, 800); setTimeout(liveSync, 300); setTimeout(function(){ greenHeal(B.inv); bsQFlush().then(bsSync); }, 1200); setTimeout(custFlush, 2500);
+    setTimeout(checkVer, 800); setTimeout(liveSync, 300); setTimeout(function(){ greenHeal(B.inv); bsQFlush().then(bsSync).then(greenShop); }, 1200); setTimeout(custFlush, 2500);
     if (w) { if (w.open) { $('done').hidden = false; setMode(w.open); } else if (w.at) { var a = document.querySelector('#feed .design[data-no="' + w.at + '"]'); if (a) a.scrollIntoView(); } } }
   catch (e) { $('load').hidden = true;
     if (/not accepted/.test(e.message)) { dropToken(); $('setup').hidden = false; $('tok').value = ''; $('seterr').textContent = 'Wrong password · كلمة السر غير صحيحة'; }
@@ -1968,6 +1968,21 @@ function greenHeal(d){ var s = d && d.ref && STK[stkKey(d.ref)]; if (!s || s.op 
   if (!s.lines.every(function(l){ return prices[cardNo(l.no, l.card)] > 0; })) return false;
   d.sold = s.lines.map(function(l){ var no = cardNo(l.no, l.card); return { no: no, card: l.card || '', c: l.c, pcs: l.pcs, rate: prices[no], ph: '', qi: 0, n: 1 }; });
   d.soldAt = s.t; d.soldBy = me(); d.soldDev = devId(); d.status = 'included'; setTimeout(function(){ if (B.inv === d) { bsSave(true, 'inv', d); if (B.mode === 'inv' && !$('done').hidden) redraw(); } }, 1500); return true; }
+// 24 Dec 2026: the same repair without opening the bill (INV-0119 stayed a draft for a day). Once per start: a bill THIS phone sent off Trello that the shop still
+// lists as a draft is read, finished with what the stock job took, and saved. Left alone when the pieces do not match or a price is missing.
+var greenShopT = {};
+async function greenShop(){ if (!RELAY || !token) return;
+  var L = (BS.list || []).filter(function(b){ var s = STK[stkKey(b.ref)]; return b.type === 'inv' && b.status === 'draft' && b.dev === devId() && s && s.op === 'sell' && s.id && (s.lines || []).length && !greenShopT[b.ref] && !(B.inv && B.inv.ref === b.ref); });
+  for (var i = 0; i < L.length; i++) { var ref = L[i].ref, s = STK[stkKey(ref)]; greenShopT[ref] = 1;
+    try { if (s.st !== 'ok') { var jr = await fetch(GH_RAW + 'jobs/' + s.id + '.json?t=' + Date.now(), { cache: 'no-store' }); if (!jr.ok) continue; var res = await jr.json(); if (!res.ok || res.op !== 'sell') continue; s.res = res; s.st = 'ok'; s.err = ''; stkSave(); }   // the app was closed before Trello's answer came
+      var j = await bsCall({ op: 'get', ref: ref }); if (!j.ok || j.status !== 'draft') continue; var snap = JSON.parse(j.data), pr = snap.prices || {}, cs = snap.cards || {}, bad = false;
+      if (!snap.d || snap.d.sold) continue;
+      var sold = s.lines.map(function(l){ var no = Object.keys(cs).filter(function(k){ return cs[k] === l.card; })[0]; if (!no || !(pr[no] > 0)) bad = true; return { no: no, card: l.card, c: l.c, pcs: l.pcs, rate: pr[no], ph: '', qi: 0, n: 1 }; });
+      var sum = function(a, f){ return a.reduce(function(t, x){ return t + (+f(x) || 0); }, 0); };
+      if (bad || sum(sold, function(l){ return l.pcs; }) !== sum(snap.lines || [], function(l){ return l.qty; }) || STK[stkKey(ref)] !== s || s.op !== 'sell') continue;
+      snap.d.sold = sold; snap.d.soldAt = s.t; snap.d.soldBy = j.by || me(); snap.d.soldDev = devId(); snap.d.status = 'included';
+      var put = { op: 'put', ref: ref, type: 'inv', name: j.name, status: 'included', total: j.total, date: j.date, data: JSON.stringify(snap) };
+      bsQ(bsQ().filter(function(x){ return x.ref !== ref; }).concat([Object.assign({}, put)])); await bsQFlush(); L[i].status = 'included'; } catch(e){} } }
 var BSRANK = { draft: 0, sent: 1, included: 2 };
 async function bsSave(force, k0, d0){ if (!RELAY || !token) return; var k = k0 || B.mode, bd0 = d0 || B[k]; if (bd0 && (bd0.editing || bd0.stale)) return;   // 12 Nov 2026: a correction is saved only when it is sent (the saved bill always matches the statement)
   var snap = bsSnap(k, bd0); if (!snap) return;
