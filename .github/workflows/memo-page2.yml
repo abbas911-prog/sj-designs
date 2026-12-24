@@ -25,8 +25,7 @@ jobs:
       - name: Make the customer's link page and its picture
         env:
           MEMO_PASSWORD: ${{ secrets.MEMO_PASSWORD }}
-          REQ: ${{ inputs.req }}
-          SIG: ${{ inputs.sig }}
+        # never put inputs.req / inputs.sig here: public logs print them (tools/reqin.py reads them from the event file)
         run: python3 tools/page2/build.py
       - name: Publish
         run: |
@@ -42,8 +41,7 @@ jobs:
         env:
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           MEMO_PASSWORD: ${{ secrets.MEMO_PASSWORD }}
-          REQ: ${{ inputs.req }}
-          SIG: ${{ inputs.sig }}
+        # never put inputs.req / inputs.sig here: public logs print them (tools/reqin.py reads them from the event file)
         run: python3 tools/page2/build.py videos
       - name: Publish the videos
         if: always()

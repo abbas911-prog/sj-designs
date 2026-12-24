@@ -223,7 +223,8 @@ def build(req):
     return {'ok': True, 'kind': 'page2', 'page': 'my-%s.html' % stem, 'cover': 'og-my-%s.jpg' % stem, 'url': BASE + 'my-%s.html' % stem, 'bytes': os.path.getsize('og-my-%s.jpg' % stem)}
 
 def main():
-    req_s, sig, pw = os.environ.get('REQ', ''), os.environ.get('SIG', ''), os.environ.get('MEMO_PASSWORD', '')
+    sys.path.insert(0, os.path.dirname(HERE)); import reqin
+    (req_s, sig), pw = reqin.read(), os.environ.get('MEMO_PASSWORD', '')
     req = json.loads(req_s)
     jid = re.sub(r'[^a-z0-9-]', '', str(req.get('id', '')))[:40] or 'x'
     if sys.argv[1:2] == ['videos']:                         # the job's second part: never fails the job, writes jobs/<id>-v.json
@@ -236,7 +237,7 @@ def main():
             try: res.update(videos(req))
             except Exception as e: res['bad'] = ['%s: %s' % (type(e).__name__, str(e)[:300])]
         res['id'] = jid; os.makedirs('jobs', exist_ok=True)
-        json.dump(res, open('jobs/%s-v.json' % jid, 'w'), ensure_ascii=False, indent=1); print(json.dumps(res, ensure_ascii=False, indent=1)); return
+        json.dump(res, open('jobs/%s-v.json' % jid, 'w'), ensure_ascii=False, indent=1); print(reqin.brief(res)); return
     if not (pw and hmac.compare_digest(hmac.new(pw.encode(), req_s.encode(), hashlib.sha256).hexdigest(), sig)):
         res = {'ok': False, 'error': 'not signed with the shop password'}
     else:
@@ -246,7 +247,7 @@ def main():
     res['id'] = jid
     os.makedirs('jobs', exist_ok=True)
     json.dump(res, open('jobs/%s.json' % jid, 'w'), ensure_ascii=False, indent=1)
-    print(json.dumps(res, ensure_ascii=False, indent=1))
+    print(reqin.brief(res))
 
 if __name__ == '__main__':
     main()

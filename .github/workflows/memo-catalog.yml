@@ -24,8 +24,7 @@ jobs:
         env:
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           MEMO_PASSWORD: ${{ secrets.MEMO_PASSWORD }}
-          REQ: ${{ inputs.req }}
-          SIG: ${{ inputs.sig }}
+        # never put inputs.req / inputs.sig here: public logs print them (tools/reqin.py reads them from the event file)
         run: python3 tools/catalog/build.py
       - name: Publish
         run: |

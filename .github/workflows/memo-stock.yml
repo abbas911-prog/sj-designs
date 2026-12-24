@@ -23,8 +23,7 @@ jobs:
           MEMO_PASSWORD: ${{ secrets.MEMO_PASSWORD }}
           OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-          REQ: ${{ inputs.req }}
-          SIG: ${{ inputs.sig }}
+        # never put inputs.req / inputs.sig here: public logs print them (tools/reqin.py reads them from the event file)
         run: python3 tools/stock.py
       - name: Save the result for the memo
         run: |

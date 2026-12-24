@@ -112,7 +112,7 @@ def build_sizes(req):
                      desc='Tap to choose colour, size and number of pieces. اضغط لاختيار اللون والمقاس وعدد القطع')
     open(stem + '.html', 'w', encoding='utf-8').write(html)
     return {'ok': True, 'kind': 'sizes', 'page': stem + '.html', 'url': B.BASE + stem + '.html?v=1', 'cover': 'og-%s.jpg' % stem,
-            'name': 'SJ TRADING', 'country': '', 'ref': str(req.get('ref', ''))[:30], 'cust': str(req.get('cust', ''))[:60],
+            'name': 'SJ TRADING', 'country': '', 'ref': str(req.get('ref', ''))[:30],
             'designs': [d['no'] for d in designs], 'report': report, 'flags': flags, 'bytes': os.path.getsize(stem + '.html')}
 
 def img_src(im):

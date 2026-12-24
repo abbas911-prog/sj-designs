@@ -670,7 +670,8 @@ def save_costs(req):
     return {'ok': True, 'kind': 'costs', 'd': out['d'], 'n': out['n'], 't': out['t']}
 
 def main():
-    req_s, sig, pw = os.environ.get('REQ', ''), os.environ.get('SIG', ''), os.environ.get('MEMO_PASSWORD', '')
+    sys.path.insert(0, os.path.dirname(HERE)); import reqin
+    (req_s, sig), pw = reqin.read(), os.environ.get('MEMO_PASSWORD', '')
     req = json.loads(req_s)
     jid = re.sub(r'[^a-z0-9-]', '', str(req.get('id', '')))[:40] or 'x'
     if not LOCAL and not (pw and hmac.compare_digest(hmac.new(pw.encode(), req_s.encode(), hashlib.sha256).hexdigest(), sig)):
@@ -691,7 +692,7 @@ def main():
     res['id'] = jid
     os.makedirs('jobs', exist_ok=True)
     json.dump(res, open('jobs/%s.json' % jid, 'w'), ensure_ascii=False, indent=1)
-    print(json.dumps(res, ensure_ascii=False, indent=1))
+    print(reqin.brief(res))
 
 if __name__ == '__main__':
     main()

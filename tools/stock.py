@@ -339,7 +339,8 @@ def ledger(req, pw, cards):
     return note
 
 def main():
-    req_s, sig = os.environ.get('REQ', ''), os.environ.get('SIG', '')
+    import reqin
+    req_s, sig = reqin.read()
     pw = os.environ.get('MEMO_PASSWORD', '')
     req = json.loads(req_s)
     jid = re.sub(r'[^a-z0-9-]', '', str(req.get('id', '')))[:40] or 'x'
@@ -369,7 +370,7 @@ def main():
             if req.get('op') in ('billdone', 'billopen', 'billdel', 'billprice'): res.update(ok=False, error='50-50 list not updated: ' + res['bill_err'])
     os.makedirs('jobs', exist_ok=True)
     json.dump(res, open('jobs/%s.json' % jid, 'w'), ensure_ascii=False, indent=1)
-    print(json.dumps(res, ensure_ascii=False, indent=1))
+    print(reqin.brief(res))
 
 if __name__ == '__main__':
     main()
