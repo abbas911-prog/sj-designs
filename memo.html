@@ -1026,7 +1026,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-24c';
+var VER = '2026-12-24d';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -4554,6 +4554,9 @@ function ccBellOpen(){ CC.bell = true; if (!me()) askMe(); $('cc').hidden = fals
 function ccOpenDmIfAsked(){ if (!CC.openDm || !CC.dms) return; var nm = CC.openDm, r = CC.dms.filter(function(x){ return ccK(x.name) === ccK(nm); })[0]; CC.openDm = ''; if (!r) return; navCloseAll(); $('cc').hidden = false; CC.touched = Date.now(); ccChat(r.name, r.root, 'direct'); navSync(); }
 // ---- deep link from a notification: memo.html#chat=NAME
 (function(){ var mo = location.hash.match(/^#ord=([^&]*)(?:&c=([gc]))?/); if (mo) { var oid = decodeURIComponent(mo[1] || ''), w = mo[2] || 'g'; history.replaceState(null, '', location.pathname + location.search); setTimeout(function(){ if (token && oid) ordChat(oid, w); }, 1200); } })();
+// 24 Dec 2026 (Jarvis's Customers tab): memo.html#bill=INV-0118 opens that saved bill; memo.html#new=rn&n=NAME opens a new return for that customer (rv = receipt, inv = invoice)
+(function(){ var m = location.hash.match(/^#bill=([A-Z]{2,3}-\d{3,6})$/), n = location.hash.match(/^#new=(rn|rv|inv)&n=([^&]+)/), t = 0; if (!m && !n) return; history.replaceState(null, '', location.pathname + location.search);
+  setTimeout(function go(){ if (token && designs.length) { if (m) cbBill(m[1]); else cbNew(n[1], decodeURIComponent(n[2])); } else if (t++ < 60) setTimeout(go, 500); }, 700); })();
 (function(){ var m = location.hash.match(/^#chat=([^&]*)(?:&o=([\d.]+))?/); if (m) { var nm = decodeURIComponent(m[1] || ''), ro = m[2] || ''; history.replaceState(null, '', location.pathname + location.search); setTimeout(function(){ if (!token) return; $('cc').hidden = false; if (nm || ro) { ccList(); ccChat(nm || 'order', ro); } else ccList(); }, 900); } })();
 // after "Send to CUSTOMER group": the order's chat opens at once (18 Oct 2026)
 
