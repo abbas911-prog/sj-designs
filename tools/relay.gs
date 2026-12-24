@@ -2803,7 +2803,7 @@ function cust(reqText, P) {
         try { var stS = acctStock(SpreadsheetApp.openById(P.getProperty('ACCT_SHEET') || ACCT_ID).getSheetByName('SJ Stock')), scC = {}, scN = {};
           Object.keys(stS).forEach(function (k) { var nk = k.replace(/^SJ-/, ''); if (stS[k].cost > 0) scC[nk] = Math.round(stS[k].cost * 100) / 100; scN[nk] = stS[k].now; });
           return out({ ok: true, c: scC, now: scN, at: new Date().toISOString() }); } catch (eSc) { return out({ ok: false, error: String(eSc && eSc.message || eSc).slice(0, 160) }); } }
-      if (op === 'cashday') { if (!owner) return out({ ok: false, error: NOOWN }); try { var cdy = acctDay(P, req.day); cdy.ok = true; return out(cdy); } catch (eCd) { return out({ ok: false, error: String(eCd && eCd.message || eCd).slice(0, 160) }); } }   // 14 Dec 2026: the cash of one day, owner phone only
+      if (op === 'cashday') { if (!owner) return out({ ok: false, error: NOOWN }); try { var cdy = acctDay(P, req.day, req.whole); cdy.ok = true; return out(cdy); } catch (eCd) { return out({ ok: false, error: String(eCd && eCd.message || eCd).slice(0, 160) }); } }   // 14 Dec 2026: the cash of one day, owner phone only
       if (op === 'list') {                   // 11 Oct 2026: his employee sees the balances too (any phone with the shop password)
         var smc = null; if (owner) { try { smc = acctCash(P, ss, L); } catch (eSm) { smc = null; } if (smc) { try { var bx = acctBox(P, smc.cash); smc.main = bx.main; smc.factory = bx.factory; smc.sj = bx.sj; } catch (eBx) { smc.boxErr = String(eBx && eBx.message || eBx).slice(0, 120); } } }   // 30 Nov 2026: the owner's phone also gets SM's cash (received, handed to SJ, still in SM)
         return out({ ok: true, sheet: ss.getUrl(), sm: smc, list: L.cs.map(function (c) { var b = custBal(L, c.key); var last = b.es.map(function (e) { return e.date; }).sort().pop() || c.odate;
@@ -3235,7 +3235,7 @@ function acctBox(P, smCash) {
 // 14 Dec 2026 (Abbas: "give me the cash on a daily basis - the day's opening balance, then where the cash came from and where it went, a small
 // thing in the Stock app"): ONE day of the vendor sheet's two cash tabs as they are - opening (= the total cash less everything dated that day
 // or later), every line of that day, closing. Nothing is worked out beyond adding the lines; owner phone only; no outside call.
-function acctDay(P, day) {
+function acctDay(P, day, whole) {
   var vl = SpreadsheetApp.openById(P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID), num = function (v) { return typeof v === 'number' && isFinite(v) ? v : custNum(v); }, r2 = function (x) { return Math.round(x * 100) / 100; };
   var iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Dubai', 'yyyy-MM-dd'); if (typeof v === 'number' && v > 40000 && v < 80000) return new Date(Math.round((Math.floor(v) - 25569) * 864e5)).toISOString().slice(0, 10); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v).trim()); return m ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : String(v).slice(0, 10); };
   var main = null, M = vl.getSheetByName('MASTER');
@@ -3258,7 +3258,7 @@ function acctDay(P, day) {
   var pays = [], vbills = [], paid = 0, billed = 0;
   vrows.forEach(function (x) { if (x.d !== day) return; if (x.a < 0) { pays.push({ v: x.v, t: x.t, a: -x.a }); paid -= x.a; } else { vbills.push({ v: x.v, t: x.t, a: x.a }); billed += x.a; } });
   return { day: day, today: today, open: open, inn: r2(inn), out: r2(outt), close: r2(open + inn + outt), main: r2(main), lines: lines, days: dl, last: dl.length ? dl[dl.length - 1] : '',
-    vend: { pays: pays, bills: vbills, paid: r2(paid), billed: r2(billed), owe: owe === null ? null : r2(owe) } };
+    vend: { pays: pays, bills: vbills, paid: r2(paid), billed: r2(billed), owe: owe === null ? null : r2(owe) }, by: whole ? all.reduce(function (o, x) { (o[x.d] = o[x.d] || []).push({ t: x.t, a: x.a, p: x.p }); return o; }, {}) : undefined };   // 24 Dec 2026: every day's lines at once, for the Main cash page in Jarvis
 }
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
