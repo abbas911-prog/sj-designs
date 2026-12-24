@@ -100,7 +100,7 @@ function doPost0(e) {
       if (!okf) { var ka = facKeyAuth(P, b.req, sg); if (ka === 'off') return out({ ok: false, off: true, error: 'Abbas removed this name from the app · এই নাম অ্যাপ থেকে বাদ দেওয়া হয়েছে' }); if (ka === 'ok') { okf = true; amode = 'key'; } }   // 21 Nov 2026: each person's own key
       return okf ? fac(b.req, P, amode, fcl) : out({ ok: false, error: 'wrong password' });
     }
-    if (typeof b.req !== 'string' || b.req.length > (b.job === 'slackpdf' || b.job === 'slackpdf2' || b.job === 'dorder' || b.job === 'cash' || b.job === 'cchat' || b.job === 'bills' ? 25000000 : b.job === 'timo' ? 2000000 : 20000)) return out({ ok: false, error: 'bad request' });   // a memo PDF can be a few MB
+    if (typeof b.req !== 'string' || b.req.length > (b.job === 'slackpdf' || b.job === 'slackpdf2' || b.job === 'dorder' || b.job === 'cash' || b.job === 'cchat' || b.job === 'bills' || b.job === 'docs' || b.job === 'change' ? 25000000 : b.job === 'timo' ? 2000000 : 20000)) return out({ ok: false, error: 'bad request' });   // a memo PDF can be a few MB
     if (hex(Utilities.computeHmacSha256Signature(b.req, pw, Utilities.Charset.UTF_8)) !== String(b.sig)) return out({ ok: false, error: 'wrong password' });
     if (b.job === 'live') return live(b.req, P);
     if (b.job === 'orders') return orders(b.req, P);
@@ -109,6 +109,8 @@ function doPost0(e) {
     if (b.job === 'slackpdf2') return slackPdf(b.req, P, true);   // 12 Oct 2026: one channel per call, chosen by the ticks
     if (b.job === 'dorder') return dorder(b.req, P);
     if (b.job === 'cust') return cust(b.req, P);
+    if (b.job === 'docs') return docsJob(b.req, P);         // 24 Dec 2026: his papers on the DETAILS board (owner only)
+    if (b.job === 'change') return changeJob(b.req, P);     // 24 Dec 2026: Jarvis changes a card or one of the bots' own Slack posts (owner only)
     if (b.job === 'cash') return cashPost(b.req, P);
     if (b.job === 'cashlive') return cashLive(b.req, P);   // 17 Dec 2026: the cash box and the live cash entries (CASH LIVE in SJTC10DEC)
     if (b.job === 'cchat') return cchat(b.req, P);
@@ -131,7 +133,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-22b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-24a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1446,7 +1448,8 @@ function fac0(reqText, P) {
     }
     if (req.op === 'atts') {                                  // all attachments of a card (Abbas 13 Oct: the cover stays; show the other attachments too)
       var ac2 = String(req.card || '').replace(/[^0-9a-f]/g, ''); if (!ac2) return out({ ok: false, error: 'bad request' });
-      var acd = trApi('get', '/cards/' + ac2, { fields: 'idAttachmentCover,desc' }, rtok), cv = acd.idAttachmentCover || '';
+      var acd = trApi('get', '/cards/' + ac2, { fields: 'idAttachmentCover,desc,idBoard' }, rtok), cv = acd.idAttachmentCover || '';
+      if (acd.idBoard === DOCS_BOARD) return out({ ok: false, error: 'not a factory card' });   // 24 Dec 2026: his papers are never opened through the factory app
       var al = trApi('get', '/cards/' + ac2 + '/attachments', { fields: 'id,name,mimeType,previews,url,bytes,date' }, rtok) || [];
       return out({ ok: true, cover: cv, desc: String(acd.desc || ''), atts: al.map(function (a) { return { id: a.id, name: a.name, type: a.mimeType || '', img: !!(a.previews && a.previews.length), url: a.url, bytes: a.bytes || 0, date: a.date }; }) });
     }
@@ -1911,6 +1914,157 @@ var DOX = { ALM: '6527c52485d9627f63157296', START: '6527c572b12b208471c080cb', 
   TEN: ['6a8629369e5acecd9d32161e', '6a86294212411acfd6b242e8', '6a862961d555a85cfa20f5a6', '6a8629740cfd2fbb02940ccb', '6a86297ea870d5e5d95d9915',
         '6a86298786371037d218c02b', '6a86298e8af0a7af3f0eabda', '6a862997069f7fc999a3784a', '6a8f0add4dd96589b353d1b6', '6a8f0ae17f378caf885b3e9a'],
   CUTTING: 'C09S552KD7T', USMANCUT: 'C0BP61A2EF8', SAMPLESNEED: 'C0BV24ULLBD', TRELLO_MAX: 10 * 1024 * 1024 };
+// 24 Dec 2026 (Abbas: "one specific place to save and send my documents from ... start with Mughal and Sayed Jamal for now, and personal"): Jarvis reads and
+// adds papers on his private Trello board DETAILS. Shop password AND owner proof; only the cards of that board; nothing is ever deleted, no other board is touched.
+var DOCS_BOARD = '64309f0e0cb68d4d178c54fc';
+function docsJob(reqText, P) {
+  var req = JSON.parse(reqText);
+  if (Math.abs(Date.now() - (+req.t || 0)) > 10 * 60 * 1000) return out({ ok: false, error: 'request too old - check the clock' });
+  if (!P.getProperty('VAULT_CHK') || !ownerOk(P, req.chk)) return out({ ok: false, error: 'owner password does not match' });
+  var rtok = P.getProperty('TRELLO') || P.getProperty('TRELLO_W'), wtok = P.getProperty('TRELLO_W'), id = function (v) { return String(v || '').replace(/[^0-9a-f]/g, '').slice(0, 24); };
+  var card = function (c, tok) { var x = trApi('get', '/cards/' + c, { fields: 'idBoard,idList,name' }, tok); if (x.idBoard !== DOCS_BOARD) throw new Error('not a card of the DETAILS board'); return x; };
+  try {
+    if (req.op === 'list') {
+      var tk = wtok || rtok, ls = trApi('get', '/boards/' + DOCS_BOARD + '/lists', { filter: 'open', fields: 'name' }, tk);
+      var cs = trApi('get', '/boards/' + DOCS_BOARD + '/cards', { filter: 'open', fields: 'name,idList,pos,due', attachments: 'true', attachment_fields: 'name,mimeType,bytes,date,isUpload' }, tk);
+      return out({ ok: true, lists: ls.map(function (l) { return [l.id, l.name]; }), cards: cs.sort(function (a, b) { return a.pos - b.pos; }).map(function (c) { return { id: c.id, l: c.idList, name: c.name, due: c.due ? String(c.due).slice(0, 10) : '',
+        files: (c.attachments || []).filter(function (a) { return a.isUpload; }).map(function (a) { return { id: a.id, name: a.name, type: a.mimeType || '', bytes: a.bytes || 0, date: a.date }; }) }; }) });
+    }
+    if (req.op === 'get') {
+      var tg = wtok || rtok, gc = id(req.card), ga = id(req.att); if (gc.length !== 24 || ga.length !== 24) return out({ ok: false, error: 'bad request' });
+      card(gc, tg); var at = trApi('get', '/cards/' + gc + '/attachments/' + ga, { fields: 'name,url,mimeType,bytes' }, tg);
+      if ((at.bytes || 0) > 20 * 1024 * 1024) return out({ ok: false, error: 'this file is over 20 MB - open it in Trello' });
+      var gr = ufFetch(at.url, { muteHttpExceptions: true, headers: { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + tg + '"' } });
+      if (gr.getResponseCode() !== 200) return out({ ok: false, error: 'Trello said ' + gr.getResponseCode() });
+      return out({ ok: true, name: at.name, type: at.mimeType || '', b64: Utilities.base64Encode(gr.getBlob().getBytes()) });
+    }
+    if (!wtok) return out({ ok: false, error: 'the relay\'s Trello key can only READ - add TRELLO_W' });
+    if (req.op === 'due') { var dc = id(req.card), dd = String(req.due || ''); if (dc.length !== 24 || (dd && !/^\d{4}-\d\d-\d\d$/.test(dd))) return out({ ok: false, error: 'bad request' }); card(dc, wtok); trApi('put', '/cards/' + dc, {}, wtok, { due: dd ? dd + 'T08:00:00.000Z' : null }); return out({ ok: true }); }
+    if (req.op === 'add') {                                   // one file onto a card; without a card: a new card on one of the board's lists. rid = once only (a retry after a lost answer never adds it twice)
+      var ch = CacheService.getScriptCache(), rk = 'DOCS_' + String(req.rid || '').replace(/\W/g, '').slice(0, 40), had = req.rid ? ch.get(rk) : null; if (had) return out(JSON.parse(had));
+      var b = Utilities.base64Decode(String(req.b64 || '')), nm = String(req.name || 'document.pdf').replace(/[^\w .()\-]/g, '_').slice(0, 90), due = /^\d{4}-\d\d-\d\d$/.test(String(req.due || '')) ? req.due : '';
+      if (!b.length) return out({ ok: false, error: 'empty file' }); if (b.length > 15 * 1024 * 1024) return out({ ok: false, error: 'file too big (max 15 MB)' });
+      var ac = id(req.card), made = false;
+      if (ac.length === 24) card(ac, wtok);
+      else { var li = id(req.list), title = String(req.title || '').trim().slice(0, 80), okl = trApi('get', '/boards/' + DOCS_BOARD + '/lists', { filter: 'open', fields: 'name' }, wtok).some(function (l) { return l.id === li; }); if (!okl || !title) return out({ ok: false, error: 'bad request' }); ac = trApi('post', '/cards', { idList: li, name: title, pos: 'bottom' }, wtok).id; made = true; }
+      var ar = ufFetch('https://api.trello.com/1/cards/' + ac + '/attachments?key=' + TKEY + '&token=' + wtok, { method: 'post', muteHttpExceptions: true, payload: { file: Utilities.newBlob(b, String(req.type || 'application/pdf'), nm), name: nm, setCover: 'false' } });
+      if (ar.getResponseCode() >= 300) return out({ ok: false, card: ac, made: made, error: 'Trello said ' + ar.getResponseCode() + ': ' + ar.getContentText().slice(0, 100) });
+      if (due) trApi('put', '/cards/' + ac, { due: due + 'T08:00:00.000Z' }, wtok);
+      var ans = { ok: true, card: ac, att: JSON.parse(ar.getContentText()).id, made: made }; if (req.rid) ch.put(rk, JSON.stringify(ans), 21600); return out(ans);
+    }
+  } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 160) }); }
+  return out({ ok: false, error: 'bad request' });
+}
+// 24 Dec 2026, 21:33 (Abbas: "I must be able to ask Jarvis to change anything. I want !"): one door for Jarvis, with his OWNER proof only. It changes what stands on a card of his
+// boards (title, details, list, labels, date, fields, cover, a comment, a file, archive and back) and the bots' own Slack posts. Every change answers the OLD values with the new ones, so
+// Jarvis can show both and take it back. Nothing is ever deleted from Trello except one file of a card, and that only after the PC has a copy (the PC sends its size). rid = once only.
+var CHG_BOARDS = { ALM: '6527c52485d9627f63157296', ALI: '6adf7a70d3d8d415e156a4b8', SJTC: '66254d970f894fea0c7cebae', USMAN: '6997597dabbc8a1e680a1ca4', DETAILS: '64309f0e0cb68d4d178c54fc' };
+function chgMeta(b, tok, fresh) {                            // the lists, labels and fields of one board, kept 5 minutes
+  var C = CacheService.getScriptCache(), k = 'CHGM_' + b, h = fresh ? null : C.get(k); if (h) return JSON.parse(h);
+  var x = trApi('get', '/boards/' + b, { fields: 'name', lists: 'open', list_fields: 'name', labels: 'all', label_fields: 'name,color', labels_limit: 1000 }, tok), cf = trApi('get', '/boards/' + b + '/customFields', {}, tok) || [];
+  var m = { name: x.name, lists: (x.lists || []).map(function (l) { return [l.id, l.name]; }), labels: (x.labels || []).filter(function (l) { return l.name; }).map(function (l) { return [l.id, l.name]; }),
+    fields: cf.map(function (f) { return { id: f.id, name: f.name, type: f.type, opt: (f.options || []).map(function (o) { return [o.id, String((o.value || {}).text || '')]; }) }; }) };
+  try { C.put(k, JSON.stringify(m), 300); } catch (e) {} return m;
+}
+function chgCard(id, tok) {                                  // the whole card as Jarvis reads it: names, never ids, for list, labels and fields
+  var c = trApi('get', '/cards/' + id, { fields: 'name,desc,idBoard,idList,due,closed,shortUrl,labels,idAttachmentCover', customFieldItems: 'true', attachments: 'true', attachment_fields: 'name,mimeType,bytes,date,isUpload', actions: 'commentCard', actions_limit: 12 }, tok);
+  var bn = Object.keys(CHG_BOARDS).filter(function (k) { return CHG_BOARDS[k] === c.idBoard; })[0]; if (!bn) throw new Error('this card is not on one of his boards');
+  var m = chgMeta(c.idBoard, tok), f = {};
+  (c.customFieldItems || []).forEach(function (it) { var d = m.fields.filter(function (x) { return x.id === it.idCustomField; })[0], v = it.value || {}; if (!d) return;
+    f[d.name] = it.idValue ? (d.opt.filter(function (o) { return o[0] === it.idValue; })[0] || ['', ''])[1] : v.text != null ? v.text : v.number != null ? v.number : v.date ? String(v.date).slice(0, 10) : v.checked === 'true' ? 'yes' : ''; });
+  var ln = m.lists.filter(function (l) { return l[0] === c.idList; })[0]; if (!ln && !c.closed) { m = chgMeta(c.idBoard, tok, 1); ln = m.lists.filter(function (l) { return l[0] === c.idList; })[0]; }
+  return { m: m, v: { id: c.id, board: bn, name: c.name, desc: c.desc || '', list: ln ? ln[1] : '(an archived list)', due: c.due ? String(c.due).slice(0, 10) : '', closed: !!c.closed, url: c.shortUrl, labels: (c.labels || []).map(function (l) { return l.name; }).filter(String), cover: c.idAttachmentCover || '', fields: f,
+    files: (c.attachments || []).map(function (a) { return { id: a.id, name: a.name, type: a.mimeType || '', bytes: a.bytes || 0, date: a.date, up: !!a.isUpload }; }), notes: (c.actions || []).map(function (a) { return { id: a.id, who: (a.memberCreator || {}).fullName || '', text: ((a.data || {}).text || '').slice(0, 1500), date: a.date }; }) } };
+}
+function chgPick(L, want, what) {                             // a list / label / field by its name: exactly, else the only one that begins with it or holds it
+  var n = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); }, w = n(want), raw = String(want || '').trim().toLowerCase();
+  var ex = L.filter(function (x) { return String(x[1]).trim().toLowerCase() === raw; }), hit = ex.length ? ex : L.filter(function (x) { return w && n(x[1]) === w; });
+  if (!hit.length && w) hit = L.filter(function (x) { return n(x[1]).indexOf(w) === 0; }); if (!hit.length && w.length > 2) hit = L.filter(function (x) { return n(x[1]).indexOf(w) >= 0; });
+  if (hit.length === 1 || (hit.length && ex.length)) return hit[0];
+  throw new Error((hit.length ? 'more than one ' + what + ' fits "' + want + '": ' + hit.map(function (x) { return x[1]; }).join(' | ') : 'no ' + what + ' called "' + want + '" on this board. There are: ' + L.map(function (x) { return x[1]; }).join(' | ')).slice(0, 600));
+}
+function changeJob(reqText, P) {
+  var req = JSON.parse(reqText); UF.src = 'change:' + String(req.op || '?');
+  if (Math.abs(Date.now() - (+req.t || 0)) > 10 * 60 * 1000) return out({ ok: false, error: 'request too old - check the clock' });
+  if (!P.getProperty('VAULT_CHK') || !ownerOk(P, req.chk)) return out({ ok: false, error: 'owner password does not match' });
+  var wt = P.getProperty('TRELLO_W'), tk = wt || P.getProperty('TRELLO'), C = CacheService.getScriptCache(), rk = 'CHG_' + String(req.rid || '').replace(/\W/g, '').slice(0, 40), did = [];
+  var cid = String(req.card || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 24), okId = /^[0-9a-f]{24}$/.test(cid) || /^[0-9A-Za-z]{8}$/.test(cid);
+  try {
+    if (req.op === 'find') {                                   // the open cards with these words / this design number in the title, board by board
+      var q = String(req.q || '').trim().toLowerCase(), num = /^(?:sj[-\s]*)?(\d{3,6})(-?[a-z]?\d?)$/.exec(q); if (q.length < 3) return out({ ok: false, error: 'say at least 3 letters or numbers' });
+      var bs = Object.keys(CHG_BOARDS).filter(function (b) { return !req.boards || req.boards.indexOf(b) >= 0; }), hits = [];
+      var rs = ufFetchAll(bs.map(function (b) { return { url: 'https://api.trello.com/1/boards/' + CHG_BOARDS[b] + '/cards?filter=open&fields=name,idList,shortUrl,pos&key=' + TKEY + '&token=' + tk, muteHttpExceptions: true }; }));
+      bs.forEach(function (b, i) { if (rs[i].getResponseCode() !== 200) throw new Error('Trello said ' + rs[i].getResponseCode() + ' for the board ' + b);
+        var re = num ? new RegExp('(^|[^0-9])' + num[1] + (num[2] ? '[\\s-]*' + num[2].replace(/^-/, '') + '(?![0-9a-z])' : '(?![0-9])'), 'i') : null, H = JSON.parse(rs[i].getContentText()).filter(function (c) { return re ? re.test(c.name) : c.name.toLowerCase().indexOf(q) >= 0; });
+        if (H.length) { var m = chgMeta(CHG_BOARDS[b], tk); H.slice(0, 30).forEach(function (c) { hits.push({ id: c.id, board: b, name: c.name, list: (m.lists.filter(function (l) { return l[0] === c.idList; })[0] || ['', '?'])[1], url: c.shortUrl }); }); } });
+      return out({ ok: true, cards: hits });
+    }
+    if (req.op === 'card') { if (!okId) return out({ ok: false, error: 'bad request' }); var c0 = chgCard(cid, tk); return out({ ok: true, card: c0.v, lists: c0.m.lists.map(function (l) { return l[1]; }), labels: c0.m.labels.map(function (l) { return l[1]; }), fields: c0.m.fields.map(function (f) { return [f.name, f.type, f.opt.map(function (o) { return o[1]; })]; }) }); }
+    if (req.op === 'file') {                                   // one file of a card, for the copy on the PC before it is taken off
+      if (!okId) return out({ ok: false, error: 'bad request' }); var cf0 = chgCard(cid, tk), a0 = cf0.v.files.filter(function (a) { return a.id === String(req.att); })[0]; if (!a0) return out({ ok: false, error: 'this file is not on the card' });
+      if (a0.bytes > 20 * 1024 * 1024) return out({ ok: false, error: 'this file is over 20 MB' });
+      var a1 = trApi('get', '/cards/' + cf0.v.id + '/attachments/' + a0.id, { fields: 'url' }, tk), r1 = ufFetch(a1.url, { muteHttpExceptions: true, headers: { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + tk + '"' } });
+      return out(r1.getResponseCode() === 200 ? { ok: true, name: a0.name, type: a0.type, b64: Utilities.base64Encode(r1.getBlob().getBytes()) } : { ok: false, error: 'Trello said ' + r1.getResponseCode() });
+    }
+    if (req.op === 'msgget' || req.op === 'msg') {             // a post of one of the bots: s = SJTC, f = the factory's Slack, a = Ali's Slack
+      var sk = { s: 'SLACK_BOT_TOKEN', f: 'SLACK_FACTORY_TOKEN', a: 'SLACK_ALI_TOKEN' }[String(req.ws)], st = sk && P.getProperty(sk), ch = String(req.ch || ''), ts = String(req.ts || ''), root = String(req.root || ts);
+      if (!st || !/^[CGD][A-Z0-9]{6,14}$/.test(ch) || !/^\d{9,11}\.\d{6}$/.test(ts) || !/^\d{9,11}\.\d{6}$/.test(root)) return out({ ok: false, error: st ? 'bad request' : 'the relay has no key for this Slack' });
+      if (req.op === 'msg' && req.rid && C.get(rk)) return out(JSON.parse(C.get(rk)));
+      var g = slackApi(st, 'conversations.replies', { channel: ch, ts: root, oldest: ts, latest: ts, inclusive: 'true', limit: 5 }, true), m1 = (g.messages || []).filter(function (x) { return x.ts === ts; })[0];
+      if (!m1 && root === ts) { g = slackApi(st, 'conversations.history', { channel: ch, latest: ts, oldest: ts, inclusive: 'true', limit: 1 }, true); m1 = (g.messages || []).filter(function (x) { return x.ts === ts; })[0]; }
+      if (!m1) return out({ ok: false, error: g.ok ? 'this message is not there' : 'Slack said ' + g.error });
+      var old = { text: m1.text || '', files: (m1.files || []).length, bot: !!m1.bot_id, replies: +m1.reply_count || 0 };
+      if (req.op === 'msgget') return out({ ok: true, msg: old });
+      if (req.del) { var dr = slackApi(st, 'chat.delete', { channel: ch, ts: ts }); if (!dr.ok) return out({ ok: false, error: 'Slack said ' + dr.error, notmine: /cant_delete|not_author/.test(dr.error || '') }); }
+      else { var tx = String(req.text || '').slice(0, 12000); if (!tx.trim()) return out({ ok: false, error: 'the new text is empty' }); var up = { channel: ch, ts: ts, text: tx }; if ((m1.blocks || []).length && !old.files) up.blocks = [];
+        var ur = slackApi(st, 'chat.update', up); if (!ur.ok) return out({ ok: false, error: 'Slack said ' + ur.error, notmine: /cant_update|edit_window|not_author/.test(ur.error || '') }); }
+      var ma = { ok: true, old: old, now: req.del ? null : { text: String(req.text || '') } }; if (req.rid) C.put(rk, JSON.stringify(ma), 21600); return out(ma);
+    }
+    if (!wt) return out({ ok: false, error: 'the relay\'s Trello key can only READ - add TRELLO_W' });
+    if (!okId) return out({ ok: false, error: 'bad request' }); if (req.rid && C.get(rk)) return out(JSON.parse(C.get(rk)));
+    var a = chgCard(cid, wt), v = a.v, m2 = a.m, w = req.ch || {}, put = {}, oldv = {}, id = v.id, has = function (k) { return Object.prototype.hasOwnProperty.call(w, k); };
+    if (req.op === 'set') {
+      if (has('name')) { var nm = String(w.name || '').replace(/\s+/g, ' ').trim(); if (nm.length < 2 || nm.length > 1000) return out({ ok: false, error: 'the new title is empty or too long' }); put.name = nm; oldv.name = v.name; }
+      if (has('desc')) { put.desc = String(w.desc || '').slice(0, 16000); oldv.desc = v.desc; }
+      if (has('list')) { put.idList = chgPick(m2.lists, w.list, 'list')[0]; put.pos = w.pos === 'bottom' ? 'bottom' : 'top'; oldv.list = v.list; }
+      if (has('due')) { if (w.due && !/^\d{4}-\d\d-\d\d$/.test(String(w.due))) return out({ ok: false, error: 'the date must be like 2026-12-31' }); put.due = w.due ? w.due + 'T08:00:00.000Z' : null; oldv.due = v.due; }
+      if (has('closed')) { put.closed = !!w.closed; oldv.closed = v.closed; }
+      if (has('cover')) { if (w.cover && !v.files.some(function (f) { return f.id === w.cover; })) return out({ ok: false, error: 'this photo is not on the card' }); put.idAttachmentCover = w.cover || null; oldv.cover = v.cover; }
+      if (has('labels') || has('addlabels') || has('dellabels')) {
+        var cur = (has('labels') ? w.labels || [] : v.labels.slice()).map(function (x) { return chgPick(m2.labels, x, 'label'); });
+        (w.addlabels || []).forEach(function (x) { var l = chgPick(m2.labels, x, 'label'); if (!cur.some(function (y) { return y[0] === l[0]; })) cur.push(l); });
+        (w.dellabels || []).forEach(function (x) { var l = chgPick(cur, x, 'label (of this card)'); cur = cur.filter(function (y) { return y[0] !== l[0]; }); });
+        put.idLabels = cur.map(function (x) { return x[0]; }); oldv.labels = v.labels;
+      }
+      var F = Object.keys(w.fields || {}).map(function (n) {     // every field is looked up before anything is written
+        var d = chgPick(m2.fields.map(function (f) { return [f.id, f.name]; }), n, 'field'), f = m2.fields.filter(function (x) { return x.id === d[0]; })[0], x = String(w.fields[n] == null ? '' : w.fields[n]).trim(), body;
+        if (!x) body = { value: '', idValue: '' };
+        else if (f.type === 'list') body = { idValue: chgPick(f.opt, x, 'choice of ' + f.name)[0] };
+        else if (f.type === 'number') { if (!/^-?\d+(\.\d+)?$/.test(x.replace(/,/g, ''))) throw new Error(f.name + ' takes a number only'); body = { value: { number: x.replace(/,/g, '') } }; }
+        else if (f.type === 'checkbox') body = { value: { checked: /^(yes|true|1|on|\u2713)$/i.test(x) ? 'true' : 'false' } };
+        else if (f.type === 'date') { if (!/^\d{4}-\d\d-\d\d$/.test(x)) throw new Error(f.name + ' takes a date like 2026-12-31'); body = { value: { date: x + 'T08:00:00.000Z' } }; }
+        else body = { value: { text: x.slice(0, 1000) } };
+        if (!oldv.fields) oldv.fields = {}; oldv.fields[f.name] = v.fields[f.name] == null ? '' : v.fields[f.name]; return [f, body]; });
+      if (!Object.keys(put).length && !F.length && !w.note) return out({ ok: false, error: 'nothing to change' });
+      if (Object.keys(put).length) { trApi('put', '/cards/' + id, {}, wt, put); did = did.concat(Object.keys(put)); }
+      F.forEach(function (x) { trApi('put', '/cards/' + id + '/customField/' + x[0].id + '/item', {}, wt, x[1]); did.push(x[0].name); });
+      if (w.note) { var nr = trApi('post', '/cards/' + id + '/actions/comments', { text: String(w.note).slice(0, 5000) }, wt); did.push('comment'); oldv.note = nr.id || ''; }
+    } else if (req.op === 'note') {                               // an older comment: changed, or taken off (its text comes back in old)
+      var n0 = v.notes.filter(function (x) { return x.id === String(req.note); })[0]; if (!n0) return out({ ok: false, error: 'this comment is not among the last 12 of the card' }); oldv.note = n0.text;
+      if (req.del) trApi('delete', '/actions/' + n0.id, {}, wt); else trApi('put', '/actions/' + n0.id + '/text', { value: String(req.text || '').slice(0, 5000) }, wt); did.push('comment');
+    } else if (req.op === 'attach') {
+      var b = Utilities.base64Decode(String(req.b64 || '')), fn = String(req.name || 'file').replace(/[^\w .()\-]/g, '_').slice(0, 90); if (!b.length || b.length > 15 * 1024 * 1024) return out({ ok: false, error: b.length ? 'file too big (max 15 MB)' : 'empty file' });
+      var ar = ufFetch('https://api.trello.com/1/cards/' + id + '/attachments?key=' + TKEY + '&token=' + wt, { method: 'post', muteHttpExceptions: true, payload: { file: Utilities.newBlob(b, String(req.type || 'image/jpeg'), fn), name: fn, setCover: req.cover ? 'true' : 'false' } });
+      if (ar.getResponseCode() >= 300) return out({ ok: false, error: 'Trello said ' + ar.getResponseCode() + ': ' + ar.getContentText().slice(0, 100) }); oldv.file = JSON.parse(ar.getContentText()).id; did.push('file');
+    } else if (req.op === 'detach') {                             // the PC has the copy: it says how many bytes it holds
+      var x0 = v.files.filter(function (f) { return f.id === String(req.att); })[0]; if (!x0) return out({ ok: false, error: 'this file is not on the card' });
+      if (!x0.up || Math.abs((+req.have || 0) - x0.bytes) > 0) return out({ ok: false, error: 'the PC has no full copy of this file, so it stays on the card' });
+      trApi('delete', '/cards/' + id + '/attachments/' + x0.id, {}, wt); oldv.file = x0; did.push('file');
+    } else return out({ ok: false, error: 'bad request' });
+    var z = chgCard(id, wt).v, nowv = {}; Object.keys(oldv).forEach(function (k) { if (k === 'fields') { nowv.fields = {}; Object.keys(oldv.fields).forEach(function (n) { nowv.fields[n] = z.fields[n] == null ? '' : z.fields[n]; }); } else if (k !== 'note' && k !== 'file') nowv[k] = z[k]; });
+    var ans = { ok: true, id: id, board: z.board, name: z.name, list: z.list, url: z.url, old: oldv, now: nowv, did: did }; if (req.rid) C.put(rk, JSON.stringify(ans).length < 90000 ? JSON.stringify(ans) : JSON.stringify({ ok: true, id: id, did: did }), 21600); return out(ans);
+  } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 600), did: did }); }
+}
 function ownerOk(P, chk) {
   chk = String(chk || ''); if (chk.length < 32) return false;
   var h = hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, chk, Utilities.Charset.UTF_8)), have = P.getProperty('VAULT_CHK');
@@ -3083,7 +3237,7 @@ function acctBox(P, smCash) {
 // or later), every line of that day, closing. Nothing is worked out beyond adding the lines; owner phone only; no outside call.
 function acctDay(P, day) {
   var vl = SpreadsheetApp.openById(P.getProperty('ACCT_VL_SHEET') || ACCT_VL_ID), num = function (v) { return typeof v === 'number' && isFinite(v) ? v : custNum(v); }, r2 = function (x) { return Math.round(x * 100) / 100; };
-  var iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Dubai', 'yyyy-MM-dd'); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v).trim()); return m ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : String(v).slice(0, 10); };
+  var iso = function (v) { if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Dubai', 'yyyy-MM-dd'); if (typeof v === 'number' && v > 40000 && v < 80000) return new Date(Math.round((Math.floor(v) - 25569) * 864e5)).toISOString().slice(0, 10); var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String(v).trim()); return m ? (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : String(v).slice(0, 10); };
   var main = null, M = vl.getSheetByName('MASTER');
   if (M) M.getRange(1, 2, Math.min(M.getLastRow(), 80), 2).getValues().forEach(function (r) { if (String(r[0]).trim().toUpperCase() === 'TOTAL CASH') main = num(r[1]); });
   if (main === null) throw new Error('TOTAL CASH not found on MASTER');
