@@ -45,7 +45,7 @@ async function timg(env, q) {                                   // a card photo:
   let u = q.big ? (pvs.length ? pvs[pvs.length - 1].url : '') : ((pvs.filter(p => p.width >= 600)[0] || pvs[pvs.length - 1] || {}).url || '');
   if ((q.big && (!pvs.length || pvs[pvs.length - 1].width < 1600) || !u) && /^image\//.test(at.mimeType || '') && (at.bytes || 0) <= 15 * 1024 * 1024 && at.url) u = at.url;
   if (!u) return json({ ok: false, error: 'not a picture' }, 404);
-  const r = await fetch(u, { headers: { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + env.TRELLO_TOKEN + '"' } });
+  const r = await fetch(u, { headers: /^https:\/\/([a-z0-9-]+\.)*trello\.com\//i.test(u) ? { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + env.TRELLO_TOKEN + '"' } : {} });   // the Trello key goes to trello.com only
   if (!r.ok) return json({ ok: false, error: 'Trello photo ' + r.status }, 502);
   return new Response(r.body, { headers: { ...CORS, 'Content-Type': r.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'private, max-age=86400' } });
 }
