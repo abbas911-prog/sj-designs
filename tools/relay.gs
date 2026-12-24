@@ -133,7 +133,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-24a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-24b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1926,13 +1926,14 @@ function docsJob(reqText, P) {
   try {
     if (req.op === 'list') {
       var tk = wtok || rtok, ls = trApi('get', '/boards/' + DOCS_BOARD + '/lists', { filter: 'open', fields: 'name' }, tk);
-      var cs = trApi('get', '/boards/' + DOCS_BOARD + '/cards', { filter: 'open', fields: 'name,idList,pos,due', attachments: 'true', attachment_fields: 'name,mimeType,bytes,date,isUpload' }, tk);
+      var cs = trApi('get', '/boards/' + DOCS_BOARD + '/cards', { filter: 'open', fields: 'name,idList,pos,due', attachments: 'true', attachment_fields: 'name,mimeType,bytes,date,isUpload,url' }, tk);
       return out({ ok: true, lists: ls.map(function (l) { return [l.id, l.name]; }), cards: cs.sort(function (a, b) { return a.pos - b.pos; }).map(function (c) { return { id: c.id, l: c.idList, name: c.name, due: c.due ? String(c.due).slice(0, 10) : '',
-        files: (c.attachments || []).filter(function (a) { return a.isUpload; }).map(function (a) { return { id: a.id, name: a.name, type: a.mimeType || '', bytes: a.bytes || 0, date: a.date }; }) }; }) });
+        files: (c.attachments || []).map(function (a) { return a.isUpload ? { id: a.id, name: a.name, type: a.mimeType || '', bytes: a.bytes || 0, date: a.date } : { id: a.id, name: a.name, type: 'link', url: a.url, date: a.date }; }) }; }) });
     }
     if (req.op === 'get') {
       var tg = wtok || rtok, gc = id(req.card), ga = id(req.att); if (gc.length !== 24 || ga.length !== 24) return out({ ok: false, error: 'bad request' });
-      card(gc, tg); var at = trApi('get', '/cards/' + gc + '/attachments/' + ga, { fields: 'name,url,mimeType,bytes' }, tg);
+      card(gc, tg); var at = trApi('get', '/cards/' + gc + '/attachments/' + ga, { fields: 'name,url,mimeType,bytes,isUpload' }, tg);
+      if (!at.isUpload || !/^https:\/\/trello\.com\//.test(at.url || '')) return out({ ok: false, error: 'this is a link, not a file', link: at.url || '' });   // the Trello key never goes to another website
       if ((at.bytes || 0) > 20 * 1024 * 1024) return out({ ok: false, error: 'this file is over 20 MB - open it in Trello' });
       var gr = ufFetch(at.url, { muteHttpExceptions: true, headers: { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + tg + '"' } });
       if (gr.getResponseCode() !== 200) return out({ ok: false, error: 'Trello said ' + gr.getResponseCode() });
@@ -2002,8 +2003,9 @@ function changeJob(reqText, P) {
     if (req.op === 'card') { if (!okId) return out({ ok: false, error: 'bad request' }); var c0 = chgCard(cid, tk); return out({ ok: true, card: c0.v, lists: c0.m.lists.map(function (l) { return l[1]; }), labels: c0.m.labels.map(function (l) { return l[1]; }), fields: c0.m.fields.map(function (f) { return [f.name, f.type, f.opt.map(function (o) { return o[1]; })]; }) }); }
     if (req.op === 'file') {                                   // one file of a card, for the copy on the PC before it is taken off
       if (!okId) return out({ ok: false, error: 'bad request' }); var cf0 = chgCard(cid, tk), a0 = cf0.v.files.filter(function (a) { return a.id === String(req.att); })[0]; if (!a0) return out({ ok: false, error: 'this file is not on the card' });
-      if (a0.bytes > 20 * 1024 * 1024) return out({ ok: false, error: 'this file is over 20 MB' });
-      var a1 = trApi('get', '/cards/' + cf0.v.id + '/attachments/' + a0.id, { fields: 'url' }, tk), r1 = ufFetch(a1.url, { muteHttpExceptions: true, headers: { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + tk + '"' } });
+      if (!a0.up) return out({ ok: false, error: 'this is a link, not a file' }); if (a0.bytes > 20 * 1024 * 1024) return out({ ok: false, error: 'this file is over 20 MB' });
+      var a1 = trApi('get', '/cards/' + cf0.v.id + '/attachments/' + a0.id, { fields: 'url' }, tk); if (!/^https:\/\/trello\.com\//.test(a1.url || '')) return out({ ok: false, error: 'this is a link, not a file' });   // the Trello key never goes to another website
+      var r1 = ufFetch(a1.url, { muteHttpExceptions: true, headers: { Authorization: 'OAuth oauth_consumer_key="' + TKEY + '", oauth_token="' + tk + '"' } });
       return out(r1.getResponseCode() === 200 ? { ok: true, name: a0.name, type: a0.type, b64: Utilities.base64Encode(r1.getBlob().getBytes()) } : { ok: false, error: 'Trello said ' + r1.getResponseCode() });
     }
     if (req.op === 'msgget' || req.op === 'msg') {             // a post of one of the bots: s = SJTC, f = the factory's Slack, a = Ali's Slack
