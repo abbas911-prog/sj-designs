@@ -3487,7 +3487,10 @@ async function memoSlack(file, again){
 var LOC = {}, SLK = { g: false, c: false }, GDX = {};
 // SPLIT (Abbas, 12 Oct 2026): "one design will have two sets, same colour, but one set would be in office and the other in the godown".
 // A colour can be SPLIT: LOC['no:c'] = 's:N' = N pieces of it already in the office; the rest comes from the godown.
-function locOf(no, c){ var v = LOC[no + ':' + c] || LOC[no] || 'g'; return v.charAt(0) === 's' ? 's' : v; }
+// 24 Dec 2026 (Abbas, Ahmad al wasta's order: "When both of the goods are in Office, why are you putting the catalog in go down's list?"): the card says where
+// a colour is. (22-OFFICE) = in the office, a row number or nothing = the godown. What somebody presses on the memo still wins; 'g' pressed is kept as 'g'.
+function locDef(no, c){ return /^office$/i.test(String(colRow(no, c) || '').trim()) ? 'o' : 'g'; }
+function locOf(no, c){ var v = LOC[no + ':' + c] || LOC[no] || locDef(no, c); return v.charAt(0) === 's' ? 's' : v; }
 function colTot(no, c){ return lab(state[no + ':' + c], colPcs(byNo(no), +c)).pcs; }
 function offPcs(no, c){ var v = LOC[no + ':' + c] || ''; if (v.charAt(0) === 's') return Math.max(0, Math.min(colTot(no, c), parseInt(v.slice(2), 10) || 0)); return locOf(no, c) === 'o' ? colTot(no, c) : 0; }
 function selOf(n){ return n % 4 === 0 ? { sets: n / 4, all: false } : { pcs: n }; }
@@ -3521,15 +3524,15 @@ $('gdl').addEventListener('click', function(e){
   var b = e.target.closest('[data-gl]'), x = e.target.closest('[data-gx]');
   if (x) { GDX[x.dataset.gx] = !GDX[x.dataset.gx]; gdDraw(); return; }
   if (!b) return; var k = b.dataset.gl, v = b.dataset.v;
-  if (k.indexOf(':') < 0) { Object.keys(LOC).forEach(function(z){ if (z.indexOf(k + ':') === 0) delete LOC[z]; }); if (v === 'g') delete LOC[k]; else LOC[k] = v; }
+  if (k.indexOf(':') < 0) { Object.keys(LOC).forEach(function(z){ if (z.indexOf(k + ':') === 0) delete LOC[z]; }); LOC[k] = v; }
   else { var no = k.split(':')[0], c = k.split(':')[1], t = colTot(no, c);
     if (v === 's') { if (locOf(no, c) !== 's') LOC[k] = 's:' + Math.max(1, Math.min(t - 1, t >= 8 ? Math.floor(t / 8) * 4 : Math.floor(t / 2))); }   // starts at about half, in whole sets when it can
-    else if (v === (LOC[no] || 'g')) delete LOC[k]; else LOC[k] = v; }
+    else if (v === (LOC[no] || locDef(no, c))) delete LOC[k]; else LOC[k] = v; }
   gdDraw(); saveSoon();
 });
 function gdSplitSet(k, n){ var p = k.split(':'), t = colTot(p[0], p[1]); n = Math.round(n);
   if (n <= 0) LOC[k] = 'g'; else if (n >= t) LOC[k] = 'o'; else LOC[k] = 's:' + n;
-  if (LOC[k] === (LOC[p[0]] || 'g')) delete LOC[k]; gdDraw(); saveSoon(); }
+  if (LOC[k] === (LOC[p[0]] || locDef(p[0], p[1]))) delete LOC[k]; gdDraw(); saveSoon(); }
 $('gdl').addEventListener('click', function(e){ var b = e.target.closest('[data-gs]'); if (!b) return; gdSplitSet(b.dataset.gs, offPcs.apply(null, b.dataset.gs.split(':')) + (+b.dataset.d)); });
 $('gdl').addEventListener('change', function(e){ var k = e.target.dataset && e.target.dataset.gsi; if (k) gdSplitSet(k, parseInt(String(e.target.value).replace(/[^\d]/g, ''), 10) || 0); });
 $('gdl').addEventListener('click', async function(e){ if (e.target.closest('#gdshare')) { var b = $('gdshare'); b.disabled = true;
