@@ -1026,7 +1026,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-24d';
+var VER = '2026-12-25a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -3173,9 +3173,10 @@ async function ordColCheck(d){
   var nm = nmKey(d.name); if (!nm || !ORD.list) return true;
   var bd = byDesign(), diff = [], txt = function(m){ return Object.keys(m).sort(function(a, b){ return a - b; }).map(function(c){ return 'C' + c + ' ' + m[c]; }).join(', ') || 'nothing'; };
   Object.keys(bd).forEach(function(no){ var ds = byNo(no); if (!ds || ds.sample) return;
-    var os = ORD.list.filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm && (o.items || []).some(function(x){ return x.card === ds.id; }); });
+    var mine = function(x){ return x.card ? x.card === ds.id : x.no === no || x.no === shown(no); };   // 25 Dec 2026: the relay never kept a line's card, so this check found no order since 13 Dec; without a card the line's number counts
+    var os = ORD.list.filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm && (o.items || []).some(mine); });
     if (!os.length) return; os.sort(function(a, b){ return (b.upd || b.created || 0) - (a.upd || a.created || 0); });
-    var it = os[0].items.filter(function(x){ return x.card === ds.id; })[0], want = {}, re = /C(\d+)\s+(\d+)/g, m; while ((m = re.exec(it.c || ''))) want[m[1]] = +m[2];
+    var it = os[0].items.filter(mine)[0], want = {}, re = /C(\d+)\s+(\d+)/g, m; while ((m = re.exec(it.c || ''))) want[m[1]] = +m[2];
     if (!Object.keys(want).length) return;
     var have = {}; Object.keys(bd[no]).forEach(function(c){ var q = lab(bd[no][c], colPcs(ds, +c)).pcs; if (q > 0) have[c] = q; });
     if (txt(want) !== txt(have)) diff.push('SJ-' + shown(no) + '\n   the order:  ' + txt(want) + '\n   this bill:   ' + txt(have)); });

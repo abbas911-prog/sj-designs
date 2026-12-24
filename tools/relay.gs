@@ -133,7 +133,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-25a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-25b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1772,7 +1772,7 @@ function orders(reqText, P) {
       var id = String(req.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); if (!id) return out({ ok: false, error: 'no order id' });
       var key = 'ORD_' + id, o = JSON.parse(P.getProperty(key) || 'null'), by = String(req.by || '').slice(0, 40);
       if (op === 'add') {
-        var items = (Array.isArray(req.items) ? req.items : []).slice(0, 60).map(function (x) { return { no: String(x.no || '').slice(0, 20), pcs: +x.pcs || 0, c: String(x.c || '').slice(0, 120), row: String(x.row || '').slice(0, 20), loc: ({ g: 'g', o: 'o', m: 'm' })[x.loc] || '' }; });
+        var items = (Array.isArray(req.items) ? req.items : []).slice(0, 60).map(function (x) { return { no: String(x.no || '').slice(0, 20), pcs: +x.pcs || 0, c: String(x.c || '').slice(0, 120), row: String(x.row || '').slice(0, 20), loc: ({ g: 'g', o: 'o', m: 'm' })[x.loc] || '', card: hex24(x.card), ph: hex24(x.ph) }; });   // 25 Dec 2026: the line's own Trello card and photo were dropped here since the first day, so the green button's colour check (13 Dec) found no order and a sold-out design had no photo in Orders
         if (!o) o = { id: id, created: now, by: by, steps: {} };
         o.name = String(req.name || '').slice(0, 80); o.items = items; o.pcs = +req.pcs || 0; o.dl = String(req.dl || '').slice(0, 160); o.upd = now; o.del = 0;
         if (req.s1 && !o.steps.s1) o.steps.s1 = { by: by, t: now };
@@ -1789,10 +1789,17 @@ function orders(reqText, P) {
         if (!o) return out({ ok: true, orders: ordList(P) });
         o.del = now; o.delby = by; o.upd = now;
       } else return out({ ok: false, error: 'bad request' });
-      P.setProperty(key, JSON.stringify(o));
+      P.setProperty(key, ordText(o));
     } finally { lock.releaseLock(); }
   }
   return out({ ok: true, orders: ordList(P) });
+}
+function hex24(v) { v = String(v || ''); return /^[0-9a-f]{24}$/.test(v) ? v : ''; }
+// one saved value of the script may hold 9 KB: a very long order goes without its photos, then without its cards, never without its lines
+function ordText(o) {
+  var size = function (t) { return t.length + (t.match(/[^\x00-\x7f]/g) || []).length * 2; }, t = JSON.stringify(o);
+  ['ph', 'card'].forEach(function (f) { if (size(t) > 8700) { (o.items || []).forEach(function (x) { delete x[f]; }); t = JSON.stringify(o); } });
+  return t;
 }
 function ordList(P) {
   var all = P.getProperties(), list = [], now = Date.now();

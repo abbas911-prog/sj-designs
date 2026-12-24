@@ -4,13 +4,17 @@
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const DIR = path.join(__dirname, '..'), PW = 'test1234';
 function lock(obj) { const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.pbkdf2Sync(PW, salt, 1000, 32, 'sha256'); const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return { salt: salt.toString('base64'), iv: iv.toString('base64'), iter: 1000, ct: ct.toString('base64') }; }
-const cards = [{ id: 'c1', idShort: 1, list: 'r', name: 'SJ-18634 (16) colour = (2) (8/8)', attachments: [] }, { id: 'c48', idShort: 2, list: 'r', name: 'SJ-48188 (128) colour = (10) (28/0/0/0/4)_(24/24/0/24/24)', attachments: [] }];
+const cards = [{ id: 'c1', idShort: 1, list: 'r', name: 'SJ-18634 (16) colour = (2) (8/8)', attachments: [] }, { id: '6b0000000000000000000048', idShort: 2, list: 'r', name: 'SJ-48188 (128) colour = (10) (28/0/0/0/4)_(24/24/0/24/24)', attachments: [] }];
 const enc = lock({ updated: new Date().toISOString(), cards });
 const invData = (ref, extra) => JSON.stringify({ v: 1, k: 'inv', d: Object.assign({ ref, date: '2026-11-16', name: '#47 Nawroz naif', open: '5185', note: '', vat: false, extras: [{ d: '', a: '' }], disc: '', paid: '', man: [], nophoto: false, cat: false }, extra || {}), state: { '65082:3': { sets: 0, all: false, pcs: 4 } }, prices: { '65082': 125 }, cards: { '65082': 'c65' } });
 const BILLS = {
   'INV-0056': { ref: 'INV-0056', type: 'inv', name: '#47 Nawroz naif', status: 'included', total: '500', date: '2026-11-16', updated: '2026-11-19T11:07:29Z', dev: 'seklcj', data: invData('INV-0056', { status: 'included', sold: [{ no: '65082', card: 'c65', c: 3, pcs: 4, rate: 0 }] }) },
   'INV-0057': { ref: 'INV-0057', type: 'inv', name: 'X', status: 'draft', total: '0', date: '2026-11-18', updated: '2026-11-18T08:15:57Z', dev: 'seklcj', data: invData('INV-0057', { name: 'X' }) } };
-const ORDERS = [{ id: 'o1', name: '#55 AHMAD AL WASTA (LIBYA)', created: 5, steps: {}, pcs: 88, items: [{ no: '48188', card: 'c48', pcs: 88, c: 'C1 8, C6 20, C7 20, C9 20, C10 20' }] }];
+// the orders go through the REAL relay.gs (25 Dec 2026: it dropped the line's card, the old hand-made list here had it, so this test was green while the check never ran in the shop)
+const F = require(path.join(DIR, 'tools', 'test', 'fakes')), W = F.makeWorld(), rl = F.makeRelay(W, { MEMO_PASSWORD: PW });
+const real = o => { const req = JSON.stringify(Object.assign({ t: Date.now(), by: 'Muhammad' }, o)); return JSON.parse(rl.post(JSON.stringify({ job: 'orders', req, sig: crypto.createHmac('sha256', PW).update(req).digest('hex') }))); };
+const C48 = '6b0000000000000000000048'; real({ op: 'add', id: 'o1', name: '#55 AHMAD AL WASTA (LIBYA)', pcs: 88, items: [{ no: '48188', card: C48, ph: '6b00000000000000000000aa', pcs: 88, c: 'C1 8, C6 20, C7 20, C9 20, C10 20', loc: 'g' }] });
+let ORDERS = real({ op: 'list' }).orders;
 const custPosts = [], stockReqs = [], nextReqs = []; let refuse = null;
 function relay(b) { const req = JSON.parse(b.req || '{}');
   if (b.job === 'bills') { if (req.op === 'list') return { ok: true, bills: Object.values(BILLS).map(x => Object.assign({}, x, { data: undefined })) };
@@ -54,6 +58,15 @@ const srv = http.createServer((rq, rs) => { const u = rq.url.split('?')[0]; if (
   await mk({ '48188:1': { sets: 0, all: false, pcs: 4 } }, 'MAMA BAKHTA');
   a0 = alerts.length; await pg.click('#dinc'); await pg.waitForTimeout(3000);
   ok('3 another customer: no question', !alerts.slice(a0).some(x => /NOT the colours/.test(x)));
+  // 4 - an order saved before 25 Dec has no card on its line: its number counts, the question comes as well
+  const bad4 = { '48188:1': { sets: 7, all: true }, '48188:5': { sets: 1, all: true }, '48188:6': { sets: 6, all: true }, '48188:7': { sets: 6, all: true }, '48188:9': { sets: 0, all: false, pcs: 8 } };
+  ORDERS = ORDERS.map(o => Object.assign({}, o, { items: o.items.map(x => { const y = Object.assign({}, x); delete y.card; delete y.ph; return y; }) }));
+  await mk(bad4, '#55 Ahmad al wasta (Libya)'); a0 = alerts.length; c0 = custPosts.length; refuse = /NOT the colours/; await pg.click('#dinc'); await pg.waitForTimeout(3000); refuse = null;
+  ok('4 an older order without the card: it asks too', alerts.slice(a0).some(x => /NOT the colours/.test(x)) && custPosts.length === c0);
+  // 5 - his order is for ANOTHER card with this number: no question
+  ORDERS = ORDERS.map(o => Object.assign({}, o, { items: o.items.map(x => Object.assign({}, x, { card: '6b0000000000000000000099' })) }));
+  await mk(bad4, '#55 Ahmad al wasta (Libya)'); a0 = alerts.length; await pg.click('#dinc'); await pg.waitForTimeout(3000);
+  ok('5 the order holds another card of this number: no question', !alerts.slice(a0).some(x => /NOT the colours/.test(x)));
   ok('no page errors', errs.length === 0); if (errs.length) console.log(errs);
   await br.close(); srv.close();
   let fail = 0; out.forEach(([n, v]) => { if (!v) fail++; console.log((v ? 'ok   ' : 'FAIL ') + n); }); console.log(`\n${out.length - fail} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
