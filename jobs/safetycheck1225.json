@@ -1,0 +1,7 @@
+{
+ "id": "safetycheck1225",
+ "op": "check",
+ "ref": null,
+ "ok": false,
+ "error": "not signed with the shop password"
+}
