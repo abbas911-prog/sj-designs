@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Live mirror · try-out</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5EFEC;--card:#fff;--ink:#241616;--muted:#7A6663;--line:#E2D5D0;--chip:#F3EAE6;--act:#6B1F2C;--act-ink:#FBF3F1;--low:#9A5A12;--gold:#B08D3C;
+--display:"Fraunces","Iowan Old Style",Georgia,serif;--body:"Manrope","Helvetica Neue",Arial,sans-serif;--ar:"Noto Naskh Arabic","Geeza Pro",serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body.ns{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[lang="ar"]{font-family:var(--ar);direction:rtl;unicode-bidi:isolate}
+.trh{background:#1d1414;color:#e9dcd6;font-size:12.5px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;display:flex;gap:10px;align-items:center}
+.trh b{background:var(--gold);color:#1d1414;border-radius:999px;padding:4px 11px;font-size:12px;white-space:nowrap}
+.wrap{max-width:480px;margin:0 auto;padding:0 14px 120px}
+.top{padding:14px 0 10px}
+.top .brand{font-size:10px;font-weight:600;letter-spacing:.24em;color:var(--gold);margin-bottom:3px}
+.top h1{font-family:var(--display);font-weight:500;font-size:27px;line-height:1.12;margin:0;letter-spacing:.01em}
+.top h1 span{font-size:.82em;font-weight:600;color:var(--act);margin-left:8px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--gold);margin:8px 2px 8px}
+.sec span[lang="ar"]{font-size:16px;letter-spacing:0;color:var(--ink)}
+.card{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 8px 26px rgba(70,20,28,.12)}
+.ph{position:relative;background:var(--chip)}
+.ph img{display:block;width:100%;height:auto;aspect-ratio:6/5;object-fit:cover}
+.ph .new{position:absolute;left:10px;top:10px;background:var(--gold);color:#1d1414;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700}
+.ph .mir{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--act);color:var(--act-ink);padding:9px 15px 9px 10px;font-weight:700;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.ph .mir i{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
+.ph .mir svg{width:16px;height:16px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 6px 2px}
+.nums button{background:none;border:0;padding:2px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:#2f6b3f;line-height:1.2;min-height:44px}
+.nums button b{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.nums button.on b{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+.nums button.last{color:var(--low)}
+.nums button span[lang="ar"]{font-size:13px}
+.tapline{display:flex;justify-content:space-between;gap:10px;padding:4px 14px 0;font-size:12.5px;font-weight:700;color:var(--act)}
+.tapline span[lang="ar"]{font-size:14.5px;font-weight:600}
+.meta{padding:12px 14px 4px}
+.meta small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.18em;color:var(--gold)}
+.meta b{font-family:var(--display);font-weight:600;font-size:30px;letter-spacing:.01em}
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 28px);margin:8px 14px 0;border:0;border-radius:999px;background:var(--act);color:var(--act-ink);padding:14px 16px;font-size:16px;font-weight:700}
+.cta svg{width:20px;height:20px;flex:none}
+.cta span[lang="ar"]{font-size:17px;font-weight:600}
+.priv{margin:10px 14px 16px;font-size:12.5px;color:var(--muted);text-align:center}
+.priv span{display:block;font-size:14px}
+.how{margin:18px 2px 0;display:grid;gap:10px}
+.how div{display:flex;gap:12px;align-items:flex-start;font-size:13.5px}
+.how div b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px}
+.how span[lang="ar"]{display:block;font-size:15px;color:var(--muted)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);box-shadow:0 -6px 22px rgba(70,20,28,.14);padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px))}
+.bar .in{max-width:480px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .sum{flex:1;min-width:0;line-height:1.3}
+.bar .sum .a{font-size:15.5px;font-weight:600;text-align:left}
+.bar .sum .e{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ok{font-weight:700;font-size:17px;padding:12px 27px;border-radius:999px;border:0;background:var(--act);color:var(--act-ink)}
+.ok:disabled{opacity:.4;cursor:default}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;background:rgba(29,20,20,.94);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;text-align:center;max-width:min(92vw,420px);pointer-events:none}
+#toast[hidden]{display:none}
+body.ns #toast{bottom:auto;top:36%}
+
+/* ---------- the mirror ---------- */
+#mirror{position:fixed;inset:0;z-index:50;background:#0d0a0a;color:#fff}
+#mirror[hidden]{display:none}
+#tstage{position:absolute;inset:0;overflow:hidden;background:#111}
+#tl{position:absolute;inset:0}
+#tl canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#tstage.mir #tl{transform:scaleX(-1)}
+#tv{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.ar{direction:rtl;unicode-bidi:isolate;font-family:var(--ar)}
+#tstat{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);text-align:center;font-size:16px;line-height:1.6;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.intro:not([hidden]) ~ #tstat{top:auto;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:none;color:#ffd9d9;font-size:14px}
+#tstat[hidden],#thint[hidden],.intro[hidden],#tbar[hidden],#fit[hidden]{display:none}
+#thint{position:absolute;left:14px;right:14px;top:calc(124px + env(safe-area-inset-top,0px));background:rgba(0,0,0,.6);border-radius:12px;padding:9px 12px;font-size:13.5px;text-align:center;line-height:1.5}
+.intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;font-size:15px;line-height:1.6;background:#171011}
+.intro svg{width:54px;height:54px;color:var(--gold)}
+.intro .ar{font-size:17px}
+.intro small{color:#c9b9b3;font-size:12.5px;line-height:1.5}
+#tstart{background:var(--gold);color:#1d1414;border:0;border-radius:999px;padding:14px 28px;font-size:16.5px;font-weight:700}
+#tstart:disabled{opacity:.6}
+.mtop{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 26px;background:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,0))}
+.rb{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center}
+.rb svg{width:22px;height:22px}
+.rb.on{background:var(--gold);color:#1d1414}
+.mttl{flex:1;min-width:0;text-align:center;font-family:var(--display);font-size:19px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.mttl .live{display:block;font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.1em;color:#ffd9d9;margin-top:1px}
+.mttl .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5383b;margin-right:6px;vertical-align:1px;animation:pulse 1.4s ease-in-out infinite}
+.mttl .live[hidden]{display:none}
+@keyframes pulse{50%{opacity:.25}}
+#fit{position:absolute;left:14px;right:14px;top:calc(66px + env(safe-area-inset-top,0px));background:rgba(0,0,0,.62);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px;font-size:13px}
+#fit input{flex:1;accent-color:var(--gold);min-height:28px}
+#tbar{position:absolute;left:0;right:0;bottom:0;padding:34px 12px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.72) 42%)}
+#mname{text-align:center;font-size:14.5px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.8);margin-bottom:9px}
+#mname small{display:block;font-weight:500;font-size:12.5px;color:#eadfda;margin-top:1px}
+#tcols{display:flex;justify-content:center;gap:14px;margin-bottom:14px}
+#tcols button{width:50px;height:50px;border-radius:50%;border:2.5px solid rgba(255,255,255,.75);background:var(--sw);color:#fff;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.6);transition:transform .15s}
+#tcols button.on{transform:scale(1.16);border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.mrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;max-width:440px;margin:0 auto}
+#mauto{justify-self:start;border:1.5px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:10px 14px;font-size:13px;font-weight:700;min-height:44px}
+#mauto.on{background:var(--gold);border-color:var(--gold);color:#1d1414}
+#tsnap{width:66px;height:66px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);padding:0;position:relative}
+#tsnap::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+#madd{position:relative;white-space:nowrap;justify-self:end;border:0;background:var(--act);color:var(--act-ink);border-radius:999px;padding:10px 14px;font-size:13px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:7px}
+#madd b{position:absolute;top:-9px;right:-3px;box-shadow:0 1px 4px rgba(0,0,0,.4);background:var(--gold);color:#1d1414;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;padding:0 6px}
+#madd b[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.mttl .live::before{animation:none}#tcols button{transition:none}}
+</style></head><body>
+<div class="trh"><b>Try-out</b><span>Live mirror idea. Not on any customer's page.</span></div>
+<div class="wrap">
+  <header class="top"><div class="brand">SJ TRADING · DUBAI</div><h1>ABBAS<span lang="ar">عباس</span></h1></header>
+  <div class="sec"><span>NEW FOR YOU</span><span lang="ar">جديد لك</span></div>
+  <article class="card">
+    <div class="ph">
+      <img src="../big/6aaa55e5181deb8f4cbdd6ae.jpg" width="1200" height="1000" alt="Design 18634 in four colours on mannequins">
+      <span class="new"><span lang="ar">جديد</span> · NEW</span>
+      <button class="mir" type="button" data-open><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i><span><span lang="ar">جرّبها عليك</span> · Try it on</span></button>
+    </div>
+    <div class="nums" id="nums"></div>
+    <div class="tapline"><span>Choose a colour, then try it on</span><span lang="ar">اختر اللون ثم جرّبه</span></div>
+    <div class="meta"><small>DESIGN</small><b>18634</b></div>
+    <button class="cta" type="button" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Try it on, live</span><span lang="ar">جرّبها عليك مباشرة</span></button>
+    <p class="priv">Your camera picture stays on your phone. Nothing is uploaded.<span lang="ar">صورة الكاميرا تبقى على هاتفك ولا يُرفع أي شيء</span></p>
+  </article>
+  <section class="how" aria-label="How it works">
+    <div><b>1</b><p style="margin:0">Stand the phone up and step back about two metres, until your shoulders and hips show.<span lang="ar">ثبّت الهاتف وابتعد مترين حتى تظهر الأكتاف والوركان</span></p></div>
+    <div><b>2</b><p style="margin:0">Tap a colour, or press Auto and the colours change by themselves.<span lang="ar">اضغط على اللون، أو اضغط «تلقائي» لتتغير الألوان وحدها</span></p></div>
+    <div><b>3</b><p style="margin:0">Take a photo to send, or add a set to the order from the mirror.<span lang="ar">التقط صورة للإرسال، أو أضف طقمًا إلى الطلب من المرآة</span></p></div>
+  </section>
+</div>
+<div class="bar"><div class="in"><div class="sum" id="sum"></div><button class="ok" id="ok" type="button" disabled>OK</button></div></div>
+<div id="toast" role="status" hidden></div>
+
+<div id="mirror" role="dialog" aria-modal="true" aria-label="Live mirror" hidden>
+  <div id="tstage">
+    <div id="tl"><canvas id="tc"></canvas><canvas id="tg"></canvas></div>
+    <video id="tv" playsinline muted></video>
+    <div id="tbar" hidden>
+      <div id="mname"></div>
+      <div id="tcols"></div>
+      <div class="mrow">
+        <button id="mauto" type="button" aria-pressed="false"><span lang="ar">تلقائي</span> · Auto</button>
+        <button id="tsnap" type="button" aria-label="Take a photo"></button>
+        <button id="madd" type="button"><span>＋ <span lang="ar">طقم</span> · Add a set</span><b id="mcnt" hidden></b></button>
+      </div>
+    </div>
+    <div class="intro" id="tintro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <div>Stand in front of a mirror or prop the phone up.<br>Step back until your shoulders and hips are in view.</div>
+      <div class="ar">قف أمام المرآة أو ثبّت الهاتف، وابتعد حتى تظهر الأكتاف والوركان.</div>
+      <button id="tstart" type="button">Start camera · <span class="ar">تشغيل الكاميرا</span></button>
+      <small>The camera picture stays on this phone. Nothing is uploaded.<br><span class="ar">الصورة تبقى على هذا الهاتف ولا يُرفع أي شيء.</span></small>
+    </div>
+    <div id="tstat" role="status" hidden></div>
+    <div id="thint" hidden></div>
+    <div class="mtop">
+      <button class="rb" id="mclose" type="button" aria-label="Close the mirror"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="mttl">SJ-18634<span class="live" id="mlive" hidden>LIVE · <span class="ar">مباشر</span></span></div>
+      <button class="rb" id="mfit" type="button" aria-label="Make the dress bigger or smaller" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></button>
+      <button class="rb" id="tflip" type="button" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
+    </div>
+    <div id="fit" hidden><span>Size · <span class="ar">المقاس</span></span><input id="tsize" type="range" min="0.85" max="1.3" step="0.01" value="1" aria-label="Dress size"></div>
+  </div>
+</div>
+<script>window.TRYON = {"no": "18634", "dresses": [{"name": "Navy · كحلي", "en": "Navy", "ar": "كحلي", "swatch": "#1f3a68", "sets": 1, "body": "mirror/18634-1-body.webp", "sleeves": "mirror/18634-1-sleeves.webp", "cfg": {"w": 505, "h": 930, "SL": [74, 150], "SR": [246, 150], "HL": [100, 385], "HR": [220, 385], "EL": [66, 288], "WL": [58, 408], "ER": [254, 288], "WR": [262, 408], "up": 0.1, "slvL": [[62, 126], [84, 132], [100, 170], [105, 250], [105, 330], [104, 432], [80, 480], [58, 503], [30, 488], [8, 468], [22, 400], [32, 300], [44, 220], [54, 160]], "slvR": [[258, 126], [236, 132], [240, 170], [236, 250], [236, 330], [238, 432], [262, 470], [300, 494], [326, 464], [318, 430], [300, 380], [288, 300], [276, 220], [266, 160]]}}, {"name": "Red · أحمر", "en": "Red", "ar": "أحمر", "swatch": "#b5123f", "sets": 2, "body": "mirror/18634-2-body.webp", "sleeves": "mirror/18634-2-sleeves.webp", "cfg": {"w": 505, "h": 930, "SL": [74, 150], "SR": [246, 150], "HL": [100, 385], "HR": [220, 385], "EL": [66, 288], "WL": [58, 408], "ER": [254, 288], "WR": [262, 408], "up": 0.1, "slvL": [[62, 126], [84, 132], [100, 170], [105, 250], [105, 330], [104, 432], [80, 480], [58, 503], [30, 488], [8, 468], [22, 400], [32, 300], [44, 220], [54, 160]], "slvR": [[258, 126], [236, 132], [240, 170], [236, 250], [236, 330], [238, 432], [262, 470], [300, 494], [326, 464], [318, 430], [300, 380], [288, 300], [276, 220], [266, 160]]}}, {"name": "Mustard · خردلي", "en": "Mustard", "ar": "خردلي", "swatch": "#d9a428", "sets": 2, "body": "mirror/18634-3-body.webp", "sleeves": "mirror/18634-3-sleeves.webp", "cfg": {"w": 505, "h": 930, "SL": [74, 150], "SR": [246, 150], "HL": [100, 385], "HR": [220, 385], "EL": [66, 288], "WL": [58, 408], "ER": [254, 288], "WR": [262, 408], "up": 0.1, "slvL": [[62, 126], [84, 132], [100, 170], [105, 250], [105, 330], [104, 432], [80, 480], [58, 503], [30, 488], [8, 468], [22, 400], [32, 300], [44, 220], [54, 160]], "slvR": [[258, 126], [236, 132], [240, 170], [236, 250], [236, 330], [238, 432], [262, 470], [300, 494], [326, 464], [318, 430], [300, 380], [288, 300], [276, 220], [266, 160]]}}, {"name": "Burgundy · عنابي", "en": "Burgundy", "ar": "عنابي", "swatch": "#6e1a2a", "sets": 2, "body": "mirror/18634-4-body.webp", "sleeves": "mirror/18634-4-sleeves.webp", "cfg": {"w": 505, "h": 930, "SL": [74, 150], "SR": [246, 150], "HL": [100, 385], "HR": [220, 385], "EL": [66, 288], "WL": [58, 408], "ER": [254, 288], "WR": [262, 408], "up": 0.1, "slvL": [[62, 126], [84, 132], [100, 170], [105, 250], [105, 330], [104, 432], [80, 480], [58, 503], [30, 488], [8, 468], [22, 400], [32, 300], [44, 220], [54, 160]], "slvR": [[258, 126], [236, 132], [240, 170], [236, 250], [236, 330], [238, 432], [262, 470], [300, 494], [326, 464], [318, 430], [300, 380], [288, 300], [276, 220], [266, 160]]}}]};</script>
+<script>// SJ live try-on v2 — MediaPipe pose + WebGL skinned mesh (body follows torso, sleeves follow arms)
+(function(){
+var MP_VER = '0.10.14';
+var MP_BUNDLE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VER + '/vision_bundle.mjs';
+var MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + MP_VER + '/wasm';
+var MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+
+var D = window.TRYON;
+var $ = function(id){ return document.getElementById(id); };
+var video = $('tv'), cv = $('tc'), ctx = cv.getContext('2d'), gc = $('tg');
+var stat = $('tstat'), hint = $('thint');
+var landmarker = null, stream = null, facing = 'user', running = false, lastT = -1;
+var cur = 0, sizeK = 1, sm = null, turned = false, seen = 0;
+var gl, prog, loc, garments = [];
+
+function say(en, ar){ stat.innerHTML = en + (ar ? '<br><span class="ar">' + ar + '</span>' : ''); stat.hidden = !en; }
+function loadImg(src){ return new Promise(function(ok, bad){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = bad; i.src = src; }); }
+
+// ---------- vector helpers ----------
+function sub(a,b){ return [a[0]-b[0], a[1]-b[1]]; }
+function add(a,b){ return [a[0]+b[0], a[1]+b[1]]; }
+function mul(a,k){ return [a[0]*k, a[1]*k]; }
+function dot(a,b){ return a[0]*b[0] + a[1]*b[1]; }
+function len(a){ return Math.hypot(a[0], a[1]); }
+function nrm(a){ var l = len(a) || 1; return [a[0]/l, a[1]/l]; }
+function prp(a){ return [-a[1], a[0]]; }
+function mid(a,b){ return [(a[0]+b[0])/2, (a[1]+b[1])/2]; }
+function lerp(a,b,t){ return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]; }
+function sst(e0, e1, x){ var t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t*t*(3-2*t); }
+function inPoly(p, poly){ var c = false; for (var i = 0, j = poly.length-1; i < poly.length; j = i++){
+  var a = poly[i], b = poly[j];
+  if (((a[1] > p[1]) !== (b[1] > p[1])) && (p[0] < (b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1]) + a[0])) c = !c; } return c; }
+
+// ---------- WebGL ----------
+function initGL(){
+  gl = gc.getContext('webgl', { premultipliedAlpha: true, alpha: true, preserveDrawingBuffer: true, antialias: true });
+  if (!gl) throw new Error('WebGL not available');
+  var vs = 'attribute vec2 p; attribute vec2 uv; attribute float sh; uniform vec2 res; varying vec2 v; varying float vs;' +
+           'void main(){ v = uv; vs = sh; gl_Position = vec4(p.x/res.x*2.0-1.0, 1.0-p.y/res.y*2.0, 0.0, 1.0); }';
+  var fs = 'precision mediump float; varying vec2 v; varying float vs; uniform sampler2D t; uniform float light;' +
+           'void main(){ vec4 c = texture2D(t, v); gl_FragColor = vec4(c.rgb*light*vs, c.a); }';
+  function sh(type, src){ var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  loc = { p: gl.getAttribLocation(prog, 'p'), uv: gl.getAttribLocation(prog, 'uv'), sh: gl.getAttribLocation(prog, 'sh'),
+          res: gl.getUniformLocation(prog, 'res'), light: gl.getUniformLocation(prog, 'light') };
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+}
+function texture(img){
+  var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+// grid mesh over a source rectangle; keep only cells that touch the given polygon (or all)
+function gridMesh(x0, y0, x1, y1, nx, ny, W, H, keep){
+  var src = [], uv = [], idx = [], i, j;
+  for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++){
+    var x = x0 + (x1-x0)*i/nx, y = y0 + (y1-y0)*j/ny; src.push([x, y]); uv.push(x/W, y/H); }
+  for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){
+    var a = j*(nx+1)+i, b = a+1, c = a+nx+1, d = c+1;
+    if (keep && !keep(src[a]) && !keep(src[b]) && !keep(src[c]) && !keep(src[d])) continue;
+    idx.push(a, b, d, a, d, c);
+  }
+  var m = { src: src, n: src.length, idx: idx.length, nx: nx, ny: ny, pos: new Float32Array(src.length*2),
+            tgt: new Float32Array(src.length*2), shade: new Float32Array(src.length).fill(1), free: new Float32Array(src.length) };
+  m.shBuf = gl.createBuffer();
+  m.uvBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.uvBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+  m.posBuf = gl.createBuffer();
+  m.idxBuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  return m;
+}
+function drawMesh(m, tex){
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.posBuf); gl.bufferData(gl.ARRAY_BUFFER, m.pos, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(loc.p); gl.vertexAttribPointer(loc.p, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.uvBuf);
+  gl.enableVertexAttribArray(loc.uv); gl.vertexAttribPointer(loc.uv, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.shBuf); gl.bufferData(gl.ARRAY_BUFFER, m.shade, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(loc.sh); gl.vertexAttribPointer(loc.sh, 1, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.idxBuf);
+  gl.drawElements(gl.TRIANGLES, m.idx, gl.UNSIGNED_SHORT, 0);
+}
+
+// sleeve skin data: upper-arm bone S->E and forearm bone E->W in source space
+function sleeveSkin(m, S, E, Wr){
+  var du = nrm(sub(E, S)), lu = len(sub(E, S)), df = nrm(sub(Wr, E)), lf = len(sub(Wr, E));
+  m.skin = m.src.map(function(p){
+    var tu = dot(sub(p, S), du) / lu;
+    var wf = sst(0.75, 1.15, tu);              // past the elbow -> forearm
+    var wt = 1 - sst(0.0, 0.35, tu);           // near the shoulder -> stays with the torso
+    var wu = (1 - wf) * (1 - wt); wf *= (1 - wt);
+    var q = sub(p, S), r = sub(p, E);
+    return { wt: wt, wu: wu, wf: wf, au: dot(q, du) / lu, vu: dot(q, prp(du)), af: dot(r, df) / lf, vf: dot(r, prp(df)) };
+  });
+}
+
+async function loadGarment(k){
+  if (garments[k]) return garments[k];
+  var d = D.dresses[k], c = d.cfg;
+  var r = await Promise.all([loadImg(d.body), loadImg(d.sleeves)]);
+  var g = { cfg: c, tBody: texture(r[0]), tSlv: texture(r[1]) };
+  var W = c.w, H = c.h;
+  g.body = gridMesh(0, 0, W, H, 14, 40, W, H, null);
+  function bb(poly){ var xs = poly.map(function(p){return p[0];}), ys = poly.map(function(p){return p[1];});
+    return [Math.min.apply(0,xs)-4, Math.min.apply(0,ys)-4, Math.max.apply(0,xs)+4, Math.max.apply(0,ys)+4]; }
+  var bl = bb(c.slvL), br = bb(c.slvR);
+  g.sL = gridMesh(bl[0], bl[1], bl[2], bl[3], 8, 20, W, H, function(p){ return inPoly(p, c.slvL); });
+  g.sR = gridMesh(br[0], br[1], br[2], br[3], 8, 20, W, H, function(p){ return inPoly(p, c.slvR); });
+  sleeveSkin(g.sL, c.SL, c.EL, c.WL); sleeveSkin(g.sR, c.SR, c.ER, c.WR);
+  // which parts of the cloth are free to swing: skirt below the hips, sleeve flare away from the arm
+  g.body.src.forEach(function(p, i){ var f = sst(c.HL[1], H, p[1]); g.body.free[i] = Math.min(0.62, Math.pow(f, 1.4) * 0.7); });
+  [g.sL, g.sR].forEach(function(mm){
+    var vmax = 1; mm.skin.forEach(function(sk){ vmax = Math.max(vmax, Math.abs(sk.vu)); });
+    mm.skin.forEach(function(sk, i){
+      var away = sst(0.45, 1.0, Math.abs(sk.vu) / vmax) * sst(0.25, 0.7, sk.au);
+      var f = (1 - sk.wt) * away * 0.45;
+      if (sk.af > 1.0) f = Math.max(f, 0.5 * (1 - sk.wt));
+      mm.free[i] = f;
+    });
+  });
+  garments[k] = g; return g;
+}
+
+async function initPose(){
+  if (landmarker) return landmarker;
+  say('Loading try-on…', 'جارٍ التحميل…');
+  var vision = await import(MP_BUNDLE);
+  var files = await vision.FilesetResolver.forVisionTasks(MP_WASM);
+  var opts = function(dl){ return { baseOptions: { modelAssetPath: MP_MODEL, delegate: dl }, runningMode: 'VIDEO', numPoses: 1,
+    minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }; };
+  try { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts('GPU')); }
+  catch(e){ landmarker = await vision.PoseLandmarker.createFromOptions(files, opts('CPU')); }
+  return landmarker;
+}
+
+async function startCam(){
+  if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+    video: { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 } } });
+  video.srcObject = stream; await video.play();
+  cv.width = gc.width = video.videoWidth; cv.height = gc.height = video.videoHeight;
+  gl.viewport(0, 0, gc.width, gc.height);
+  $('tstage').classList.toggle('mir', facing === 'user');
+  sm = null; sway = { x: 0, v: 0, last: null, lv: 0 };
+}
+
+// ---------- landmarks (adaptive smoothing: steady when still, quick when moving) ----------
+var NEED = [11,12,13,14,15,16,23,24,27,28];
+function smooth(lm){
+  var W = cv.width, H = cv.height, out = {};
+  NEED.forEach(function(i){ out[i] = { p: [lm[i].x * W, lm[i].y * H], v: lm[i].visibility == null ? 1 : lm[i].visibility }; });
+  if (!sm) { sm = out; return sm; }
+  NEED.forEach(function(i){
+    var d = len(sub(out[i].p, sm[i].p)) / (W * 0.01);
+    var a = Math.min(0.9, 0.25 + d * 0.12);
+    sm[i].p = lerp(sm[i].p, out[i].p, a); sm[i].v = out[i].v;
+  });
+  return sm;
+}
+
+// ---------- light: match the garment brightness to the room ----------
+var lightK = 1, lc = document.createElement('canvas'); lc.width = lc.height = 16;
+var lctx = lc.getContext('2d', { willReadFrequently: true }), frameN = 0;
+function updateLight(box){
+  try {
+    lctx.drawImage(video, box[0], box[1], box[2], box[3], 0, 0, 16, 16);
+    var d = lctx.getImageData(0, 0, 16, 16).data, s = 0;
+    for (var i = 0; i < d.length; i += 4) s += 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+    var Lm = s / (d.length/4) / 255;
+    var target = Math.min(1.15, Math.max(0.7, Math.pow(Lm / 0.42, 0.35)));
+    lightK += (target - lightK) * 0.15;
+  } catch(e){}
+}
+
+// ---------- skirt sway (spring that lags behind hip movement) ----------
+var sway = { x: 0, v: 0, last: null, lv: 0 };
+function stepSway(hipC, Ds){
+  if (sway.last){
+    var vel = hipC[0] - sway.last[0], acc = vel - sway.lv;
+    sway.v += -acc * 1.6 - sway.x * 0.12 - sway.v * 0.18;
+    sway.x += sway.v;
+    var lim = Ds * 0.35; sway.x = Math.max(-lim, Math.min(lim, sway.x));
+    sway.lv = vel;
+  }
+  sway.last = hipC.slice();
+}
+
+// ---------- cloth: verlet points pulled toward the tracked pose, with gravity, drag, wind and neighbour constraints ----------
+var clothT = 0;
+function cloth(m, Ds){
+  var n = m.n, T = m.tgt, P = m.pos, F = m.free, nx = m.nx, cols = nx + 1;
+  if (!m.prev) { m.prev = new Float32Array(T); P.set(T); m.simInit = true; return; }
+  var prev = m.prev, G = Ds * 0.0045, W = Ds * 0.0032, i, j;
+  for (i = 0; i < n; i++){
+    var f = F[i];
+    if (f <= 0.001) { prev[2*i] = P[2*i] = T[2*i]; prev[2*i+1] = P[2*i+1] = T[2*i+1]; continue; }
+    var x = P[2*i], y = P[2*i+1];
+    var vx = (x - prev[2*i]) * 0.90, vy = (y - prev[2*i+1]) * 0.90;
+    var pull = 0.10 + 0.35 * (1 - f);
+    var row = Math.floor(i / cols) / (m.ny || 1), col = (i % cols) / nx;
+    var ax = (T[2*i] - x) * pull + W * f * (Math.sin(clothT * 1.7 + row * 5.0 + col * 2.0) * 0.6 + Math.sin(clothT * 0.6 + col * 3.0) * 0.4);
+    var ay = (T[2*i+1] - y) * pull + G * f * 0.25;
+    prev[2*i] = x; prev[2*i+1] = y;
+    P[2*i] = x + vx + ax; P[2*i+1] = y + vy + ay;
+  }
+  // the cloth moves as one sheet: smooth the displacement from the tracked pose across neighbours, and cap it
+  var D = m.disp || (m.disp = new Float32Array(2*n)), lim = Ds * 0.22;
+  for (i = 0; i < n; i++){ D[2*i] = P[2*i] - T[2*i]; D[2*i+1] = P[2*i+1] - T[2*i+1]; }
+  for (var sm2 = 0; sm2 < 2; sm2++){
+    for (i = 0; i < n; i++){
+      if (F[i] <= 0.001) continue;
+      var ci3 = i % cols, ri3 = Math.floor(i / cols), sx = 0, sy = 0, cnt = 0;
+      if (ci3 > 0){ sx += D[2*(i-1)]; sy += D[2*(i-1)+1]; cnt++; }
+      if (ci3 < nx){ sx += D[2*(i+1)]; sy += D[2*(i+1)+1]; cnt++; }
+      if (ri3 > 0){ sx += D[2*(i-cols)]; sy += D[2*(i-cols)+1]; cnt++; }
+      if (ri3 < m.ny){ sx += D[2*(i+cols)]; sy += D[2*(i+cols)+1]; cnt++; }
+      var dx2 = D[2*i] * 0.4 + sx / cnt * 0.6, dy2 = D[2*i+1] * 0.4 + sy / cnt * 0.6;
+      var mag = Math.hypot(dx2, dy2), cap = lim * F[i]; if (mag > cap){ dx2 *= cap / mag; dy2 *= cap / mag; }
+      P[2*i] = T[2*i] + dx2; P[2*i+1] = T[2*i+1] + dy2; D[2*i] = dx2; D[2*i+1] = dy2;
+    }
+  }
+  // keep neighbours at their rest spacing so the cloth bends and swings instead of stretching
+  for (var it = 0; it < 2; it++){
+    for (i = 0; i < n; i++){
+      var ci = i % cols, ri = Math.floor(i / cols);
+      if (ci < nx) relax(i, i + 1);
+      if (ri < m.ny) relax(i, i + cols);
+    }
+  }
+  function relax(a, b){
+    var fa = F[a], fb = F[b]; if (fa <= 0.001 && fb <= 0.001) return;
+    var rx = T[2*b] - T[2*a], ry = T[2*b+1] - T[2*a+1], rest = Math.hypot(rx, ry);
+    var dx = P[2*b] - P[2*a], dy = P[2*b+1] - P[2*a+1], d = Math.hypot(dx, dy) || 1e-3;
+    var diff = (d - rest) / d * 0.5, wa = fa / (fa + fb + 1e-6), wb = fb / (fa + fb + 1e-6);
+    P[2*a] += dx * diff * wa * 2; P[2*a+1] += dy * diff * wa * 2;
+    P[2*b] -= dx * diff * wb * 2; P[2*b+1] -= dy * diff * wb * 2;
+  }
+  // shading from folds: where the cloth is squeezed sideways it darkens, where it opens it lightens
+  for (i = 0; i < n; i++){
+    var ci2 = i % cols, a2 = ci2 > 0 ? i - 1 : i, b2 = ci2 < nx ? i + 1 : i;
+    var rw = Math.hypot(T[2*b2] - T[2*a2], T[2*b2+1] - T[2*a2+1]) || 1, cw = Math.hypot(P[2*b2] - P[2*a2], P[2*b2+1] - P[2*a2+1]);
+    var r = cw / rw, sh = r < 1 ? 1 - (1 - Math.max(0.75, r)) * 0.8 : 1 + Math.min(0.08, (r - 1) * 0.3);
+    m.shade[i] += (sh - m.shade[i]) * 0.3;
+  }
+}
+function resetCloth(g){ if (!g) return; [g.body, g.sL, g.sR].forEach(function(m){ m.prev = null; m.shade.fill(1); }); }
+
+function render(L, g){
+  var c = g.cfg, w = c.w, h = c.h;
+  var A = { sh: L[12], el: L[14], wr: L[16], hp: L[24] }, B = { sh: L[11], el: L[13], wr: L[15], hp: L[23] };
+  // facing the camera (or a mirror) puts landmark 12 on the image left; reversed = back turned
+  if (L[12].p[0] > L[11].p[0] + 4) { turned = true; return false; }
+  var Ds = len(sub(B.sh.p, A.sh.p)); if (Ds < 20) return false;
+  var us = nrm(sub(B.sh.p, A.sh.p)), ns = prp(us);
+  var ks = Ds * 1.06 * sizeK / (c.SR[0] - c.SL[0]);
+  var shC = add(mid(A.sh.p, B.sh.p), mul(ns, -c.up * Ds));
+  var hpOK = A.hp.v > 0.3 && B.hp.v > 0.3, hpC, uh, kh;
+  var srcTorso = (c.HL[1] - c.SL[1]);
+  if (hpOK) {
+    hpC = mid(A.hp.p, B.hp.p); uh = nrm(sub(B.hp.p, A.hp.p));
+    kh = Math.max(len(sub(B.hp.p, A.hp.p)) * sizeK / (c.HR[0] - c.HL[0]), ks * 0.95);
+  } else { hpC = add(shC, mul(ns, srcTorso * ks)); uh = us; kh = ks; }
+  var torso = sub(hpC, shC);
+  if (hpOK && Ds / len(torso) < 0.42) { turned = true; return false; }
+  turned = false;
+  stepSway(hpC, Ds);
+  var cxS = (c.SL[0] + c.SR[0]) / 2, cxH = (c.HL[0] + c.HR[0]) / 2;
+  var botC = add(hpC, mul(torso, (h - c.HL[1]) / srcTorso));
+  if (L[27].v > 0.5 && L[28].v > 0.5) {               // feet visible: hem just below the ankles
+    var ank = mid(L[27].p, L[28].p), tn = nrm(torso);
+    var want = dot(sub(ank, hpC), tn) + len(torso) * 0.12, have = dot(sub(botC, hpC), tn);
+    if (want > have) botC = add(hpC, mul(torso, want / len(torso)));
+  }
+  var keys = [[0, add(shC, mul(ns, -c.SL[1] * ks)), us, ks, cxS], [c.SL[1], shC, us, ks, cxS],
+              [c.HL[1], hpC, uh, kh, cxH], [h, botC, uh, kh * 1.03, cxH]];
+  function torsoMap(x, y){
+    var f = keys[keys.length-1];
+    for (var i = 0; i < keys.length - 1; i++) if (y <= keys[i+1][0]) {
+      var a = keys[i], b = keys[i+1], tt = (y - a[0]) / (b[0] - a[0]);
+      var cc = lerp(a[1], b[1], tt), u = nrm(lerp(a[2], b[2], tt)), k = a[3] + (b[3]-a[3])*tt, sx = a[4] + (b[4]-a[4])*tt;
+      var p = add(cc, mul(u, (x - sx) * k));
+      if (y > c.HL[1]) { var s = (y - c.HL[1]) / (h - c.HL[1]); p[0] += sway.x * s * s * 0.4; }
+      return p;
+    }
+    return add(f[1], mul(f[2], (x - f[4]) * f[3]));
+  }
+  // body
+  var m = g.body, i;
+  for (i = 0; i < m.n; i++){ var q = torsoMap(m.src[i][0], m.src[i][1]); m.tgt[2*i] = q[0]; m.tgt[2*i+1] = q[1]; }
+  // sleeves
+  function arm(S){
+    var sh = S.sh.p, el, wr;
+    if (S.el.v > 0.3) el = S.el.p; else el = add(sh, mul(ns, Ds * 0.8));
+    if (S.wr.v > 0.3) wr = S.wr.p; else wr = add(el, mul(nrm(sub(el, sh)), Ds * 0.7));
+    return [sh, el, wr];
+  }
+  function skinSleeve(mm, srcS, srcE, srcW, J){
+    var S0 = torsoMap(srcS[0], srcS[1]);              // sleeve top stays on the dress shoulder
+    var off = sub(S0, J[0]);
+    var Sd = S0, Ed = add(J[1], off), Wd = add(J[2], mul(off, 0.6));
+    var du = nrm(sub(Ed, Sd)), lu = len(sub(Ed, Sd)), df = nrm(sub(Wd, Ed)), lf = len(sub(Wd, Ed));
+    var kk = ks, hang = sst(0.0, 0.7, -df[1]);       // 0 = forearm down, 1 = forearm pointing up
+    for (var j = 0; j < mm.n; j++){
+      var sk = mm.skin[j], p = mm.src[j];
+      var pt = torsoMap(p[0], p[1]);
+      var pu = add(add(Sd, mul(du, sk.au * lu)), mul(prp(du), sk.vu * kk));
+      var pf = add(add(Ed, mul(df, sk.af * lf)), mul(prp(df), sk.vf * kk));
+      if (hang > 0 && sk.af > 0.4) {                      // wide sleeve droops from a raised forearm
+        var ph = add(Wd, mul(sub(p, srcW), kk));
+        var hw = hang * sst(0.4, 1.0, sk.af);
+        pf = lerp(pf, ph, hw);
+      }
+      mm.tgt[2*j]   = pt[0]*sk.wt + pu[0]*sk.wu + pf[0]*sk.wf;
+      mm.tgt[2*j+1] = pt[1]*sk.wt + pu[1]*sk.wu + pf[1]*sk.wf;
+    }
+  }
+  skinSleeve(g.sL, c.SL, c.EL, c.WL, arm(A));
+  skinSleeve(g.sR, c.SR, c.ER, c.WR, arm(B));
+  if ((frameN++ % 6) === 0) {
+    var bx = Math.max(0, Math.min(shC[0], hpC[0]) - Ds*0.6), by = Math.max(0, shC[1]);
+    updateLight([bx, by, Math.min(cv.width - bx, Ds*1.6), Math.max(4, Math.min(cv.height - by, len(torso)))]);
+  }
+  clothT += 1/30;
+  cloth(g.body, Ds); cloth(g.sL, Ds); cloth(g.sR, Ds);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform2f(loc.res, gc.width, gc.height); gl.uniform1f(loc.light, lightK);
+  drawMesh(g.body, g.tBody);
+  drawMesh(g.sL, g.tSlv); drawMesh(g.sR, g.tSlv);
+  return true;
+}
+
+function loop(){
+  if (!running) return;
+  if (video.readyState >= 2 && video.currentTime !== lastT) {
+    lastT = video.currentTime;
+    ctx.drawImage(video, 0, 0, cv.width, cv.height);
+    var res = landmarker.detectForVideo(video, performance.now()), ok = false;
+    if (res && res.landmarks && res.landmarks[0] && garments[cur]) {
+      var L = smooth(res.landmarks[0]);
+      if (L[11].v > 0.4 && L[12].v > 0.4) ok = render(L, garments[cur]);
+    }
+    if (!ok) { gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    seen = ok ? 0 : seen + 1;
+    hint.hidden = seen < 8;
+    hint.innerHTML = turned ? 'Face the camera or mirror<br><span class="ar">واجه الكاميرا أو المرآة</span>'
+                            : 'Step back so your shoulders and hips are visible<br><span class="ar">ابتعد قليلاً حتى تظهر الأكتاف والوركان</span>';
+    if (!ok && seen > 8) { sm = null; resetCloth(garments[cur]); }
+  }
+  requestAnimationFrame(loop);
+}
+
+async function start(){
+  $('tstart').disabled = true; $('tintro').hidden = true;
+  try {
+    if (!gl) initGL();
+    await Promise.all([initPose(), loadGarment(cur)]);
+    say('Opening camera…', 'جارٍ فتح الكاميرا…');
+    await startCam();
+    say(''); $('tbar').hidden = false;
+    running = true; requestAnimationFrame(loop);
+  } catch (e) {
+    $('tstart').disabled = false; $('tintro').hidden = false;
+    var denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    say(denied ? 'Camera permission is needed. Allow the camera and tap Start again.' : 'Could not start: ' + (e && e.message || e),
+        denied ? 'يلزم السماح باستخدام الكاميرا. اسمح بها ثم اضغط ابدأ مرة أخرى.' : 'تعذّر التشغيل');
+  }
+}
+async function flip(){ facing = facing === 'user' ? 'environment' : 'user'; try { await startCam(); } catch(e){ say('Camera not available', 'الكاميرا غير متاحة'); } }
+function snap(){
+  var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height;
+  var g = o.getContext('2d');
+  if (facing === 'user') { g.translate(o.width, 0); g.scale(-1, 1); }
+  g.drawImage(cv, 0, 0); g.drawImage(gc, 0, 0);
+  g.setTransform(1,0,0,1,0,0);
+  var fs = Math.round(o.width * 0.035);
+  g.font = '600 ' + fs + 'px system-ui, sans-serif'; g.fillStyle = 'rgba(0,0,0,.45)';
+  var label = 'SJ-' + D.no + (D.dresses[cur].name ? ' · ' + D.dresses[cur].name : '');
+  g.fillRect(0, o.height - fs * 2, g.measureText(label).width + fs * 1.6, fs * 2);
+  g.fillStyle = '#fff'; g.fillText(label, fs * 0.8, o.height - fs * 0.65);
+  o.toBlob(async function(b){
+    var file = new File([b], 'SJ-' + D.no + '-tryon.jpg', { type: 'image/jpeg' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click();
+  }, 'image/jpeg', 0.92);
+}
+function pick(k){
+  cur = k;
+  document.querySelectorAll('#tcols button').forEach(function(b, i){ b.classList.toggle('on', i === k); });
+  if (gl) loadGarment(k);
+}
+// ---------- the page around the mirror (try-out: nothing is sent anywhere) ----------
+function stop(){
+  running = false;
+  if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  try { video.pause(); video.srcObject = null; } catch (e) {}
+}
+var LEFT = D.dresses.map(function(d){ return d.sets; }), SETS = D.dresses.map(function(){ return 0; });
+var mirror = $('mirror'), started = false, paused = false, autoT = null, wake = null, toastT = null;
+function toast(en, ar){
+  var t = $('toast'); t.innerHTML = en + (ar ? '<br><span lang="ar">' + ar + '</span>' : ''); t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, 2600);
+}
+function arSets(n){ return n === 1 ? 'طقم واحد' : n === 2 ? 'طقمان' : n <= 10 ? n + ' أطقم' : n + ' طقمًا'; }
+function enSets(n){ return n + (n === 1 ? ' set' : ' sets'); }
+function total(){ return SETS.reduce(function(a, b){ return a + b; }, 0); }
+function paint(){
+  document.querySelectorAll('#nums button').forEach(function(b, i){ b.classList.toggle('on', i === cur); });
+  var d = D.dresses[cur], left = LEFT[cur] - SETS[cur];
+  $('mname').innerHTML = (cur + 1) + ' · ' + d.en + ' · <span lang="ar">' + d.ar + '</span><small>' +
+    (left > 0 ? enSets(left) + ' left · <span lang="ar">بقي ' + arSets(left) + '</span>' : 'no set left · <span lang="ar">لم يبقَ شيء</span>') + '</small>';
+  var n = total(), c = $('mcnt'); c.hidden = !n; c.textContent = n;
+  $('sum').innerHTML = n
+    ? '<div class="a"><span lang="ar">' + arSets(n) + '</span> · ' + enSets(n) + '</div><div class="e">SJ-' + D.no + ' · ' +
+      SETS.map(function(s, i){ return s ? 'colour ' + (i + 1) + ' × ' + s : ''; }).filter(Boolean).join(' · ') + '</div>'
+    : '<div class="a" lang="ar">لم تختر شيئًا بعد</div><div class="e">Nothing selected yet</div>';
+  $('ok').disabled = !n;
+}
+function choose(k){ pick(k); paint(); }
+function setAuto(on){
+  clearInterval(autoT); autoT = null;
+  var b = $('mauto'); b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on) autoT = setInterval(function(){ choose((cur + 1) % D.dresses.length); }, 3500);
+}
+function keepAwake(){
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ wake = w; if (mirror.hidden) { w.release(); wake = null; } }, function(){}); } catch (e) {}
+}
+function go(){
+  started = true;
+  start().then(function(){
+    $('mlive').hidden = !running;
+    if (!running) return;
+    if (mirror.hidden) { closeNow(); return; }          // closed while it was loading
+    D.dresses.forEach(function(d, i){ loadGarment(i); });   // the other colours, so a tap changes at once
+    keepAwake();
+  });
+}
+function openMirror(){
+  mirror.hidden = false; document.body.classList.add('ns');
+  try { history.pushState({ mirror: 1 }, ''); } catch (e) {}
+  if (started) go(); else { $('tintro').hidden = false; $('tstart').focus(); }
+}
+function closeNow(){
+  setAuto(false); stop(); paused = false;
+  mirror.hidden = true; document.body.classList.remove('ns');
+  $('tbar').hidden = true; $('thint').hidden = true; $('mlive').hidden = true; $('fit').hidden = true; $('mfit').classList.remove('on'); say('');
+  if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+  if (gl) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+}
+function closeMirror(){ if (history.state && history.state.mirror) history.back(); else closeNow(); }
+window.addEventListener('popstate', function(){ if (!mirror.hidden) closeNow(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !mirror.hidden) closeMirror(); });
+// the camera is let go when the page goes to the background, and comes back with the page
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) { if (!mirror.hidden && running) { setAuto(false); stop(); $('mlive').hidden = true; paused = true; } }
+  else if (paused && !mirror.hidden) { paused = false; go(); }
+});
+
+D.dresses.forEach(function(d, i){
+  var b = document.createElement('button'); b.type = 'button'; if (d.sets === 1) b.className = 'last';
+  b.setAttribute('aria-label', 'Colour ' + (i + 1) + ', ' + d.en);
+  b.innerHTML = '<b>' + (i + 1) + '</b><span lang="ar">' + (d.sets === 1 ? 'آخر طقم' : arSets(d.sets)) + '</span><span>' + (d.sets === 1 ? 'last set' : enSets(d.sets)) + '</span>';
+  b.onclick = function(){ choose(i); };
+  $('nums').appendChild(b);
+  var m = document.createElement('button'); m.type = 'button'; m.textContent = i + 1; m.style.setProperty('--sw', d.swatch);
+  m.setAttribute('aria-label', 'Colour ' + (i + 1) + ', ' + d.en);
+  m.onclick = function(){ setAuto(false); choose(i); };
+  $('tcols').appendChild(m);
+});
+document.querySelectorAll('[data-open]').forEach(function(b){ b.onclick = openMirror; });
+$('mclose').onclick = closeMirror;
+$('tstart').onclick = go; $('tflip').onclick = flip; $('tsnap').onclick = snap;
+$('tsize').oninput = function(){ sizeK = +this.value; };
+$('mfit').onclick = function(){ var f = $('fit'); f.hidden = !f.hidden; this.classList.toggle('on', !f.hidden); this.setAttribute('aria-pressed', f.hidden ? 'false' : 'true'); };
+$('mauto').onclick = function(){ setAuto(!autoT); };
+$('madd').onclick = function(){
+  if (SETS[cur] >= LEFT[cur]) { toast('No more sets of this colour', 'لا يوجد طقم آخر من هذا اللون'); return; }
+  SETS[cur]++; paint();
+  toast('Colour ' + (cur + 1) + ' · ' + enSets(SETS[cur]) + ' in the order', 'أُضيف إلى الطلب');
+};
+$('ok').onclick = function(){ toast('Try-out only. Nothing is sent to the shop.', 'تجربة فقط، لا يُرسل شيء إلى المحل'); };
+choose(0);
+window.__tryon = { ready: function(){ return running; }, seen: function(){ return seen; }, cur: function(){ return cur; }, sets: function(){ return SETS.slice(); } };
+})();
+</script>
+</body></html>
