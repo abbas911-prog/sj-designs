@@ -1553,7 +1553,7 @@ var MORE = {"all":[{"no":"54758","m":"S","z":[],"ph":[["6ae621912735382cf9af42cd
   if (P.jget(':last', '')) { DATA.ram.last = P.jget(':last', ''); P.ramLine(); }
   var tb = document.createElement('div'); tb.id = 'tb'; tb.innerHTML = '<div class="in"><button type="button" class="w" data-tw>What is new</button><div class="s"><button type="button" id="tbh" class="on" data-side="0">His page</button><button type="button" id="tbj" data-side="1">You in Jarvis<em id="tbn" hidden></em></button></div></div>'; document.body.appendChild(tb);
   if (DATA.way) { var WN = DATA.lite ? 4 : DATA.way, WY = 'Way' + [1, 2, 3, 4].map(function (n) { return '<a href="' + n + '.html"' + (n === WN ? ' class="on"' : '') + '>' + n + '</a>'; }).join(''); if (!DATA.lite) $('fwy').innerHTML = WY; tb.querySelector('.w').outerHTML = '<span class="wy">' + WY + '</span>'; }
-  if (DATA.opt) tb.querySelector('.w').outerHTML = '<span class="wy">Option' + ['a', 'b', 'c'].map(function (n) { return '<a href="' + n + '.html"' + (n === DATA.opt ? ' class="on"' : '') + '>' + n.toUpperCase() + '</a>'; }).join('') + '</span>';
+  if (DATA.opt) tb.querySelector('.w').outerHTML = '<span class="wy">Option' + ['a', 'b', 'c', 'd'].map(function (n) { return '<a href="' + n + '.html"' + (n === DATA.opt ? ' class="on"' : '') + '>' + n.toUpperCase() + '</a>'; }).join('') + '</span>';
   var jv = document.createElement('div'); jv.id = 'jv'; jv.hidden = true; document.body.appendChild(jv);
   function orders() { return P.ords(); }
   function fresh() { return orders().filter(function (o) { return !o.ok && !o.x; }); }
