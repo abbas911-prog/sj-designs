@@ -133,7 +133,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-25b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-25c';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -3250,9 +3250,9 @@ function acctDay(P, day, whole) {
   var main = null, M = vl.getSheetByName('MASTER');
   if (M) M.getRange(1, 2, Math.min(M.getLastRow(), 80), 2).getValues().forEach(function (r) { if (String(r[0]).trim().toUpperCase() === 'TOTAL CASH') main = num(r[1]); });
   if (main === null) throw new Error('TOTAL CASH not found on MASTER');
-  var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), all = [], days = {};
+  var from = (P.getProperty('ACCT_SM_FROM') || ACCT_SM_FROM).slice(0, 10), all = [], days = {}, pk = {};
   [['BUSINESS ACCOUNT', 'b'], ['CASH (PURCHASE ACCOUNT)', 'f']].forEach(function (t) { var C = vl.getSheetByName(t[0]); if (!C || C.getLastRow() < 3) return;
-    C.getRange(3, 1, C.getLastRow() - 2, 3).getValues().forEach(function (r) { var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; all.push({ d: d, t: String(r[1]).slice(0, 90), a: r2(a), p: t[1] }); days[d] = 1; }); });
+    C.getRange(3, 1, C.getLastRow() - 2, 4).getValues().forEach(function (r) { if (typeof r[3] === 'number' && isFinite(r[3])) pk[t[1]] = r2(r[3]); var d = iso(r[0]), a = num(r[2]); if (!a || !/^\d{4}-\d\d-\d\d$/.test(d) || d < from) return; all.push({ d: d, t: String(r[1]).slice(0, 90), a: r2(a), p: t[1] }); days[d] = 1; }); });
   // 15 Dec 2026 (Abbas: "show me every day: the cash, and what happened in the vendors' part - payments separately, and whichever bills came in"):
   // the vendors are the numbered rows of MASTER; on a vendor's tab a minus line is a payment to him, a plus line is his bill.
   var vrows = [], owe = null, vbal = {};
@@ -3267,7 +3267,21 @@ function acctDay(P, day, whole) {
   var pays = [], vbills = [], paid = 0, billed = 0;
   vrows.forEach(function (x) { if (x.d !== day) return; if (x.a < 0) { pays.push({ v: x.v, t: x.t, a: -x.a }); paid -= x.a; } else { vbills.push({ v: x.v, t: x.t, a: x.a }); billed += x.a; } });
   return { day: day, today: today, open: open, inn: r2(inn), out: r2(outt), close: r2(open + inn + outt), main: r2(main), lines: lines, days: dl, last: dl.length ? dl[dl.length - 1] : '',
-    vend: { pays: pays, bills: vbills, paid: r2(paid), billed: r2(billed), owe: owe === null ? null : r2(owe), bal: whole ? vbal : undefined }, vl: whole ? vrows : undefined, by: whole ? all.reduce(function (o, x) { (o[x.d] = o[x.d] || []).push({ t: x.t, a: x.a, p: x.p }); return o; }, {}) : undefined };   // 24 Dec 2026: every day's lines at once, for the Main cash page in Jarvis; 25 Dec 2026: with them what he owes each vendor and every vendor line since the start, for Vendor bills in Jarvis (which bill is in his books already)
+    vend: { pays: pays, bills: vbills, paid: r2(paid), billed: r2(billed), owe: owe === null ? null : r2(owe), bal: whole ? vbal : undefined }, vl: whole ? vrows : undefined, by: whole ? all.reduce(function (o, x) { (o[x.d] = o[x.d] || []).push({ t: x.t, a: x.a, p: x.p }); return o; }, {}) : undefined,
+    mc: whole ? acctMainCash(vl) : undefined, pk: whole ? pk : undefined };   // 24 Dec 2026: every day's lines at once, for the Main cash page in Jarvis; 25 Dec 2026: with them what he owes each vendor and every vendor line since the start, for Vendor bills in Jarvis (which bill is in his books already)
+}
+// 25 Dec 2026 (Abbas, in Jarvis: "add two more tabs there where I get the actual main cash sheet. I don't need to open my main cash sheet"): the MAIN CASH tab of the
+// vendor sheet itself, from its START line down, cell for cell AS THE SHEET SHOWS IT and in the sheet's own order (that tab sorts by the time a line was written, and its
+// "Balance on that tab" is the tab's own - neither can be worked out from the lines of the days). `now` = its TOTAL CASH NOW cell, `head` = its own headings.
+// With `whole` only (owner proof); it only reads, no outside call. `pk` = the last balance of each cash tab (b = BUSINESS ACCOUNT, f = CASH (PURCHASE ACCOUNT)).
+function acctMainCash(vl) {
+  var S = vl.getSheetByName('MAIN CASH'); if (!S || S.getLastRow() < 3) return null;
+  var V = S.getRange(1, 1, S.getLastRow(), 6).getDisplayValues(), i0 = -1, now = '';
+  for (var i = V.length - 1; i >= 0; i--) if (String(V[i][1]).trim().toUpperCase() === 'START') { i0 = i; break; }
+  if (i0 < 1) return null;
+  for (var k = 0; k < Math.min(V.length, 6); k++) if (/^TOTAL CASH NOW/i.test(String(V[k][0]).trim())) V[k].forEach(function (x, c) { if (c && /^-?[\d,]+(\.\d+)?$/.test(String(x).trim())) now = String(x).trim(); });
+  var rows = []; for (var j = i0; j < V.length; j++) if (String(V[j][2]).trim() !== '') rows.push(V[j].map(function (x) { return String(x).slice(0, 400); }));
+  return { now: now, head: V[i0 - 1].map(function (x) { return String(x); }), rows: rows };
 }
 var ACCT_SM_HEAD = ['Date', 'Customer', 'Customer key', 'What', 'Bill / voucher', 'Sale', 'Received', 'Adjust (return / discount / correction)', 'Change to what the customer owes', 'By', 'Saved at', 'Line id', 'Note', 'Discount on the bill', 'Extras on the bill', 'VAT in the bill'];
 function acctSM(P, book) {
