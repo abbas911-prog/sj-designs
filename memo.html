@@ -1026,7 +1026,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-25a';
+var VER = '2026-12-26a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1295,20 +1295,111 @@ var PVU = { marks: [], dprev: [] };
 function pvShow(id, pages){ var el = $(id), old = PVU[id]; PVU[id] = []; el.innerHTML = ''; pages.forEach(function(cv){ var im = document.createElement('img'); el.appendChild(im);
   cv.toBlob(function(b){ if (!b) { im.src = cv.toDataURL('image/jpeg', 0.7); return; } var u = URL.createObjectURL(b); PVU[id].push(u); im.src = u; }, 'image/jpeg', 0.7); });
   setTimeout(function(){ old.forEach(function(u){ URL.revokeObjectURL(u); }); }, 3000); }
+// ---------- THE BILL'S OWN LINK (26 Dec 2026). Abbas saw it on INV-0121 ("the tap is good") and the two pictures of the page it opens ("Yes, go for
+// this ... any bill that has been pressed green"): a green-pressed invoice carries a small block left of its totals - a QR and TAP OR SCAN - that
+// opens the customer's own page with this bill on top. The link is the bill's own: my.html?b=<bill number>.<12 letters kept in the bill, d.lk>. The
+// page side finds the bill by its number, checks the letters and shows that customer's page (new and cash customers too). A photo cannot be tapped,
+// so the link also goes as the words under the bill (shareMsg); a PDF gets a real tap area (cv._links -> makePDF).
+// OFF until the page side answers such a link: billlink.json on the site says {"on": 1}. One phone alone: memo.html#bl=1 (#bl=0 = off, #bl= = as the shop).
+var SITE = 'https://abbas911-prog.github.io/sj-designs/', BL = { on: 0, at: 0 }, BLG = null;   // BLG = the invoice the green button is sending right now
+try { BL.on = JSON.parse(ls('sj_bl') || '{}').on ? 1 : 0; } catch(e){}
+async function blLoad(){ if (Date.now() - BL.at < 5 * 60000) return; BL.at = Date.now();
+  try { var r = await fetch('billlink.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; var j = await r.json(); BL.on = j && j.on ? 1 : 0; ls('sj_bl', JSON.stringify({ on: BL.on })); } catch(e){} }
+function blOn(){ var t = ls('sj_bl_try'); return t === '1' || (!!BL.on && t !== '0'); }
+function blToken(){ var C = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', s = '', a = new Uint8Array(48), i;   // 12 of 57 letters (no 0 O 1 l I) = 70 bits
+  while (s.length < 12) { try { crypto.getRandomValues(a); } catch(e){ for (i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); } for (i = 0; i < a.length && s.length < 12; i++) if (a[i] < 228) s += C[a[i] % 57]; }
+  return s; }
+function billLink(d){ return d && /^[A-Za-z0-9]{12}$/.test(d.lk || '') && /^[A-Z]{2,4}-\d{3,6}$/.test(d.ref || '') && (d.status === 'included' || BLG === d) ? SITE + 'my.html?b=' + d.ref + '.' + d.lk : ''; }
+function shareMsg(k, d){ var u = k === 'inv' ? billLink(d) : ''; return shareText(k, d) + (u ? '\n\nYour own page · صفحتك الخاصة\n' + u : ''); }
+// ---- QR code of a link (byte mode, error level M, versions 1-10 = up to 213 characters), 26 Dec 2026. Returns { n: modules a side, m: Uint8Array(n * n), 1 = dark }.
+function qrMake(text){
+  var bytes = [], s8 = unescape(encodeURIComponent(String(text))), i, j;
+  for (i = 0; i < s8.length; i++) bytes.push(s8.charCodeAt(i) & 255);
+  // per version: [total codewords, error-correction codewords per block, blocks of the short size, short block's data, blocks one longer]
+  var T = [0, [26, 10, 1, 16, 0], [44, 16, 1, 28, 0], [70, 26, 1, 44, 0], [100, 18, 2, 32, 0], [134, 24, 2, 43, 0], [172, 16, 4, 27, 0], [196, 18, 4, 31, 0], [242, 22, 2, 38, 2], [292, 22, 3, 36, 2], [346, 26, 4, 43, 1]];
+  var AL = [0, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  var v = 0, dataCW = 0, cc = 8;
+  for (i = 1; i <= 10; i++) { var t = T[i], dc = t[2] * t[3] + t[4] * (t[3] + 1), bitsC = i < 10 ? 8 : 16; if (4 + bitsC + 8 * bytes.length <= dc * 8) { v = i; dataCW = dc; cc = bitsC; break; } }
+  if (!v) return null;
+  // the bit stream: mode 0100, the length, the bytes, terminator, pad to a byte, pad codewords
+  var bits = [], put = function(val, len){ for (var b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1); };
+  put(4, 4); put(bytes.length, cc); bytes.forEach(function(b){ put(b, 8); });
+  for (i = 0; i < 4 && bits.length < dataCW * 8; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  var cw = []; for (i = 0; i < bits.length; i += 8) { var x = 0; for (j = 0; j < 8; j++) x = (x << 1) | bits[i + j]; cw.push(x); }
+  for (i = 0; cw.length < dataCW; i++) cw.push(i % 2 ? 0x11 : 0xEC);
+  // Reed-Solomon over GF(256), polynomial 0x11D
+  var EXP = [], LOG = [], x1 = 1; for (i = 0; i < 255; i++) { EXP[i] = x1; LOG[x1] = i; x1 <<= 1; if (x1 & 256) x1 ^= 0x11D; } for (i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  var mul = function(a, b){ return a && b ? EXP[LOG[a] + LOG[b]] : 0; };
+  var ecl = T[v][1], gen = [1]; for (i = 0; i < ecl; i++) { var ng = []; for (j = 0; j <= gen.length; j++) ng[j] = (j < gen.length ? mul(gen[j], EXP[i]) : 0) ^ (j > 0 ? gen[j - 1] : 0); gen = ng; }
+  // gen[j] = coefficient of x^j (gen[ecl] = 1)
+  var rs = function(d){ var r = []; for (var a = 0; a < ecl; a++) r.push(0);
+    d.forEach(function(b){ var f = b ^ r[0]; r.shift(); r.push(0); for (var q = 0; q < ecl; q++) r[q] ^= mul(gen[ecl - 1 - q], f); }); return r; };
+  var blocks = [], ecs = [], pos = 0, nb = T[v][2] + T[v][4];
+  for (i = 0; i < nb; i++) { var len = T[v][3] + (i >= T[v][2] ? 1 : 0), d = cw.slice(pos, pos + len); pos += len; blocks.push(d); ecs.push(rs(d)); }
+  var all = []; for (j = 0; j <= T[v][3]; j++) for (i = 0; i < nb; i++) if (j < blocks[i].length) all.push(blocks[i][j]);
+  for (j = 0; j < ecl; j++) for (i = 0; i < nb; i++) all.push(ecs[i][j]);
+  // the square: function patterns first (F marks them)
+  var n = 17 + 4 * v, M = new Uint8Array(n * n), F = new Uint8Array(n * n);
+  var set = function(r, c, dark){ M[r * n + c] = dark ? 1 : 0; F[r * n + c] = 1; };
+  var finder = function(r0, c0){ for (var r = -1; r <= 7; r++) for (var c = -1; c <= 7; c++) { var rr = r0 + r, c2 = c0 + c; if (rr < 0 || c2 < 0 || rr >= n || c2 >= n) continue;
+    set(rr, c2, r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4))); } };
+  finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+  for (i = 8; i < n - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  var ap = AL[v], na = ap.length; for (i = 0; i < na; i++) for (j = 0; j < na; j++) { var ar = ap[i], ac = ap[j]; if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue;   // the three corners are the finders
+    for (var dr = -2; dr <= 2; dr++) for (var dc2 = -2; dc2 <= 2; dc2++) set(ar + dr, ac + dc2, Math.max(Math.abs(dr), Math.abs(dc2)) !== 1); }
+  set(n - 8, 8, 1);                                                           // the dark module
+  for (i = 0; i < 9; i++) { if (!F[8 * n + i]) set(8, i, 0); if (!F[i * n + 8]) set(i, 8, 0); }   // room for the format bits
+  for (i = 0; i < 8; i++) { set(8, n - 1 - i, 0); if (i < 7) set(n - 1 - i, 8, 0); }
+  if (v >= 7) for (i = 0; i < 18; i++) { var a1 = Math.floor(i / 3), b1 = n - 11 + i % 3; set(a1, b1, 0); set(b1, a1, 0); }   // room for the version bits
+  // the data, two columns at a time from the right, going up then down
+  var k = 0, up = true, nbits = all.length * 8;
+  for (var col = n - 1; col > 0; col -= 2) { if (col === 6) col--;
+    for (var st = 0; st < n; st++) { var row = up ? n - 1 - st : st; for (var cq = 0; cq < 2; cq++) { var c3 = col - cq; if (F[row * n + c3]) continue;
+      M[row * n + c3] = k < nbits ? (all[k >>> 3] >>> (7 - (k & 7))) & 1 : 0; k++; } } up = !up; }
+  // the 8 masks: the one with the lowest penalty is kept
+  var maskAt = [function(r, c){ return (r + c) % 2 === 0; }, function(r, c){ return r % 2 === 0; }, function(r, c){ return c % 3 === 0; }, function(r, c){ return (r + c) % 3 === 0; },
+    function(r, c){ return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0; }, function(r, c){ return (r * c) % 2 + (r * c) % 3 === 0; },
+    function(r, c){ return ((r * c) % 2 + (r * c) % 3) % 2 === 0; }, function(r, c){ return ((r + c) % 2 + (r * c) % 3) % 2 === 0; }];
+  var masked = function(mk){ var Q = new Uint8Array(M), r, c; for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (!F[r * n + c] && maskAt[mk](r, c)) Q[r * n + c] ^= 1; return Q; };
+  // the penalty of ISO 18004 (7.8.3), scored before the format and version bits are written
+  var penalty = function(Q){ var p = 0, r, c, dark = 0, seq = new Uint8Array(n), PT = [1, 0, 1, 1, 1, 0, 1];
+    var n3 = function(){ var cnt = 0, find = function(from){ for (var a = from; a <= n - 7; a++) { var hit = true; for (var b = 0; b < 7; b++) if (seq[a + b] !== PT[b]) { hit = false; break; } if (hit) return a; } return -1; }, idx = find(0);
+      while (idx !== -1) { var off = idx + 7, lb = true, la = true, z; for (z = Math.max(idx - 4, 0); z < idx; z++) if (seq[z]) lb = false; for (z = off; z < Math.min(off + 4, n); z++) if (seq[z]) la = false;
+        if (idx === 0 || idx === n - 7 || lb || la) cnt += 40; else off = idx + 4; idx = find(off); } return cnt; };
+    for (var dir = 0; dir < 2; dir++) for (r = 0; r < n; r++) { var run = 0, prev = -1;
+      for (c = 0; c < n; c++) { var cur = dir ? Q[c * n + r] : Q[r * n + c]; seq[c] = cur; if (cur === prev) run++; else { if (run >= 5) p += run - 2; run = 1; } prev = cur; }
+      if (run >= 5) p += run - 2; p += n3(); }
+    for (r = 1; r < n; r++) for (c = 1; c < n; c++) { var a0 = Q[r * n + c]; if (a0 === Q[r * n + c - 1] && a0 === Q[(r - 1) * n + c] && a0 === Q[(r - 1) * n + c - 1]) p += 3; }
+    for (r = 0; r < n * n; r++) dark += Q[r];
+    return p + 10 * Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5); };
+  var best = null, bp = 1e9, bm = 0; for (i = 0; i < 8; i++) { var Q0 = masked(i), pp = penalty(Q0); if (pp < bp) { bp = pp; best = Q0; bm = i; } }
+  // the format bits (level M = 00, then the mask) and, from version 7, the version bits
+  var fb = bm, fr = fb, q; for (q = 0; q < 10; q++) fr = (fr << 1) ^ ((fr >>> 9) * 0x537); fb = ((fb << 10) | fr) ^ 0x5412;
+  var bitF = function(z){ return (fb >>> z) & 1; };
+  for (q = 0; q <= 5; q++) best[q * n + 8] = bitF(q); best[7 * n + 8] = bitF(6); best[8 * n + 8] = bitF(7); best[8 * n + 7] = bitF(8); for (q = 9; q < 15; q++) best[8 * n + 14 - q] = bitF(q);
+  for (q = 0; q < 8; q++) best[8 * n + n - 1 - q] = bitF(q); for (q = 8; q < 15; q++) best[(n - 15 + q) * n + 8] = bitF(q);
+  if (v >= 7) { var vb = v << 12, rem = v; for (i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25); vb |= rem;
+    for (i = 0; i < 18; i++) { var bit = (vb >>> i) & 1, a2 = Math.floor(i / 3), b2 = n - 11 + i % 3; best[a2 * n + b2] = bit; best[b2 * n + a2] = bit; } }
+  return { n: n, m: best, v: v, mask: bm };
+}
 async function makePDF(canvases){
   var jpgs = await Promise.all(canvases.map(function(cv){ return jpgOf(cv, 0.86); }));
   var parts = [], len = 0, offs = [];
   function add(x){ if (typeof x === 'string'){ var u = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) u[i] = x.charCodeAt(i) & 255; x = u; } parts.push(x); len += x.length; }
   function obj(n){ offs[n] = len; add(n + ' 0 obj\n'); }
-  var n = canvases.length, MW = 595.28, MH = 841.89;
+  var n = canvases.length, MW = 595.28, MH = 841.89, an = 3 + 3 * n, r2p = function(v){ return Math.round(v * 100) / 100; };   // an = the number of the next tap area (26 Dec 2026)
   add('%PDF-1.4\n%âãÏÓ\n'); obj(1); add('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
   var kids = []; for (var i = 0; i < n; i++) kids.push((3 + 3 * i) + ' 0 R');
   obj(2); add('<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>\nendobj\n');
   canvases.forEach(function(cv, i){ var p = 3 + 3 * i, c = p + 1, im = p + 2, jpg = jpgs[i], PH = Math.round(MW * cv.height / cv.width * 100) / 100, cs = 'q ' + MW + ' 0 0 ' + PH + ' 0 0 cm /Im0 Do Q';
-    obj(p); add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + MW + ' ' + PH + '] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + c + ' 0 R >>\nendobj\n');
+    var lk = (cv._links || []).filter(function(l){ return l && /^https:\/\/[^\s()<>\\]+$/.test(l.url || ''); }), an0 = an; an += lk.length;
+    obj(p); add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + MW + ' ' + PH + '] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + c + ' 0 R' + (lk.length ? ' /Annots [' + lk.map(function(l, q){ return (an0 + q) + ' 0 R'; }).join(' ') + ']' : '') + ' >>\nendobj\n');
+    lk.forEach(function(l, q){ var k = MW / cv.width; obj(an0 + q);
+      add('<< /Type /Annot /Subtype /Link /Rect [' + r2p(l.x * k) + ' ' + r2p(PH - (l.y + l.h) * k) + ' ' + r2p((l.x + l.w) * k) + ' ' + r2p(PH - l.y * k) + '] /Border [0 0 0] /A << /Type /Action /S /URI /URI (' + l.url + ') >> >>\nendobj\n'); });
     obj(c); add('<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream\nendobj\n');
     obj(im); add('<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n'); add(jpg); add('\nendstream\nendobj\n'); });
-  var total = 3 + 3 * n, xref = len, x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  var total = an, xref = len, x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
   for (var k = 1; k < total; k++) x += ('0000000000' + offs[k]).slice(-10) + ' 00000 n \n';
   add(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
   var out = new Uint8Array(len), o = 0; parts.forEach(function(p){ out.set(p, o); o += p.length; }); return out;
@@ -1319,7 +1410,7 @@ $('ok').onclick = async function(){
   slkMsg('');
   // 30 Oct 2026 (Abbas: "bill was 27 — I added something and it says 31"): OK no longer throws away a bill still being made for this order /
   // customer (the Invoice tab then made a new number); a sold bill or another customer's bill is still let go
-  var ki = B.inv, nm0 = $('name').value.trim().toLowerCase(); if (ki && (billLocked() || (ki.oid && ki.oid !== curOid()) || (nm0 && ki.name && nmKey(ki.name) !== nmKey(nm0)))) ki = null;
+  var ki = B.inv, nm0 = $('name').value.trim().toLowerCase(); if (ki && (billLocked() || (ki.oid && ki.oid !== curOid()) || (nm0 && ki.name && !nmSame(ki.name, nm0)))) ki = null;
   $('done').hidden = false; setMode('memo'); B.inv = ki; window.scrollTo(0, 0); $('dh').textContent = 'Order memo' + ($('name').value.trim() ? ' · ' + $('name').value.trim() : '');
   $('ds').textContent = 'Preparing…'; $('marks').innerHTML = '';
   SLK = { g: false, c: false }; gdDraw();      // 12 Oct 2026: nothing goes to a group unless ticked
@@ -1376,7 +1467,7 @@ async function boot(){
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
   $('setup').hidden = true; $('load').hidden = false;
   try { designs = await loadCards(); $('load').hidden = true; var w = loadWork(); render(); if (updated) { var d = new Date(updated); $('cnt').title = 'List updated ' + d.toLocaleString(); }
-    setTimeout(checkVer, 800); setTimeout(liveSync, 300); setTimeout(function(){ greenHeal(B.inv); bsQFlush().then(bsSync).then(greenShop); }, 1200); setTimeout(custFlush, 2500);
+    setTimeout(checkVer, 800); setTimeout(blLoad, 3500); setTimeout(liveSync, 300); setTimeout(function(){ greenHeal(B.inv); bsQFlush().then(bsSync).then(greenShop); }, 1200); setTimeout(custFlush, 2500);
     if (w) { if (w.open) { $('done').hidden = false; setMode(w.open); } else if (w.at) { var a = document.querySelector('#feed .design[data-no="' + w.at + '"]'); if (a) a.scrollIntoView(); } } }
   catch (e) { $('load').hidden = true;
     if (/not accepted/.test(e.message)) { dropToken(); $('setup').hidden = false; $('tok').value = ''; $('seterr').textContent = 'Wrong password · كلمة السر غير صحيحة'; }
@@ -1478,7 +1569,7 @@ function rnCustPrices(name){ var k = nmKey(name); if (!k) return Promise.resolve
   RNP[k] = c = { at: Date.now(), map: {} };
   c.p = (async function(){ try {
       var L = BS.list; if (!L || !L.length) { var j = await bsCall({ op: 'list' }); if (j.ok) { BS.list = L = j.bills || []; } }
-      L = (L || []).filter(function(b){ return b && b.type === 'inv' && b.status === 'included' && nmKey(b.name) === k; })
+      L = (L || []).filter(function(b){ return b && b.type === 'inv' && b.status === 'included' && nmSame(b.name, name); })
         .sort(function(a, b){ var n = function(x){ return +((String(x.ref).match(/(\d+)\s*$/) || [])[1] || 0); }; return n(b) - n(a); }).slice(0, 12);   // 22 Dec 2026: newest = the bill NUMBER; an old bill saved again later (a chat post, a look) counted as the newest
       for (var i = 0; i < L.length; i++) { try { var g = await bsCall({ op: 'get', ref: L[i].ref }); if (!g.ok) continue; var sn = JSON.parse(g.data || '{}'), put = function(no, r){ var nk = rnNoKey(no); r = n2(r); if (nk && r > 0 && !c.map[nk]) c.map[nk] = { rate: r, ref: L[i].ref }; };
           ((sn.d && sn.d.sold) || []).forEach(function(x){ put(x.no, x.rate); var dz = byNo(x.no); if (dz) put(dz.base, x.rate); });
@@ -1726,7 +1817,7 @@ async function drawInvoice(d){
     y += rh - 4; g.fillStyle = LINE; g.fillRect(P, y, W - 2 * P, 1); y += 8;
   }
   if (y + totH > H - P - 40) newPage(false);
-  y += 36;
+  y += 36; var qy0 = y, qcv = cv, qg = g;   // where the totals start: the link block stands left of them
   y = tline(g, y, 'Total pieces · إجمالي القطع', 0, { txt: c.pcs + ' pcs' });   // 30 Oct 2026 (Abbas): the total pieces at the end of the invoice
   y = tline(g, y, 'Items', c.sub); c.ex.forEach(function(e){ y = tline(g, y, e.d || 'Extra', n2(e.a)); });
   if (c.disc) y = tline(g, y, 'Discount', -c.disc); if (d.vat) y = tline(g, y, 'VAT 5%' + (co.trn ? '' : ''), c.vat);
@@ -1737,6 +1828,14 @@ async function drawInvoice(d){
   g.fillStyle = MUT; g.font = '22px Arial'; g.fillText('Invoice total in words: ' + inWords(c.total), P, y); y += 30;
   if (c.unpriced.length) { g.fillStyle = '#9a3b1e'; g.fillText('No price entered for: ' + c.unpriced.map(function(x){ return 'SJ-' + shown(x); }).join(', '), P, y); y += 30; }
   signs(g, Math.min(y + 70, H - P - 40), 'RECEIVED BY · المستلم', 'AUTHORISED SIGNATURE · التوقيع');
+  // 26 Dec 2026: the bill's own link - a QR and the words, left of the totals, so the bill gets no longer (as on the example of INV-0121 he approved)
+  var blu = billLink(d), bqr = blu ? qrMake(blu) : null;
+  if (bqr) { var bsc = Math.max(4, Math.floor(260 / bqr.n)), QS = bqr.n * bsc, qx = P, qt = qy0 - 16, btx = qx + QS + 30, ba, bb;
+    qg.fillStyle = '#000'; for (ba = 0; ba < bqr.n; ba++) for (bb = 0; bb < bqr.n; bb++) if (bqr.m[ba * bqr.n + bb]) qg.fillRect(qx + bb * bsc, qt + ba * bsc, bsc, bsc);
+    qg.textAlign = 'left'; qg.fillStyle = GOLD; qg.font = 'bold 22px Arial'; qg.fillText('TAP OR SCAN', btx, qt + 50);
+    qg.fillStyle = INK; qg.font = '30px Arial'; qg.fillText('اضغط أو امسح', btx, qt + 98);
+    qg.fillStyle = MUT; qg.font = '21px Arial'; qg.fillText('Opens your own page', btx, qt + 150); qg.fillText('يفتح صفحتك الخاصة', btx, qt + 184);
+    qcv._links = [{ x: qx - 10, y: qt - 10, w: 570, h: QS + 20, url: blu }]; }
   pages.forEach(function(p, j){ var q = p.getContext('2d'); q.fillStyle = MUT; q.font = '20px Arial'; q.textAlign = 'right'; q.fillText('Page ' + (j + 1) + ' / ' + pages.length, W - P, H - 24); q.textAlign = 'left'; });
   return pages;
 }
@@ -1863,13 +1962,14 @@ $('bform').addEventListener('click', function(e){ var d = B[B.mode];
   if (e.target.dataset.rmm != null) { d.man.splice(+e.target.dataset.rmm, 1); redraw(); }
   if (e.target.dataset.rm != null) { d.extras.splice(+e.target.dataset.rm, 1); if (!d.extras.length) d.extras.push({ d: '', a: '' }); redraw(); } });
 $('dsend').onclick = async function(){
-  var k = B.mode, d = B[k]; if (!d) return;
+  var k = B.mode, d = B[k]; if (!d) return; BLG = null;
   if ((k === 'rv' || k === 'pv') && d.editing && d.fix && nmKey(d.name) !== nmKey(d.fix.name) &&
       !confirm(d.ref + ' was sent for ' + (d.fix.name || '(no name)') + '.\n\nYou changed the name to ' + (d.name || '(no name)') + ': ' + (k === 'rv' ? 'the receipt moves off ' + (d.fix.name || 'the first customer') + '\'s statement onto ' + (d.name || 'the new name') + '\'s.' : 'the voucher is changed.') + '\n\nOK = yes, the name was wrong.\nCancel = stop (for another payment use ＋ New ' + (k === 'rv' ? 'receipt' : 'voucher') + ').')) return;
   if (k === 'rv' && !custBefore(k, d)) return;
   await bsNext(k, d);
+  if (k === 'rv' && !(await custNew(k, d))) return;
   clearTimeout(B.timer); await preview(); if (!B.pdf) return; keepNo(k, d.ref);
-  if (!(await docShare(shareText(k, d)))) return;
+  if (!(await docShare(shareMsg(k, d)))) return;
   if (k === 'rv') { slkPost(k, d);
     var hadDisc = d.editing && d.fix && Math.abs(n2(d.fix.disc)) > 0 && !vchCalc(d).disc, was = d.editing && d.fix ? d.fix.name : '';
     custAfter(k, d).then(function(){ if (hadDisc) custSend({ op: 'void', id: 'disc:' + d.ref + ':' + devId(), by: ls('sj_me') || '' }).catch(function(){}); });   // a corrected receipt that no longer has its discount: the old discount line goes too
@@ -1880,12 +1980,13 @@ $('dsend').onclick = async function(){
 // INCLUDE & SHARE (Abbas, 7 Oct 2026): an invoice can still change (discount, add, less, other colour), so a plain Send PDF never touches stock.
 // Only "Include & share" shares the final invoice AND takes its pieces off Trello.
 $('dinc').onclick = async function(){
+  BLG = null;   // 26 Dec 2026: the bill the green button is sending - never left over from an earlier press
   if (B.mode === 'rn') { rnInclude(); return; }
   if (B.mode !== 'inv' || !B.inv) return; var d = B.inv, s0 = STK[stkKey(d.ref)];
   if (s0 && s0.st === 'returned') {   // 20 Oct 2026: after Undo the same number can never take pieces again (stock.py does each number once) — before, it shared and charged but took nothing off Trello
     keepNo('inv', d.ref); var nr = nextRef('inv');
     if (!confirm(d.ref + ' was undone — its pieces went back on Trello, and one invoice number takes pieces only once.\n\nInclude it again as ' + nr + '? · أعد الفاتورة برقم جديد')) return;
-    B.inv = Object.assign({}, d, { ref: nr, status: 'draft' }); redraw(); stkShow(); return $('dinc').onclick(); }
+    B.inv = Object.assign({}, d, { ref: nr, status: 'draft' }); delete B.inv.lk; redraw(); stkShow(); return $('dinc').onclick(); }
   // 22 Nov 2026 (Abbas, INV-0069, screenshot of the message below: "I pressed green, it says this — fix it, and not twice in 50-50"): the message
   // claimed "pieces are already off Trello" although this phone had no proof of it. Now the green button on such a bill FINISHES it: only the
   // Trello part (and its 50-50 copy, which replaces itself — never a second one); the statement and the share are not done again.
@@ -1907,9 +2008,12 @@ $('dinc').onclick = async function(){
   if (!(await greenCheck(d))) return;
   if (!(await ordColCheck(d))) return;
   if (!custBefore('inv', d)) return;
-  if (!confirm('Include ' + d.ref + ': share it' + (pcs ? ' and take ' + pcs + ' pcs off Trello?' : ' (typed lines only — nothing comes off Trello)?'))) return;
+  if (!(await custNew('inv', d))) return;
+  var blk = blOn();   // 26 Dec 2026: the paper that goes out carries the bill's own link (drawn before the last question, so nothing new stands between it and the share)
+  if (blk) { d.lk = d.lk || blToken(); BLG = d; var blp = false; try { blp = await previewFor('inv', d); } catch(e){} if (!blp) { BLG = null; preview(); return; } }
+  if (!confirm('Include ' + d.ref + ': share it' + (pcs ? ' and take ' + pcs + ' pcs off Trello?' : ' (typed lines only — nothing comes off Trello)?'))) { if (blk) { BLG = null; preview(); } return; }
   keepNo('inv', d.ref);
-  if (!(await docShare(shareText('inv', d)))) return;
+  if (!(await docShare(shareMsg('inv', d)))) { if (blk) { BLG = null; preview(); } return; }
   custAfter('inv', d);
   Object.keys(state).forEach(function(k){ var s = state[k]; if (s && s.all) { var p = k.split(':'); state[k] = { sets: 0, all: false, pcs: lab(s, colPcs(byNo(p[0]), +p[1])).pcs }; } });   // 21 Oct 2026: frozen as sold
   // 21 Oct 2026 (INV-0018 / INV-0021): the bill itself keeps exactly what it sold — every phone and laptop shows these numbers, whatever Trello says later
@@ -1917,7 +2021,7 @@ $('dinc').onclick = async function(){
   d.soldAt = Date.now(); d.soldBy = me(); d.soldDev = devId();          // 19 Nov 2026: these two used to sit inside the comment above and never ran
   slkPost('inv', d);
   if (!d.oid) { var so = ordForBill(d.name || $('name').value, d.ref, d); if (so) d.oid = so; }   // the order this bill belongs to (16 Dec 2026: also a bill made without opening its order)
-  d.status = 'included'; bsSave(true, 'inv', d); drDone('bd');
+  d.status = 'included'; BLG = null; bsSave(true, 'inv', d); drDone('bd');
   if (B.inv === d && B.mode === 'inv') drawForm();                 // 19 Nov 2026: the green mark + lock show at once
   if (d.oid && RELAY) ordCall({ op: 'link', id: d.oid, bill: d.ref }).then(function(){ d.linked = d.ref; }).catch(function(){});   // the order's "Continue bill" opens THIS bill
   var szl = lines.slice();
@@ -1927,7 +2031,7 @@ $('dinc').onclick = async function(){
 $('dcopy').onclick = async function(){ var t = docText(B.mode, B[B.mode]); try { await navigator.clipboard.writeText(t); $('dcopy').textContent = 'Copied ✓'; setTimeout(function(){ $('dcopy').textContent = 'Copy text · نسخ النص'; }, 1500); } catch(e){ prompt('Copy:', t); } };
 $('dnew').onclick = function(){ var k = B.mode; if (B[k] && B[k].editing) vchUndo(B[k]);   // a correction left half-way is dropped, the sent receipt stays as it was sent
   clearTimeout(BS.t); BS.pend = null; bsSave(true); keepNo(k, B[k].ref); B[k] = freshDoc(k); redraw(); stkShow(); bsMark(''); };
-$('bills').onclick = function(){ custNames(); custFlush(); $('done').hidden = false; window.scrollTo(0, 0); var bm = Object.keys(state).length ? 'inv' : 'rv'; vchNext(bm); setMode(bm); bsSync(); };
+$('bills').onclick = function(){ custNames(); custFlush(); blLoad(); $('done').hidden = false; window.scrollTo(0, 0); var bm = Object.keys(state).length ? 'inv' : 'rv'; vchNext(bm); setMode(bm); bsSync(); };
 // ---------- SAVED BILLS (Abbas, 18 Oct 2026: "If I make an invoice, I usually send it to a customer, and then the next day the goods come, we
 // confirm, and maybe there are some payments or changes in the invoice. I want you to keep that invoice in the draft somewhere. So if I had to
 // make some changes in the bill, I would go inside the bill and change whatever I want to change.") ----------
@@ -2258,6 +2362,7 @@ async function rnInclude(){
   var s = rnStk(); if (s && s.st === 'ok' && !s.lines.length) { delete STK[stkKey(d.ref)]; stkSave(); s = null; }   // an earlier run that sent nothing to Trello
   if (s && (s.st === 'ok' || s.st === 'busy')) { alert(d.ref + ' is already done — its pieces are back on Trello. Make a New number for another return.'); return; }
   if (!custBefore('rn', d)) return;
+  if (!(await custNew('rn', d))) return;
   if (!confirm('Return ' + d.ref + ': share it, take ' + amt(c.total) + ' AED off ' + (d.name || 'the customer') + '\'s balance and put ' + c.pcs + ' pcs back on Trello?')) return;
   keepNo('rn', d.ref);
   if (!(await docShare(shareText('rn', d)))) return;
@@ -3164,7 +3269,7 @@ async function greenCheck(d){
   if (bad.length) { alert('⛔ STOP - ' + d.ref + ' was NOT sent.\n\nThese designs would not come off Trello, so nothing was shared, charged or taken:\n\n• ' + bad.join('\n• ') + '\n\nFix ' + (bad.length > 1 ? 'them' : 'it') + ', then press the green button again.\n\nتوقف - لم تُرسل الفاتورة. صحّح البطاقة في تريلو ثم اضغط الزر الأخضر مرة أخرى'); return false; }
   try { await bsSync(); } catch(e){}
   var nm = nmKey(d.name), tot = Math.round(invCalc(d).total * 100) / 100, now = Date.now();
-  var twin = nm && tot > 0 ? (BS.list || []).filter(function(b){ return b.type === 'inv' && b.status === 'included' && b.ref !== d.ref && nmKey(b.name) === nm && Math.abs(n2(String(b.total).replace(/,/g, '')) - tot) < 0.005 && now - new Date(b.date).getTime() < 8 * 864e5; })[0] : null;
+  var twin = nm && tot > 0 ? (BS.list || []).filter(function(b){ return b.type === 'inv' && b.status === 'included' && b.ref !== d.ref && nmSame(b.name, d.name) && Math.abs(n2(String(b.total).replace(/,/g, '')) - tot) < 0.005 && now - new Date(b.date).getTime() < 8 * 864e5; })[0] : null;
   if (twin && !confirm('⚠ ' + twin.ref + ' (' + twin.date + ') is already a green bill for this customer with the SAME total, ' + amt(tot) + ' AED.\n\nIf this is the same sale, do NOT make it twice: press Cancel, open ' + twin.ref + ' in Saved bills and use Try again there.\n\nCancel = stop (recommended).\nOK = this is another sale of the same amount.\n\nفاتورة بنفس المبلغ لنفس العميل موجودة - إلغاء = توقف')) return false;
   return true;
 }
@@ -3174,7 +3279,7 @@ async function ordColCheck(d){
   var bd = byDesign(), diff = [], txt = function(m){ return Object.keys(m).sort(function(a, b){ return a - b; }).map(function(c){ return 'C' + c + ' ' + m[c]; }).join(', ') || 'nothing'; };
   Object.keys(bd).forEach(function(no){ var ds = byNo(no); if (!ds || ds.sample) return;
     var mine = function(x){ return x.card ? x.card === ds.id : x.no === no || x.no === shown(no); };   // 25 Dec 2026: the relay never kept a line's card, so this check found no order since 13 Dec; without a card the line's number counts
-    var os = ORD.list.filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm && (o.items || []).some(mine); });
+    var os = ORD.list.filter(function(o){ return !ordDone(o) && nmSame(o.name, d.name) && (o.items || []).some(mine); });
     if (!os.length) return; os.sort(function(a, b){ return (b.upd || b.created || 0) - (a.upd || a.created || 0); });
     var it = os[0].items.filter(mine)[0], want = {}, re = /C(\d+)\s+(\d+)/g, m; while ((m = re.exec(it.c || ''))) want[m[1]] = +m[2];
     if (!Object.keys(want).length) return;
@@ -3184,9 +3289,14 @@ async function ordColCheck(d){
   return confirm('\u26a0 The colours on this bill are NOT the colours of the customer\'s order:\n\n' + diff.join('\n\n') + '\n\nTrello will lose the BILL\'s colours.\n\nCancel = go back and fix the colours (recommended).\nOK = the bill is right - the customer changed the order.\n\n\u0623\u0644\u0648\u0627\u0646 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u062a\u062e\u062a\u0644\u0641 \u0639\u0646 \u0627\u0644\u0637\u0644\u0628');
 }
 function nmKey(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); }
+// 26 Dec 2026: a customer gets his number at his first bill (custNew), so an order or a bill saved before that stands under his bare name. Two names
+// are the same customer when they are written the same (as always), or when they differ only by the "#70 " in front - never when they carry two
+// different numbers ("#20 Muhammad" and "#71 Muhammad" are two men). nmKey itself is unchanged.
+function nmBare(x){ return nmKey(String(x || '').replace(/^\s*#\s*\d+\s*/, '')); }
+function nmSame(a, b){ if (nmKey(a) === nmKey(b)) return true; var x = custNoOf(a), y = custNoOf(b), k = nmBare(a); return !!k && k === nmBare(b) && !(x && y && x !== y); }
 function curOid(name){ var oid = ls('sj_oid'); if (!oid) return '';
-  var nm = nmKey(name != null ? name : $('name').value), o = ORD.list ? ORD.list.filter(function(x){ return x.id === oid; })[0] : undefined;
-  if ((o && ordDone(o)) || (o && nm && nmKey(o.name) && nmKey(o.name) !== nm)) { ls('sj_oid', null); return ''; }
+  var nmr = name != null ? name : $('name').value, nm = nmKey(nmr), o = ORD.list ? ORD.list.filter(function(x){ return x.id === oid; })[0] : undefined;
+  if ((o && ordDone(o)) || (o && nm && nmKey(o.name) && !nmSame(o.name, nmr))) { ls('sj_oid', null); return ''; }
   return oid; }
 function ordDone(o){ var s = o.steps || {}; return OKEYS.every(function(k){ return s[k]; }); }
 function ordStage(o){ var s = o.steps || {}; return (s.s1 ? 1 : 0) + (s.s2 ? 1 : 0) + (s.s3 ? 1 : 0) + (OSUB.every(function(x){ return s[x[0]]; }) ? 1 : 0); }
@@ -3217,11 +3327,11 @@ function ordNextBtn(o){ var k = ordNextK(o); if (!k) return '';
 // had no bill and its "Make the bill" made INV-0113 as well. A bill of this customer made since the order (not another order's) is found first.
 function ordFindBill(o){ if (!o || o.bill) return null; var nm = nmKey(o.name); if (!nm) return null;
   var t0 = o.created ? new Date(o.created).getTime() - 60000 : 0, used = {}; (ORD.list || []).forEach(function(x){ if (x.bill && x.id !== o.id) used[x.bill] = 1; });
-  var L = (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.type === 'inv' && b.status !== 'deleted' && !used[b.ref] && nmKey(b.name) === nm && (!t0 || !b.updated || new Date(b.updated).getTime() >= t0); });
+  var L = (BS.list || cLoad('sj_c_bills') || []).filter(function(b){ return b && b.type === 'inv' && b.status !== 'deleted' && !used[b.ref] && nmSame(b.name, o.name) && (!t0 || !b.updated || new Date(b.updated).getTime() >= t0); });
   L.sort(function(a, b){ var r = (b.status === 'included' ? 1 : 0) - (a.status === 'included' ? 1 : 0); return r || (String(a.updated) < String(b.updated) ? 1 : -1); });
   return L[0] || null; }
 function ordForBill(name, ref, d){ var nm = nmKey(name); if (!nm) return '';   // the open order of this customer a bill made without one belongs to
-  var L = (ORD.list || []).filter(function(o){ return !ordDone(o) && nmKey(o.name) === nm; });
+  var L = (ORD.list || []).filter(function(o){ return !ordDone(o) && nmSame(o.name, name); });
   // 22 Dec 2026 (SJ-71352 still in the catalogue): INV-0114 (34729, 72504 …) ticked "Bill made" on Matiullah's other, 188-pc order, only because the
   // name matched. A bill now belongs to the open order that shares the most designs with it; no shared design = no order is ticked.
   var base = function(x){ return String(x || '').toUpperCase().replace(/^SJ-?/, '').replace(/-\d+$/, ''); }, mine = {}, cur = curOid(name);
@@ -3293,7 +3403,7 @@ function ordItemsNow(bd){ bd = bd || byDesign(); var nos = Object.keys(bd);
 // gets its new colours / pcs. Only for the order this bill belongs to (B.inv.oid), never another customer's.
 function ordAddPicks(oid){
   var o = (ORD.list || []).filter(function(x){ return x.id === oid; })[0]; if (!o || !RELAY) return;
-  var nm = nmKey((B.inv && B.inv.name) || $('name').value); if (nm && nmKey(o.name) && nm !== nmKey(o.name)) return;   // another customer's picks never join it
+  var nmr = (B.inv && B.inv.name) || $('name').value, nm = nmKey(nmr); if (nm && nmKey(o.name) && !nmSame(nmr, o.name)) return;   // another customer's picks never join it
   var bd = byDesign(); if (!Object.keys(bd).length) return;
   var now = ordItemsNow(bd), have = {}; now.forEach(function(x){ have[x.no] = 1; });
   var merged = (o.items || []).filter(function(x){ return !have[x.no]; }).concat(now);
@@ -3923,9 +4033,20 @@ async function custCall(o, tries){ o.t = Date.now(); o.dev = devId(); if (isBoss
 function custId(k, d){ return (k === 'inv' ? 'inv' : 'rv') + ':' + d.ref + ':' + devId(); }
 // 19 Nov 2026 (Abbas: "Nasir Libya's last bill is not in the customer's ledger"): INV-0058 was typed "Nasir labiya" — not found, so it made a NEW
 // customer with Nasir's balance as its opening, and NASIR (LIBYA) never saw the bill. A name that is not found but looks like a customer now says so.
-function custLike(nm){ var a = String(nm || '').toLowerCase().replace(/[^a-z\u0600-\u06ff]+/g, ''); if (a.length < 4) return '';
-  var names = [].map.call(document.querySelectorAll('#custnames option'), function(o){ return o.value; }), best = '', bd = 99;
-  names.forEach(function(n){ var b = n.toLowerCase().replace(/[^a-z\u0600-\u06ff]+/g, ''); if (!b || b === a) return; var d = lev(a, b), lim = Math.max(2, Math.floor(Math.min(a.length, b.length) / 4));
+// 26 Dec 2026: (1) a name with the SAME letters as a customer but written another way - without his number, other brackets - IS that customer:
+// "Ahmad al wasta (Libya)" for "#55 AHMAD AL WASTA (LIBYA)". Such a name used to be skipped here, so nothing was asked and a second customer was made.
+// (2) "cash" is the Cash customer.
+function custLetters(n){ return String(n || '').toLowerCase().replace(/[^a-z\u0600-\u06ff]+/g, ''); }
+function custNoOf(n){ var m = /^\s*#\s*(\d{1,5})(?!\d)/.exec(String(n || '')); return m ? +m[1] : 0; }
+function custIsCash(n){ return /^(cash|cashcustomer|cashcustomers|cashsale|cashsales|cashbill|walkin|walkincustomer|نقدي|نقدا|نقد|كاش|زبوننقدي|عميلنقدي)$/.test(custLetters(n)); }
+function custList(){ return [].map.call(document.querySelectorAll('#custnames option'), function(o){ return o.value; }); }
+function custSameKey(a, b){ var f = function(x){ return String(x || '').trim().replace(/\s+/g, ' ').toUpperCase(); }; return f(a) === f(b); }
+function custLike(nm){ var a = custLetters(nm), names = custList(), best = '', bd = 99; if (a.length < 2) return '';
+  var same = names.filter(function(n){ return custLetters(n) === a && !custSameKey(n, nm); });
+  if (same.length) { var rank = function(n){ return (nmBare(n) === nmBare(nm) ? 4 : 0) + (nmKey(n) === nmKey(nm) ? 2 : 0) + (custNoOf(n) ? 1 : 0); }; return same.sort(function(x, y){ return rank(y) - rank(x); })[0]; }
+  if (custIsCash(nm)) { var cs = names.filter(function(n){ return custIsCash(n) && !custSameKey(n, nm); })[0]; if (cs) return cs; }
+  if (a.length < 4) return '';
+  names.forEach(function(n){ var b = custLetters(n); if (!b || b === a) return; var d = lev(a, b), lim = Math.max(2, Math.floor(Math.min(a.length, b.length) / 4));
     if ((d <= lim || (Math.min(a.length, b.length) >= 5 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0))) && d < bd) { bd = d; best = n; } });
   return best; }
 function lev(a, b){ var m = [], i, j; for (i = 0; i <= a.length; i++) { m[i] = [i]; } for (j = 1; j <= b.length; j++) m[0][j] = j;
@@ -3950,6 +4071,7 @@ function custHint(){
     else if (Math.abs(n2(d.open) - d.cust.bal) > 0.004) h += '<span class="miss">You typed ' + amt(n2(d.open)) + ' — on ' + (k === 'inv' ? 'Include & share' : 'Send') + ' you\'ll be asked to change their balance to it.</span>'; }
   else { var like = custLike(nm);
     h = like ? '<span class="miss">⚠ <b>' + esc(nm) + '</b> is not a customer. Did you mean <b>' + esc(like) + '</b>?</span><button type="button" class="cuse" data-cuse="' + esc(like) + '">Use ' + esc(like) + ' · استخدم</button><small>Only if this really is a new customer, keep the name — the ' + (k === 'inv' ? 'old balance' : 'opening balance') + ' you type becomes their opening balance.</small>'
+      : custWillNo(nm) ? '🆕 <b>New customer</b> — gets the next number by itself: <b>#' + custNextNo() + ' ' + esc(nm.replace(/^\s*#\s*\d*\s*/, '')) + '</b>. The ' + (k === 'inv' ? 'old balance' : 'opening balance') + ' you type becomes the opening balance in the app. <small dir="rtl" lang="ar">عميل جديد · يأخذ رقمه تلقائياً</small>'
       : 'New customer — the ' + (k === 'inv' ? 'old balance' : 'opening balance') + ' you type becomes <b>' + esc(nm) + '</b>\'s opening balance in the app.'; }
   if (nm && k === 'inv' && !d.saved) h += ' <small>Saved to the balance on <b>Include & share</b> (Send PDF is only a draft).</small>';
   if (d.saveErr) h += '<span class="miss">Not saved to the balance yet (' + esc(d.saveErr) + ') — it will be sent again automatically.</span>';
@@ -3971,7 +4093,7 @@ function custBefore(k, d){     // ask before changing a known customer's balance
   if (nm && d.cust && d.cust.found === false && !d.newOk) { var lk = custLike(nm);   // 19 Nov 2026: Nasir labiya / NASIR (LIBYA)
     if (lk) { if (confirm('"' + nm + '" is NOT a customer yet — this would make a NEW customer, and ' + lk + ' would not get this ' + (k === 'inv' ? 'bill' : 'receipt') + '.\n\nDid you mean ' + lk + '?\n\nOK = use ' + lk + '\nCancel = it really is a new customer')) {
         d.name = lk; d.cust = undefined; d.openTyped = false; redraw(); custLook(); return false; }
-      d.newOk = 1; } }
+      d.newOk = lk; } }
   if (nm && d.cust === undefined) { alert('Still checking ' + nm + '\'s balance — press again in a second.'); if (!CU.t) custLook(); return false; }
   if (!nm || !d.cust || !d.cust.found) return true;
   var diff = Math.round((n2(d.open) - d.cust.bal) * 100) / 100; if (Math.abs(diff) < 0.005) return true;
@@ -3979,6 +4101,49 @@ function custBefore(k, d){     // ask before changing a known customer's balance
     d.open = String(d.cust.bal); d.openTyped = false; redraw(); soon(); alert(d.cust.name + '\'s balance in the app is ' + amt(d.cust.bal) + ' AED — the bill now shows that.\n\nPress the button again to send.\n\nIf the balance is wrong, tell Abbas: only the owner phone changes a balance.'); return false; }
   if (confirm(d.cust.name + '\'s balance in the app is ' + amt(d.cust.bal) + ' AED, but this ' + (k === 'inv' ? 'invoice' : 'receipt') + ' shows ' + amt(n2(d.open)) + ' AED.\n\nOK = change their balance to ' + amt(n2(d.open)) + ' (an adjustment line of ' + amt(diff) + ' is added).\nCancel = go back and use ' + amt(d.cust.bal) + '.')) { d.adj = diff; return true; }
   d.open = String(d.cust.bal); d.openTyped = false; redraw(); return false;
+}
+// 26 Dec 2026 (Abbas: "even if my employee makes a bill on SJ, it's a new customer, automatically gets an hashtag, his name gets copied there, and he
+// starts from there"): a name the shop does not know gets the next free number in front of it at its first bill, receipt or return. Jarvis numbered
+// its own new customers (#68, #69); the app did not (Umasuhaib, Uma Ali oman). The customer list is read fresh first, so a customer made a minute ago
+// on another phone is seen and asked about; a number typed by hand stays unless another customer has it. Not numbered: the cash customer, and a name
+// the shop could not check. Runs after custBefore; false = stop, nothing was sent (the person chose an existing customer, or the bill changed).
+function custWillNo(nm){ return !custIsCash(nm) && custList().length > 0 && (!custNoOf(nm) || custList().some(function(n){ return custNoOf(n) === custNoOf(nm); })); }
+function custNextNo(more){ var mx = 0, see = function(n){ var v = custNoOf(n); if (v > mx && v < 10000) mx = v; }; custList().forEach(see); ((typeof BS !== 'undefined' && BS.list) || []).forEach(function(b){ see(b && b.name); }); (more || []).forEach(see); return mx + 1; }
+// the paper of THIS bill, drawn after the last change to it; a preview that was running may be overtaken, so the old paper is thrown away first and the new one waited for
+async function previewFor(k, d){ B.pdf = null; clearTimeout(B.timer); await preview(); for (var w = 0; w < 50 && !B.pdf && B[k] === d && B.mode === k; w++) await sleep(100); return !!B.pdf && B[k] === d && B.mode === k; }
+async function custNew(k, d){
+  var nm = (d.name || '').trim(); if (!nm || !d.cust || custIsCash(nm)) return true;
+  if (!d.editing && (d.saved || d.status === 'included' || (d.status === 'sent' && k === 'rv'))) return true;   // a bill that is already out keeps the name it went out with
+  if (d.cust.err) { try { var g = await custCall({ op: 'get', name: nm, except: k === 'rn' ? '' : custId(k, d) }, 1); if (B[k] !== d || (d.name || '').trim() !== nm) return false;
+      d.cust = g.found ? { found: true, name: g.name, bal: g.bal, n: g.n, at: Date.now() } : { found: false }; } catch(e){ return true; } }   // the shop cannot be asked: as before
+  if (d.cust.found !== false) return true;
+  var fresh = false; try { var j = await custCall({ op: 'names' }, 2); if (j && Array.isArray(j.names)) { $('custnames').innerHTML = j.names.map(function(n){ return '<option value="' + esc(n) + '">'; }).join(''); fresh = true; } } catch(e){}
+  if (B[k] !== d || (d.name || '').trim() !== nm) return false;
+  if (!fresh || !custList().length) return true;                        // the shop did not give its customer list just now: no number rather than a wrong one (as before)
+  if (custList().some(function(n){ return custSameKey(n, nm); })) {     // he IS a customer by now (made on another phone, or this bill's own line arrived late): never a second one
+    if (d.sameTry) return true; d.sameTry = 1; d.cust = undefined; custLook();
+    alert(nm + ' is a customer already — the app is reading the balance. Press again in a second.\n\nالعميل موجود — اضغط مرة أخرى'); return false; }
+  var lk = custLike(nm);
+  if (lk && d.newOk !== lk && d.newOk !== 1) { if (confirm('"' + nm + '" is NOT a customer yet — this would make a NEW customer, and ' + lk + ' would not get this ' + (k === 'inv' ? 'bill' : k === 'rn' ? 'return' : 'receipt') + '.\n\nDid you mean ' + lk + '?\n\nOK = use ' + lk + '\nCancel = it really is a new customer')) {
+      d.name = lk; d.cust = undefined; d.openTyped = false; redraw(); custLook(); return false; }
+    d.newOk = lk; }
+  // two phones, two new customers in the same minute: the bills the shop holds (also the ones not sent yet) are read now, and this bill is saved under
+  // its new name before its paper is drawn - so the other phone sees the number and takes the next one. (The shop does not hand numbers out itself yet.)
+  var more = []; try { var jb = await Promise.race([bsCall({ op: 'list' }, 1), sleep(6000)]); if (jb && jb.ok) more = (jb.bills || []).filter(function(b){ return b && b.ref !== d.ref; }).map(function(b){ return b.name || ''; }); } catch(e){}
+  if (B[k] !== d || (d.name || '').trim() !== nm) return false;
+  var has = custNoOf(nm), taken = function(v){ return custList().some(function(n){ return custNoOf(n) === v; }) || more.some(function(n){ return custNoOf(n) === v && !nmSame(n, nm); }); };
+  if (has && !taken(has)) return true;   // he came with a number nobody has: it stays
+  var bare = nm.replace(/^\s*#\s*\d*\s*/, ''); if (!bare) return true;
+  var no = custNextNo(more), mn = $('name'); if (mn && mn.value.trim() && nmSame(mn.value, nm)) mn.value = '#' + no + ' ' + bare;   // the memo's name box follows: the next order / bill of this visit carries the number
+  d.name = '#' + no + ' ' + bare; d.lookName = d.name.toUpperCase(); d.cust = { found: false }; d.newNo = no;
+  drawForm(); try { saveWork(); } catch(e){}
+  var ref0 = d.ref, sv = await Promise.race([bsSave(true, k, d).then(function(){ return 1; }, function(){ return 1; }), sleep(15000).then(function(){ return 0; })]);
+  if (!sv) { alert('The shop is slow to answer just now — nothing was sent. Press again in a moment.\n\nلم يُرسل شيء — اضغط مرة أخرى بعد لحظة'); return false; }
+  if (B[k] !== d || d.stale) return false;
+  if (d.ref !== ref0) await bsNext(k, d);                               // the shop moved this bill to another number: that one is confirmed before the paper is drawn
+  if (!(await previewFor(k, d))) return false;
+  uiToast('New customer → ' + d.name + ' · عميل جديد');
+  return true;
 }
 function custQ(v){ if (v === undefined) { try { return JSON.parse(ls('sj_custq') || '[]'); } catch(e){ return []; } } ls('sj_custq', JSON.stringify(v)); }
 // 7 Nov 2026 (Abbas: a 720 return shared on a phone never reached Matiullah's statement): the line is kept on the phone BEFORE it is sent and only
@@ -4551,6 +4716,8 @@ function ccBellOpen(){ CC.bell = true; if (!me()) askMe(); $('cc').hidden = fals
   $('belltest').onclick = async function(){ bst('Sending…'); try { var j = await ccCall({ op: 'ntfytest' }); bst(j.ok ? '✓ Test sent — check ntfy.' : 'Not sent: ' + (j.error || 'ntfy did not answer')); } catch(e){ bst('Not sent: ' + e.message); } };
   $('belloff').onclick = async function(){ try { var j = await ccCall({ op: 'ntfyoff' }); CC.nt = false; bst(j.ok ? 'Off.' : 'Not changed: ' + j.error); } catch(e){ bst(e.message); } }; }
 // ---- deep link from a notification: memo.html#dm=NAME (direct chat) — opened once the chat list has arrived
+(function(){ var m = location.hash.match(/^#bl=([01]?)$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); ls('sj_bl_try', m[1] === '' ? null : m[1]);   // 26 Dec 2026: the link on the bill, for this phone alone
+  setTimeout(function(){ uiToast(m[1] === '1' ? 'The link on the bill: ON for this phone' : m[1] === '0' ? 'The link on the bill: OFF for this phone' : 'The link on the bill: as the shop has it'); }, 1500); })();
 (function(){ var m = location.hash.match(/^#dm=([^&]*)/); if (!m) return; CC.openDm = decodeURIComponent(m[1] || ''); history.replaceState(null, '', location.pathname + location.search); })();
 function ccOpenDmIfAsked(){ if (!CC.openDm || !CC.dms) return; var nm = CC.openDm, r = CC.dms.filter(function(x){ return ccK(x.name) === ccK(nm); })[0]; CC.openDm = ''; if (!r) return; navCloseAll(); $('cc').hidden = false; CC.touched = Date.now(); ccChat(r.name, r.root, 'direct'); navSync(); }
 // ---- deep link from a notification: memo.html#chat=NAME
@@ -4679,7 +4846,7 @@ function ccOpenOrder(o){ if (!o) return; navCloseAll(); $('cc').hidden = false; 
   if (o.ts) { if (!(CC.orders || []).some(function(x){ return x.ts === o.ts; })) CC.orders = [{ k: 'O' + o.ts, ts: o.ts, name: o.name, head: 'just sent', chat: 0, last: o.ts }].concat(CC.orders || []); ccChat(o.name, o.ts); uiToast('💬 This order\'s chat is open — anything you write here goes under the memo in #customer'); }
   else { ccList(); uiToast('Memo sent — its chat is in the list (tap it)'); }
   setTimeout(function(){ ccPoll(true); }, 1500); navSync(); }
-window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc };   // hooks for the headless test (t_shell.js)
+window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc, makePDF: makePDF, qrMake: qrMake, billLink: billLink, blOn: blOn, nmKey: nmKey, nmSame: nmSame, custLike: custLike, custNextNo: custNextNo, custNew: custNew };   // hooks for the headless test (t_shell.js)
 
 
 // ===== DRAFTS (Abbas, 20 Oct 2026: "when I am in the process of making a bill or order memo, give a small option beside OK that says MEMO, with two

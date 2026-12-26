@@ -11,9 +11,12 @@
 // The customer's own page (the new catalogue, 22 Nov 2026). This file only fetches the page from the relay and shows it; it holds no data.
 (function () {
   var R = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec', c = (location.search.match(/[?&]c=([A-Za-z0-9_-]{10,40})/) || [])[1], m = document.getElementById('m');
+  // 26 Dec 2026: a bill's own link (the block on a green invoice of the SJ app): ?b=<bill number>.<the 12 letters kept in that bill>. The relay finds the bill,
+  // checks the letters and answers with that customer's page (the bill on top). Until the relay knows such links it answers no page: "not ready" below.
+  var b = c ? '' : (location.search.match(/[?&]b=([A-Z]{2,4}-[0-9]{3,6}\.[A-Za-z0-9]{12})(?:&|$)/) || [])[1];
   function bad() { m.innerHTML = 'This link is not ready. Please message us on WhatsApp.<br><span dir="rtl" lang="ar">الرابط غير جاهز · يرجى التواصل معنا عبر واتساب</span>'; }
-  if (!c || !window.fetch) return bad();
-  fetch(R + '?op=cget&pg=' + c).then(function (r) { return r.json(); }).then(function (j) {
+  if ((!c && !b) || !window.fetch) return bad();
+  fetch(R + (c ? '?op=cget&pg=' + c : '?op=cget&b=' + b)).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.ok || !j.page) return bad();
     document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + j.page + '</body></html>'); document.close();
   }).catch(bad);
