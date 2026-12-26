@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview · the new customer page</title><meta name="robots" content="noindex">
+<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#F5EFEC;color:#241616}#w{padding:22vh 22px 40px;text-align:center;font-size:15px;line-height:1.6}#w b{display:block;font-size:11px;letter-spacing:.28em;color:#B08D3C;margin-bottom:14px}</style>
+</head><body><div id="w"><b>SJ TRADING · DUBAI</b><span id="m">Loading the preview…</span></div>
+<script>
+// 26 Dec 2026: a PREVIEW of the customer page's new look (way C) with a customer's REAL page data, before the look itself is sent to the relay.
+// lv.html?p=my-abbas-0qdk  reads that link page for its code, asks the relay for his page WITHOUT counting an open (nv=1), and shows his
+// designs in the new look (lv-look.html = the look exactly as it will be sent). This file holds no data and no code of any page.
+(function () {
+  var m = document.getElementById('m'), p = (/[?&]p=([A-Za-z0-9-]+)/.exec(location.search) || [])[1];
+  function bad(t) { m.textContent = t; }
+  if (!p || !window.fetch) return bad('Add the page to the link: lv.html?p=my-abbas-0qdk');
+  fetch('../' + p + '.html', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+    var R = (/var R = "([^"]+)"/.exec(t) || [])[1], c = (/, c = "([^"]+)"/.exec(t) || [])[1]; if (!R || !c) throw 0;
+    return Promise.all([fetch(R + '?op=cget&nv=1&pg=' + encodeURIComponent(c)).then(function (r) { return r.json(); }), fetch('lv-look.html?v=' + Date.now()).then(function (r) { return r.text(); })]);
+  }).then(function (a) {
+    var s = (a[0] && a[0].page) || '', i = s.indexOf('var DATA = '), j = i < 0 ? -1 : s.indexOf('\n', i); if (j < 0) throw 0;
+    var data = s.slice(i + 11, j).replace(/;\s*$/, ''); JSON.parse(data);
+    var chk = document.getElementById('lvchk').textContent;
+    document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' +
+      '<div id="lvb" style="font:600 11.5px/1.4 system-ui,sans-serif;background:#241616;color:#F5EFEC;padding:6px 12px;text-align:center">PREVIEW · the new look with this page\'s real designs<span id="lvr" style="display:block;font-weight:400;opacity:.8">checking…</span></div>' +
+      a[1].replace('/*DATA*/null', function () { return data; }) + '<script>' + chk + '<\/script></body></html>'); document.close();
+  }).catch(function () { bad('This preview could not be loaded.'); });
+})();
+</script>
+<script type="text/plain" id="lvchk">
+// the check of the preview: every design of this page, also the ones behind a tile, is looked at on the screen as it is drawn
+setTimeout(function () {
+  var out = [], n = 0, W = document.documentElement.clientWidth;
+  function ext(el) { var r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); }
+  function card(a) { var no = a.id.slice(4), d = DATA.d.filter(function (x) { return x.no === no; })[0], C = d.m === 'C', bad = []; n++;
+    var avail = C ? [] : Object.keys(d.k).filter(function (c) { return d.k[c].length; }).map(Number).sort(function (x, y) { return x - y; });
+    var taps = [].map.call(a.querySelectorAll('.tz[data-tap]'), function (b) { return +b.dataset.tap.split(':')[1]; }).sort(function (x, y) { return x - y; }), nums = [].map.call(a.querySelectorAll('.nm button[data-tap] i'), function (b) { return +b.textContent; }).sort(function (x, y) { return x - y; });
+    if (!C && (String(taps) !== String(avail) || String(nums) !== String(avail))) bad.push('colours ' + avail + ' but strips ' + taps + ' numbers ' + nums);
+    if (C && nums.some(function (c) { return (d.z || []).indexOf(c) >= 0; })) bad.push('a finished colour has a number');
+    if (/finished|sold out|نفد/i.test(a.innerText)) bad.push('names a finished colour');
+    if (a.querySelectorAll('.med').length !== d.ph.length) bad.push('photos');
+    [].forEach.call(a.querySelectorAll('.med'), function (m) { var mr = m.getBoundingClientRect(), un = m.nextElementSibling, zs = m.querySelectorAll('.tz[data-tap]'), bs = un ? un.querySelectorAll('.nm button[data-tap]') : [], rows = {}, ci = [];
+      [].forEach.call(bs, function (b, i) { var r = b.querySelector('i').getBoundingClientRect(), cx = (r.left + r.right) / 2; ci.push(r);
+        if (!C && zs[i]) { var z = zs[i].getBoundingClientRect(); if (cx < z.left - 1 || cx > z.right + 1) bad.push('number ' + b.querySelector('i').textContent + ' not under its dress'); }
+        var s = b.querySelector('span'), e = b.querySelector('small'); if (!s) return; var a1 = ext(s), a2 = ext(e), k = Math.round(a1.top / 8); (rows[k] = rows[k] || []).push([Math.min(a1.left, a2.left), Math.max(a1.right, a2.right)]); });
+      for (var i = 1; i < ci.length; i++) if (ci[i].left < ci[i - 1].right - 0.5) bad.push('numbers overlap');
+      Object.keys(rows).forEach(function (k) { var L = rows[k].sort(function (x, y) { return x[0] - y[0]; }); for (var i = 1; i < L.length; i++) if (L[i][0] < L[i - 1][1] + 1) bad.push('lines run into each other'); });
+      [].forEach.call(m.querySelectorAll('.ph.cut i, .ph img'), function (x) { var r = x.getBoundingClientRect(); if (r.width < 8 || r.height < 40) bad.push('a photo part is missing'); }); });
+    if (bad.length) out.push('SJ-' + no + ': ' + bad.join('; '));
+  }
+  try {
+    [].forEach.call(document.querySelectorAll('article.card'), card);
+    [].forEach.call(document.querySelectorAll('[data-tile]'), function (t) { var no = t.dataset.tile; document.querySelector('[data-tile="' + no + '"]').click(); var a = document.getElementById('card' + no); if (a) card(a); else out.push('SJ-' + no + ': its tile did not open'); document.querySelector('[data-tile="' + no + '"]').click(); });
+    [].forEach.call(document.querySelectorAll('body *'), function (e) { var r = e.getBoundingClientRect(); if ((r.right > W + 1 || r.left < -1) && r.width > 0 && getComputedStyle(e).position !== 'fixed') { var q = e, clip = false; while ((q = q.parentElement)) { var o = getComputedStyle(q); if (/(auto|hidden|scroll|clip)/.test(o.overflowX) || o.position === 'fixed') { clip = true; break; } } if (!clip && out.length < 8) out.push('wider than the screen: ' + (e.id || e.className || e.tagName)); } });
+    if (document.documentElement.scrollWidth > W) out.push('the page is wider than the screen');
+  } catch (e) { out.push('check stopped: ' + e.message); }
+  window.scrollTo(0, 0);
+  var v = DATA.d.filter(function (d) { return d.v; }).length, r = document.getElementById('lvr');
+  r.textContent = (out.length ? 'CHECK ' + out.length + ' to look at: ' + out.join(' | ') : 'CHECK ok') + ' · ' + n + ' of ' + DATA.d.length + ' designs looked at · ' + document.querySelectorAll('#vids .vt').length + ' of ' + v + ' videos in the row';
+  if (out.length) r.style.color = '#ffb4a8';
+}, 1800);
+</script>
+</body></html>

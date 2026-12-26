@@ -127,6 +127,14 @@ def _ffmpeg():
     try:
         import imageio_ffmpeg; return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception: return 'ffmpeg'
+def _poster(mp4, jpg):
+    """26 Dec 2026 (the customer page shows his videos in a row on top): a small cover picture beside the film, vid/<no>.jpg, 300 px wide.
+    ffmpeg's own pick of a typical frame out of the first seconds. Never stops the job: a film without a cover shows the design's photo."""
+    try:
+        if os.path.exists(jpg) and os.path.getmtime(jpg) >= os.path.getmtime(mp4): return False
+        subprocess.run([_ffmpeg(), '-y', '-loglevel', 'error', '-ss', '1', '-i', mp4, '-vf', 'thumbnail=90,scale=300:-2', '-frames:v', '1', '-q:v', '5', jpg], check=True, timeout=120)
+        return os.path.exists(jpg)
+    except Exception: return False
 def videos(req, budget=16 * 60):
     "-> {ok, kind: 'page2-videos', made: [numbers], same: [already there], none: [the card has no video], bad: ['number: why']}"
     import time, shutil
@@ -144,7 +152,7 @@ def videos(req, budget=16 * 60):
             vs = [a for a in c.get('attachments') or [] if str(a.get('mimeType') or '').startswith('video/')]
             if not vs: none.append(no); continue
             a = vs[0]; out, mark = 'vid/%s.mp4' % no, 'vid/%s.src' % no
-            if os.path.exists(out) and os.path.exists(mark) and open(mark).read().strip() == a['id']: same.append(no); continue
+            if os.path.exists(out) and os.path.exists(mark) and open(mark).read().strip() == a['id']: same.append(no); _poster(out, out[:-4] + '.jpg'); continue
             u = str(a.get('url') or '')
             for pre in ('https://trello.com', 'https://api.trello.com'):
                 if u.startswith(pre): u = 'https://api.trello.com' + u[len(pre):]; break
@@ -156,8 +164,12 @@ def videos(req, budget=16 * 60):
                                     '-movflags', '+faststart', tmp], check=True, timeout=600)
                     if os.path.getsize(tmp) < 9_000_000: break
                 shutil.move(tmp, out)
-            open(mark, 'w').write(a['id']); made.append(no)
+            open(mark, 'w').write(a['id']); made.append(no); _poster(out, out[:-4] + '.jpg')
         except Exception as e: bad.append('%s: %s: %s' % (no, type(e).__name__, str(e)[:120]))
+    n = 0
+    for f in sorted(os.listdir('vid')):                     # films another job made (the old catalogue's) get their cover here, a few at a time
+        if n >= 12 or time.time() - t0 > budget: break
+        if f.endswith('.mp4') and not os.path.exists('vid/' + f[:-4] + '.jpg') and _poster('vid/' + f, 'vid/' + f[:-4] + '.jpg'): n += 1
     return {'ok': True, 'kind': 'page2-videos', 'made': made, 'same': same, 'none': none, 'bad': bad}
 
 # ---------- 27 Nov 2026: sharp photos (Abbas: "the picture's quality … it's very blurry in the catalog"). The pages showed the SJ Stock app's
