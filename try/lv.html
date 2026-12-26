@@ -17,7 +17,8 @@
   }).then(function (a) {
     var s = (a[0] && a[0].page) || '', i = s.indexOf('var DATA = '), j = i < 0 ? -1 : s.indexOf('\n', i); if (j < 0) throw 0;
     var data = s.slice(i + 11, j).replace(/;\s*$/, ''); JSON.parse(data);
-    window.name = s.indexOf('data-tap') >= 0 ? 'the relay already sends the new look' : 'the relay still sends the old look';
+    var rl = s.slice(0, i + 11) + '/*DATA*/null;' + s.slice(j);      // the look the relay sent, with the data taken out again
+    window.name = s.indexOf('data-tap') < 0 ? 'the relay still sends the old look' : rl === a[1] ? 'the relay sends the new look, letter for letter the tested one' : 'the relay sends the new look, but NOT letter for letter the tested one (' + rl.length + ' against ' + a[1].length + ')';
     var chk = document.getElementById('lvchk').textContent;
     document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' +
       '<div id="lvb" style="font:600 11.5px/1.4 system-ui,sans-serif;background:#241616;color:#F5EFEC;padding:6px 12px;text-align:center">PREVIEW · the new look with this page\'s real designs<span id="lvr" style="display:block;font-weight:400;opacity:.8">checking…</span></div>' +
@@ -57,7 +58,7 @@ setTimeout(function () {
   r.textContent = (out.length ? 'CHECK ' + out.length + ' to look at: ' + out.join(' | ') : 'CHECK ok') + ' · ' + n + ' of ' + DATA.d.length + ' designs looked at · ' + document.querySelectorAll('#vids .vt').length + ' of ' + v + ' videos in the row';
   if (out.length) r.style.color = '#ffb4a8';
   r.textContent += ' · ' + window.name;
-  if (/[?&]q=1/.test(location.search)) document.body.innerHTML = '<p id="lvq">' + DATA.n.replace(/[<&]/g, '') + ' · ' + r.textContent + ' · quantities of ' + new Date(DATA.at).toISOString().slice(0, 16) + 'Z · ' + window.name + '</p>';      // q=1: only the result of the check, for checking many pages
+  if (/[?&]q=1/.test(location.search)) document.body.innerHTML = '<p id="lvq">' + DATA.n.replace(/[<&]/g, '') + ' · ' + r.textContent + ' · quantities of ' + new Date(DATA.at).toISOString().slice(0, 16) + 'Z</p>';      // q=1: only the result of the check, for checking many pages
 }, 1800);
 </script>
 </body></html>
