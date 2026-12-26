@@ -133,7 +133,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-25c';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-26a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -1762,10 +1762,28 @@ function live(reqText, P) {
 // sent to customer. Every tick records who and when. Only requests signed with the shop password get in (checked above).
 // No prices are stored - only customer, designs and pieces.
 var ORD_STEPS = ['s1', 's2', 's3', 'bill', 'dn', 'sent'];
+// ORDER NUMBERS (Abbas, 26 Dec 2026: "When a PDF goes or a specific order is created, you need to also give order numbers ... Every order that we get is going to be a different number
+// in the PDF and also in SJ Stock app"). ONE series for the whole shop, given here under the script lock: an order takes the next number the first time it is saved (op add) and keeps
+// it for good, also when it is changed, completed or deleted; a number is never given twice. ONUM_LAST = the last number given (its name must NOT start with ORD_: ordList reads every
+// ORD_ value as an order). The first request after this code is deployed numbers the orders already on the list, oldest first (ordNumAll). The apps show the number as ORD-0127; the
+// answer of every orders request carries onum: 1, so the app knows it may wait for the number before a paper goes out.
+function ordNumNext(P) { var n = (+P.getProperty('ONUM_LAST') || 0) + 1; P.setProperty('ONUM_LAST', String(n)); return n; }
+function ordNumAll(P) {
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    if (P.getProperty('ONUM_LAST') != null) return;
+    var all = P.getProperties(), L = [], n = 0, m = {};
+    Object.keys(all).forEach(function (k) { if (k.indexOf('ORD_') !== 0) return; var o; try { o = JSON.parse(all[k]); } catch (e) { return; } if (!o || typeof o !== 'object' || !o.id) return; if (+o.num > n) n = +o.num; if (!o.del) L.push([k, o]); });
+    L.sort(function (a, b) { return (+a[1].created || 0) - (+b[1].created || 0) || (a[0] < b[0] ? -1 : 1); });
+    L.forEach(function (x) { if (!(+x[1].num > 0)) { x[1].num = ++n; m[x[0]] = ordText(x[1]); } });
+    m.ONUM_LAST = String(n); P.setProperties(m);
+  } finally { lock.releaseLock(); }
+}
 function orders(reqText, P) {
   var req = JSON.parse(reqText);
   if (Math.abs(Date.now() - (+req.t || 0)) > 10 * 60 * 1000) return out({ ok: false, error: 'request too old - check the phone clock' });
   var op = req.op || 'list', now = Date.now();
+  if (P.getProperty('ONUM_LAST') == null) ordNumAll(P);          // once: the orders made before the numbers
   if (op !== 'list') {
     var lock = LockService.getScriptLock(); lock.waitLock(15000);
     try {
@@ -1774,6 +1792,7 @@ function orders(reqText, P) {
       if (op === 'add') {
         var items = (Array.isArray(req.items) ? req.items : []).slice(0, 60).map(function (x) { return { no: String(x.no || '').slice(0, 20), pcs: +x.pcs || 0, c: String(x.c || '').slice(0, 120), row: String(x.row || '').slice(0, 20), loc: ({ g: 'g', o: 'o', m: 'm' })[x.loc] || '', card: hex24(x.card), ph: hex24(x.ph) }; });   // 25 Dec 2026: the line's own Trello card and photo were dropped here since the first day, so the green button's colour check (13 Dec) found no order and a sold-out design had no photo in Orders
         if (!o) o = { id: id, created: now, by: by, steps: {} };
+        if (!(+o.num > 0)) o.num = ordNumNext(P);                 // 26 Dec 2026: its own number, once, for good
         o.name = String(req.name || '').slice(0, 80); o.items = items; o.pcs = +req.pcs || 0; o.dl = String(req.dl || '').slice(0, 160); o.upd = now; o.del = 0;
         if (req.s1 && !o.steps.s1) o.steps.s1 = { by: by, t: now };
       } else if (op === 'tick') {
@@ -1786,13 +1805,13 @@ function orders(reqText, P) {
         ['gts', 'cts'].forEach(function (f) { if (req[f]) o[f] = String(req[f]).replace(/[^\d.]/g, '').slice(0, 20); });
         if (req.bill) o.bill = String(req.bill).slice(0, 30); o.upd = now;
       } else if (op === 'del') {
-        if (!o) return out({ ok: true, orders: ordList(P) });
+        if (!o) return out({ ok: true, orders: ordList(P), onum: 1 });
         o.del = now; o.delby = by; o.upd = now;
       } else return out({ ok: false, error: 'bad request' });
       P.setProperty(key, ordText(o));
     } finally { lock.releaseLock(); }
   }
-  return out({ ok: true, orders: ordList(P) });
+  return out({ ok: true, orders: ordList(P), onum: 1 });
 }
 function hex24(v) { v = String(v || ''); return /^[0-9a-f]{24}$/.test(v) ? v : ''; }
 // one saved value of the script may hold 9 KB: a very long order goes without its photos, then without its cards, never without its lines

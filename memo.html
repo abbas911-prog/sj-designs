@@ -296,6 +296,7 @@ header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate
 .ohd{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;color:var(--ink);padding:12px 14px}
 .on1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.on1 b{font-size:16px}.on1 small{color:var(--mute);font-size:12px;white-space:nowrap}
 .on2{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.on2 .ono,.ophead small .ono{font-size:inherit;font-weight:700;color:var(--ink);letter-spacing:.01em}   /* 26 Dec 2026: the order's own number */
 .obar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
 .obar i{font-style:normal;text-align:center;font-size:11px;font-weight:800;color:#b9b0a4;background:#EFE9DF;border-radius:6px;padding:3px 0}.obar i.on{background:var(--gold);color:#fff}
 .onx{display:block;font-size:12.5px;margin-top:7px;color:var(--gold);font-weight:700}.ocard.done .onx{color:#2f6b4f}
@@ -1026,7 +1027,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-26a';
+var VER = '2026-12-26b';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1095,7 +1096,7 @@ $('clr').onclick = function(){ if (!confirm('Clear this memo and start a new one
 // ---------- memo output ----------
 function orderText(){
   var name = $('name').value.trim(), d = new Date(), date = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear();
-  var lines = ['Order memo · مذكرة طلب', (name ? name + ' · ' : '') + date, ''], tp = 0;
+  var lines = ['Order memo · مذكرة طلب', (name ? name + ' · ' : '') + date + (ordNoCur() ? ' · ' + ordNoCur() : ''), ''], tp = 0;
   Object.keys(byDesign()).forEach(function(no){ var d = byNo(no), parts = []; Object.keys(byDesign()[no]).forEach(function(c){ var L = lab(state[no + ':' + c], colPcs(d, +c)); tp += L.pcs; parts.push(d.sample ? 'SAMPLE · 1 pc' : 'colour ' + c + ': ' + L.en); }); lines.push('SJ-' + shown(no) + ' — ' + parts.join(', ') + (prices[no] > 0 ? ' · ' + designPcs(no) + ' pcs × ' + prices[no] + ' AED = ' + money(designPcs(no) * prices[no]) : '')); });
   lines.push('', 'Total · الإجمالي: ' + tp + ' pcs' + (priced() ? ' · ' + money(orderAmount()) : ''));
   var dv = dlv(); if (dv.od || dv.ot) lines.push('Delivery in office · التسليم في المكتب: ' + [dv.od, dv.ot].filter(Boolean).join(' · ')); if (dv.cd || dv.ct) lines.push('Delivery to customer / cargo · التسليم للعميل / الشحن: ' + [dv.cd, dv.ct].filter(Boolean).join(' · '));
@@ -1176,13 +1177,19 @@ function cutsOf(im, n){
 }
 // 16 Dec 2026 (Abbas chose D): the godown pick list on ONE sheet - per design a block: number, ROW, a tick box per colour with its pieces,
 // and its photo on the right (chosen colours marked, the others faded); a long list simply goes on to the next sheet
+// 26 Dec 2026: the order's own number, top right of every page of its papers ("ORDER NO. · رقم الطلب  ORD-0127"); nothing is drawn while the order has none.
+// left = where the page's title ends: the words in front of the number are shortened, then left out, when they would run into it (the pick list's title is long).
+function ordNoDraw(g, no, x, y, left){ if (!no) return; g.save(); g.textAlign = 'right'; g.fillStyle = '#1C1A17'; g.font = 'bold 30px Arial'; g.fillText(no, x, y); var w = g.measureText(no).width;
+  g.fillStyle = '#6E675D'; g.font = '22px Arial'; var lx = x - w - 14, t = ['ORDER NO. · رقم الطلب', 'ORDER NO.'].filter(function(q){ return lx - g.measureText(q).width > (left || 0) + 28; })[0];
+  if (t) g.fillText(t, lx, y - 2); g.restore(); }
 async function pickPages(opt){
   var st = opt.st || state, W = 1240, H = 1754, P = 60, name = $('name').value.trim(), d = new Date(), OF = !!opt.office, RED = OF ? '#0f5c4d' : '#9a3b1e', INK = '#1C1A17', MUT = '#6E675D';
   var date = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear();
-  var bd = byDesign(st), nos = Object.keys(bd), pages = [], cv, g, y, PHX = P + 540, PHW = W - P - PHX, PHH = 240;
+  var bd = byDesign(st), nos = Object.keys(bd), pages = [], cv, g, y, PHX = P + 540, PHW = W - P - PHX, PHH = 240, ONO = ordNoCur();
   nos.forEach(function(no){ var dz0 = byNo(no); if (dz0) dz0.photos.forEach(function(p){ if (p.nums || dz0.photos.length === 1) getPhoto(p, true); }); });
   function page(){ cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); pages.push(cv);
-    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = RED; g.font = '600 26px Arial'; g.fillText(OF ? 'SJ TRADING · GET READY IN THE OFFICE · تجهيز في المكتب' : 'SJ TRADING · GODOWN PICK LIST · قائمة السحب من المستودع', P, P + 10);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = RED; g.font = '600 26px Arial'; var tt = OF ? 'SJ TRADING · GET READY IN THE OFFICE · تجهيز في المكتب' : 'SJ TRADING · GODOWN PICK LIST · قائمة السحب من المستودع'; g.fillText(tt, P, P + 10);
+    ordNoDraw(g, ONO, W - P, P + 12, P + g.measureText(tt).width);
     g.fillStyle = INK; g.font = 'bold 40px Arial'; g.fillText(name || ' ', P, P + 62); y = P + 96;
     if (pages.length === 1) { drawDelivery(g, P, y, W - 2 * P); y += 176;
       var pt = OF ? offNote(st) : pickNote(opt); g.font = '26px Arial'; var pl = wrapText(g, pt[1], W - 2 * P - 40), bh = 58 + pl.length * 34;
@@ -1224,12 +1231,13 @@ async function drawPages(opt){
   opt = opt || {}; var st = opt.st || state, PK = !!opt.pick, PR = PK ? {} : prices, PRC = !PK && priced();   // 12 Oct 2026: the godown pick list carries no prices
   var W = 1240, H = 1754, P = 60, name = $('name').value.trim(), d = new Date();
   var date = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear();
-  var pages = [], bd = byDesign(st), nos = Object.keys(bd), tp = 0;
+  var pages = [], bd = byDesign(st), nos = Object.keys(bd), tp = 0, ONO = ordNoCur();
   nos.forEach(function(no){ var dz0 = byNo(no); if (dz0) dz0.photos.forEach(function(p){ if (p.nums || dz0.photos.length === 1) getPhoto(p, true); }); });   // all memo photos start loading together, first in line
   for (var i = 0; i < nos.length; i++){
     var no = nos[i], dz = byNo(no), cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d');
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    g.fillStyle = PK ? '#9a3b1e' : '#6E675D'; g.font = '600 26px Arial'; g.fillText(PK ? 'SJ TRADING · GODOWN PICK LIST · قائمة السحب من المستودع' : 'SJ TRADING · ORDER MEMO', P, P + 10);
+    g.fillStyle = PK ? '#9a3b1e' : '#6E675D'; g.font = '600 26px Arial'; var tt = PK ? 'SJ TRADING · GODOWN PICK LIST · قائمة السحب من المستودع' : 'SJ TRADING · ORDER MEMO'; g.fillText(tt, P, P + 10);
+    ordNoDraw(g, ONO, W - P, P + 12, P + g.measureText(tt).width);
     g.fillStyle = '#1C1A17'; g.font = 'bold 40px Arial'; g.fillText(name || ' ', P, P + 62);
     g.textAlign = 'right'; g.font = '26px Arial'; g.fillStyle = '#6E675D'; g.fillText(date + '  ·  ' + (i + 1) + '/' + nos.length, W - P, P + 62); g.textAlign = 'left';
     var T = 0; if (i === 0) { T = 182; drawDelivery(g, P, P + 88, W - 2 * P);
@@ -1418,13 +1426,14 @@ $('ok').onclick = async function(){
 };
 var memoP = null, dlT = null, memoGen = 0;
 async function memoRender(){
-  var my = ++memoGen, pages = await drawPages();
+  var my = ++memoGen, ono = ordNoCur(), pages = await drawPages();
   if (my !== memoGen) return;   // a newer render (e.g. delivery time typed) started meanwhile — keep its PDF, not this older one
+  memoRender.no = ono;
   pvShow('marks', pages);
   var nm = ($('name').value.trim() || 'customer').replace(/[^A-Za-z0-9؀-ۿ]+/g, '-');
   var pdfB = await makePDF(pages); if (my !== memoGen) return;
   pdfFile = new File([pdfB], nm + '-SJ-memo.pdf', { type: 'application/pdf' });
-  $('ds').textContent = orderText().split('\n').filter(function(l){ return /^Total/.test(l); })[0] + ' · ' + pages.length + (pages.length === 1 ? ' page' : ' pages');
+  $('ds').textContent = (ono ? ono + ' · ' : '') + orderText().split('\n').filter(function(l){ return /^Total/.test(l); })[0] + ' · ' + pages.length + (pages.length === 1 ? ' page' : ' pages');
 }
 function dlChanged(){ clearTimeout(dlT); dlT = setTimeout(function(){ if (!$('done').hidden && B.mode === 'memo') memoP = memoRender(); }, 500); }
 ['od', 'ot', 'cd', 'ct'].forEach(function(k){ $('dl_' + k).addEventListener('input', dlChanged); });
@@ -1443,6 +1452,7 @@ async function grpSend1(which){
   if (which === 'c') { var oc = curOid(), pc = oc ? (gdLog()[oc + '|c'] || null) : null; if (pc && !confirm('Already sent to #customer at ' + hhmm(pc.t) + '. Send it again?')) return; }
   if (!plan.g && !plan.c) return;                   // said no to a repeat
   var oid = ordFromMemo();                          // the memo going out starts / updates its order
+  await ordNoWait(oid);                             // 26 Dec 2026: a new order's number is on its papers
   await memoSlack2(oid, plan);
   if (which === 'c' && /✓/.test($('slk').textContent)) { var L = gdLog(); L[oid + '|c'] = { t: Date.now() }; ls('sj_gdlog', JSON.stringify(L)); }
   if (/✓/.test($('slk').textContent) && oid) { drDone('od'); setTimeout(function(){ ordChat(oid, which); }, 900); }   // 20 Oct 2026: the order's chat (#godown or #customer) opens at once
@@ -1451,7 +1461,8 @@ $('sendg').onclick = function(){ grpSend('g'); };
 $('sendc').onclick = function(){ grpSend('c'); };
 $('send').onclick = async function(){
   if (memoP) await memoP; if (!pdfFile) return;
-  ordFromMemo();                                    // 10 Oct 2026: the memo going out starts its order
+  await ordNoWait(ordFromMemo(), 3500);             // 10 Oct 2026: the memo going out starts its order; 26 Dec 2026: and carries the order's number
+  if (!pdfFile) return;
   try { if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) { await navigator.share({ files: [pdfFile], text: 'Order memo' + ($('name').value.trim() ? ' · ' + $('name').value.trim() : '') }); return; } } catch(e){ if (e && e.name === 'AbortError') return; }
   var a = document.createElement('a'); a.href = URL.createObjectURL(pdfFile); a.download = pdfFile.name; a.click();
   window.open('https://wa.me/?text=' + encodeURIComponent(orderText()), '_blank');
@@ -3239,6 +3250,7 @@ async function ordCall(o){
   var j = await relayJson('orders', o, 3);
   if (!j.ok) throw new Error(j.error === 'bad request' ? 'the relay needs its new version — Abbas: Apps Script → Deploy → Manage deployments → ✎ → New version → Deploy' : (j.error || 'refused'));
   if (!Array.isArray(j.orders)) throw new Error('the relay answered without the orders');
+  ORD.nums = !!j.onum;                                                   // 26 Dec 2026: this relay gives every order its number
   if (o.op === 'list' && my < (ORD.wseq || 0)) return j;   // 20 Oct 2026: an older list answer must not wipe a tick made meanwhile
   ORD.list = j.orders; ORD.cached = false; ORD.err = ''; ordBadge(); if (CC.ord) { var co = ORD.list.filter(function(x){ return x.id === CC.ord.id; })[0]; if (co) CC.ord = co; } cKeep('sj_c_ord', function(){ return ORD.list; }); return j;
 }
@@ -3294,6 +3306,19 @@ function nmKey(x){ return String(x || '').toLowerCase().replace(/[^a-z0-9\u0600-
 // different numbers ("#20 Muhammad" and "#71 Muhammad" are two men). nmKey itself is unchanged.
 function nmBare(x){ return nmKey(String(x || '').replace(/^\s*#\s*\d+\s*/, '')); }
 function nmSame(a, b){ if (nmKey(a) === nmKey(b)) return true; var x = custNoOf(a), y = custNoOf(b), k = nmBare(a); return !!k && k === nmBare(b) && !(x && y && x !== y); }
+// 26 Dec 2026 (Abbas: "When a PDF goes or a specific order is created, you need to also give order numbers ... Every order that we get is going to be a different number in the PDF and
+// also in SJ Stock app, just somewhere there"): every order has its own number, given by the shop (the relay: one series, at the order's first save, never twice; o.num). It reads
+// ORD-0127 and stands on the order's papers (memo, godown pick list, office paper: top right), at the end of their second line in Slack, in the copied text, and on the order in the
+// Orders list and on its own screen. A NEW order gets its number the moment its first paper goes out: the order is saved first, and the memo is drawn again with the number on it
+// (ordNoWait). A relay that gives no numbers yet (no onum in its answer) is not waited for: the papers go out as before, without one.
+function ordNo(o){ var n = o ? +o.num : 0; return n > 0 ? 'ORD-' + (n < 1000 ? ('000' + n).slice(-4) : n) : ''; }
+function ordNoCur(){ var oid = curOid(), o = oid && ORD.list ? ORD.list.filter(function(x){ return x.id === oid; })[0] : null; return ordNo(o); }
+async function ordNoWait(oid, ms){   // ms = how long the paper may wait for the shop (Share PDF waits less: the phone's share sheet must still open from the same tap)
+  if (!oid) return;
+  var has = function(){ return (ORD.list || []).some(function(x){ return x.id === oid && +x.num > 0; }); };
+  if (!has() && ORD.addP && ORD.nums !== false) { try { await Promise.race([ORD.addP, new Promise(function(r){ setTimeout(r, ms || 8000); })]); } catch(e){} }
+  if (!$('done').hidden && B.mode === 'memo' && ordNoCur() !== (memoRender.no || '')) { memoP = memoRender(); await memoP; }
+}
 function curOid(name){ var oid = ls('sj_oid'); if (!oid) return '';
   var nmr = name != null ? name : $('name').value, nm = nmKey(nmr), o = ORD.list ? ORD.list.filter(function(x){ return x.id === oid; })[0] : undefined;
   if ((o && ordDone(o)) || (o && nm && nmKey(o.name) && !nmSame(o.name, nmr))) { ls('sj_oid', null); return ''; }
@@ -3353,7 +3378,7 @@ function ordDraw(){
   if (!show.length) h += '<div class="ffempty">' + (ORD.tab === 'done' ? 'No completed orders yet.' : 'No open orders. An order appears here when its memo PDF is sent.') + '</div>';
   show.forEach(function(o){
     var dn = ordDone(o), isOpen = !!ORD.open[o.id], it = o.items || [], un = ordUn(o, 'g') + ordUn(o, 'c'), br = ordBillOf(o);
-    h += '<div class="ocard' + (dn ? ' done' : '') + '"><button type="button" class="ohd" data-ot="' + esc(o.id) + '"><span class="on1"><b>' + esc(o.name || 'No name') + '</b>' + ordStat(o) + '</span><span class="on2">' + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs · ' + ordWhen(o.created) + '</span>' +
+    h += '<div class="ocard' + (dn ? ' done' : '') + '"><button type="button" class="ohd" data-ot="' + esc(o.id) + '"><span class="on1"><b>' + esc(o.name || 'No name') + '</b>' + ordStat(o) + '</span><span class="on2">' + (ordNo(o) ? '<b class="ono">' + ordNo(o) + '</b> · ' : '') + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs · ' + ordWhen(o.created) + '</span>' +
       ordSplit(o) + ordTileRow(o, true) + (dn ? '<span class="onx">✓ Complete · ' + ordWhen(o.done) + '</span>' : '') + '</button>';
     if (!dn) h += '<div class="oact">' + ordNextBtn(o) + '</div>';
     h += '<div class="olinks"><button type="button" data-oc="' + esc(o.id) + '">💬 Chat' + (un ? '<i>' + un + ' new</i>' : '') + '</button>' +
@@ -3422,8 +3447,9 @@ function ordFromMemo(){
   var allOff = !gdHas();
   var dv = dlv(), dl = [(dv.od || dv.ot) ? 'Office: ' + [dv.od, dv.ot].filter(Boolean).join(' ') : '', (dv.cd || dv.ct) ? 'Customer/cargo: ' + [dv.cd, dv.ct].filter(Boolean).join(' ') : ''].filter(Boolean).join(' · ');
   // 12 Oct 2026: step 1 ticks itself when the pick list is posted to #godown; with nothing to pick, steps 1 and 2 tick themselves ("all in office")
-  ordCall({ op: 'add', id: oid, name: $('name').value.trim(), items: items, pcs: items.reduce(function(a, x){ return a + x.pcs; }, 0), dl: dl, s1: allOff, by: me() })
-    .then(function(){ if (allOff) return ordCall({ op: 'tick', id: oid, step: 's2', on: true, by: me(), note: 'all in office' }); }).catch(function(e){ ORD.err = e.message; });
+  var addP = ordCall({ op: 'add', id: oid, name: $('name').value.trim(), items: items, pcs: items.reduce(function(a, x){ return a + x.pcs; }, 0), dl: dl, s1: allOff, by: me() });
+  ORD.addP = addP.catch(function(){});                                   // 26 Dec 2026: the paper waits for this one (ordNoWait): its answer carries the order's number
+  addP.then(function(){ if (allOff) return ordCall({ op: 'tick', id: oid, step: 's2', on: true, by: me(), note: 'all in office' }); }).catch(function(e){ ORD.err = e.message; });
   ordKeep(oid, bd).catch(function(){});
   // 20 Oct 2026: the whole order (colours, pieces, prices, where it is) kept for "Make bill" from the order screen
   try { var osn = drSnap('or'); bsCall({ op: 'put', ref: 'ORD-' + oid, type: 'or', name: osn.name || 'no name', status: 'draft', total: drWhat(), date: today(), data: JSON.stringify(osn), force: 1 }).catch(function(){}); } catch(e){}
@@ -3692,6 +3718,7 @@ async function memoSlack2(oid, plan){
   if (!RELAY) return;
   var done = [], bad = [], d = new Date(), dv = dlv(), nm = $('name').value.trim(), date = d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + d.getFullYear();
   var dlt = ((dv.od || dv.ot) ? '\nDelivery in office: ' + [dv.od, dv.ot].filter(Boolean).join(' ') : '') + ((dv.cd || dv.ct) ? '\nDelivery to customer / cargo: ' + [dv.cd, dv.ct].filter(Boolean).join(' ') : '');
+  var ONO = ordNo((ORD.list || []).filter(function(x){ return x.id === oid; })[0]); ONO = ONO ? ' · ' + ONO : '';   // 26 Dec 2026: the order's number ends the second line of its posts
   slkMsg('Sending to ' + [plan.g ? '#godown' : '', plan.c ? '#customer' : ''].filter(Boolean).join(' and ') + '…');
   async function post(to, file, text, fids){ var j = await relayJson('slackpdf2', { t: Date.now(), dev: devId(), to: to, name: file.name, text: text, pdf: await pdfB64(file), fids: fids || [] }, 2);
     if (!j.ok) throw new Error(j.error === 'bad request' ? 'the relay needs its new version (Deploy → New version)' : (j.error || 'refused')); return j; }
@@ -3699,7 +3726,7 @@ async function memoSlack2(oid, plan){
     try {
       var st = gdSel(), gs = byDesign(st), gn = Object.keys(gs), all = Object.keys(byDesign()), off = all.filter(function(no){ return !gs[no]; });
       var pages = await drawPages({ st: st, pick: true, upd: plan.upd, chg: plan.chg }), f = new File([await makePDF(pages)], (nm || 'customer').replace(/[^A-Za-z0-9؀-ۿ]+/g, '-') + '-GODOWN-pick.pdf', { type: 'application/pdf' });
-      var text = '*GODOWN PICK LIST*' + (plan.upd ? ' — *' + plan.upd + '*' : '') + ' — ' + (nm || 'no name') + '\n' + date + ' · ' + gn.length + ' of ' + all.length + (all.length === 1 ? ' design' : ' designs') + ' · ' + gn.reduce(function(a, no){ return a + designPcs(no, st); }, 0) + ' pcs' + (me() ? ' · sent by ' + me() : '') +
+      var text = '*GODOWN PICK LIST*' + (plan.upd ? ' — *' + plan.upd + '*' : '') + ' — ' + (nm || 'no name') + '\n' + date + ' · ' + gn.length + ' of ' + all.length + (all.length === 1 ? ' design' : ' designs') + ' · ' + gn.reduce(function(a, no){ return a + designPcs(no, st); }, 0) + ' pcs' + (me() ? ' · sent by ' + me() : '') + ONO +
         '\nPick: ' + gn.map(function(x){ var r = rowsFor(x, st); return 'SJ-' + shown(x) + (r ? ' (row ' + r + ')' : ''); }).join(' · ') + (off.length ? '\nAlready in office — don\'t pick: ' + off.map(function(x){ return 'SJ-' + shown(x); }).join(' · ') : '') + (plan.chg ? '\nChanges: ' + plan.chg : '') + dlt;
       var fids = GA.media.length ? await gaUpload(function(m){ slkMsg(m); }) : [];
       if (fids.length) text += '\n📎 ' + fids.length + ' attachment' + (fids.length === 1 ? '' : 's') + ' with this order';
@@ -3709,14 +3736,14 @@ async function memoSlack2(oid, plan){
   }
   if (plan.c) {
     try { var nos = Object.keys(byDesign());
-      var t2 = '*ORDER MEMO* — ' + (nm || 'no name') + '\n' + date + ' · ' + nos.length + (nos.length === 1 ? ' design' : ' designs') + ' · ' + nos.reduce(function(a, x){ return a + designPcs(x); }, 0) + ' pcs' + (me() ? ' · sent by ' + me() : '') + '\n' + nos.map(function(x){ return 'SJ-' + shown(x); }).join(' · ') + dlt;
+      var t2 = '*ORDER MEMO* — ' + (nm || 'no name') + '\n' + date + ' · ' + nos.length + (nos.length === 1 ? ' design' : ' designs') + ' · ' + nos.reduce(function(a, x){ return a + designPcs(x); }, 0) + ' pcs' + (me() ? ' · sent by ' + me() : '') + ONO + '\n' + nos.map(function(x){ return 'SJ-' + shown(x); }).join(' · ') + dlt;
       var jc = await post('customer', pdfFile, t2); if (oid && jc.ts) ordCall({ op: 'link', id: oid, cts: jc.ts }).catch(function(){}); done.push('#customer (full memo)'); plan.o = true; } catch(e){ bad.push(['c', '#customer: ' + e.message]); }
   }
   // the second paper for #customer: only what the office gets ready. Only for an order that is partly in the godown; all in one place = the full memo says it all
   var os = plan.o ? offSel() : {};
   if (plan.o && gdHas() && Object.keys(os).length) {
     try { var on = Object.keys(byDesign(os)), oa = Object.keys(byDesign()), of = new File([await makePDF(await drawPages({ st: os, pick: true, office: true }))], (nm || 'customer').replace(/[^A-Za-z0-9؀-ۿ]+/g, '-') + '-OFFICE-get-ready.pdf', { type: 'application/pdf' });
-      await post('customer', of, '*GET READY IN THE OFFICE* — ' + (nm || 'no name') + '\n' + date + ' · ' + on.length + ' of ' + oa.length + ' designs · ' + selPcs(os) + ' pcs' + (me() ? ' · sent by ' + me() : '') + '\nIn the office: ' + on.map(function(x){ return 'SJ-' + shown(x); }).join(' · ') + '\nComes from the godown: ' + Object.keys(byDesign(gdSel())).map(function(x){ return 'SJ-' + shown(x); }).join(' · ') + dlt);
+      await post('customer', of, '*GET READY IN THE OFFICE* — ' + (nm || 'no name') + '\n' + date + ' · ' + on.length + ' of ' + oa.length + ' designs · ' + selPcs(os) + ' pcs' + (me() ? ' · sent by ' + me() : '') + ONO + '\nIn the office: ' + on.map(function(x){ return 'SJ-' + shown(x); }).join(' · ') + '\nComes from the godown: ' + Object.keys(byDesign(gdSel())).map(function(x){ return 'SJ-' + shown(x); }).join(' · ') + dlt);
       done.push('#customer (office list, ' + on.length + (on.length === 1 ? ' design)' : ' designs)')); } catch(e){ bad.push(['o', '#customer office list: ' + e.message]); }
   }
   if (!bad.length) slkMsg('✓ Sent to ' + done.join(' and '), 'ok');
@@ -4770,7 +4797,7 @@ function ordTileRow(o, mini){ var all = o.items || [], it = mini ? all.slice(0, 
     return '<span data-opt="' + esc(key) + '">' + im + '<b>' + esc(shown(no)) + '</b><small>' + (x.pcs || 0) + ' pcs</small></span>'; }).join('') +
     (mini && all.length > it.length ? '<em>+' + (all.length - it.length) + '</em>' : '') + (!mini && all.length > 4 ? '<button type="button" class="oshow" data-oshow="1">' + (CC.allRows ? '▴ Show less' : 'Show all ' + all.length + ' designs ▾') + '</button>' : '') + '</' + tag + '>'; }
 function ordTiles(o){ var it = o.items || [];
-  return '<div class="ophead"><b>' + esc(o.name || 'No name') + '</b> ' + ordStat(o) + '<small>' + ordWhen(o.created) + ' · ' + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs</small></div>'; }
+  return '<div class="ophead"><b>' + esc(o.name || 'No name') + '</b> ' + ordStat(o) + '<small>' + (ordNo(o) ? '<b class="ono">' + ordNo(o) + '</b> · ' : '') + ordWhen(o.created) + ' · ' + it.length + (it.length === 1 ? ' design' : ' designs') + ' · ' + (o.pcs || 0) + ' pcs</small></div>'; }
 // 16 Dec 2026 (Abbas chose idea 2): the order screen = who + progress line + the next step + the bill + one row per design; the two chats under it;
 // every step (to untick), the big picture and Delete stay behind "⋯ All steps"
 function ordPanel(o){ var h = ordTiles(o), s = o.steps || {}, dn = ordDone(o), pvs = ordPvSrc(o), obr = ordBillOf(o);
@@ -4827,7 +4854,7 @@ async function ordBill(o, how){
   uiToast('🧾 Bill for ' + (o.name || 'this order') + ' — it is saved by itself; Continue bill from the order any time');
   if (gone.length) setTimeout(function(){ alert(gone.map(function(x){ return 'SJ-' + x.no; }).join(', ') + ' — no longer in READY. Put on the bill as typed lines (add the price).'); }, 500); }
 async function ordMkRoot(w){ var o = CC.ord; if (!o) return;
-  var txt = (w === 'g' ? '*GODOWN PICK LIST*' : '*ORDER MEMO*') + ' — ' + (o.name || 'no name') + '\n' + ordWhen(o.created) + ' · ' + (o.items || []).length + ' designs · ' + (o.pcs || 0) + ' pcs\n' + (o.items || []).map(function(x){ return 'SJ-' + x.no + (x.row ? ' (row ' + x.row + ')' : ''); }).join(' · ') + (o.dl ? '\n' + o.dl : '');
+  var txt = (w === 'g' ? '*GODOWN PICK LIST*' : '*ORDER MEMO*') + ' — ' + (o.name || 'no name') + '\n' + ordWhen(o.created) + ' · ' + (o.items || []).length + ' designs · ' + (o.pcs || 0) + ' pcs' + (ordNo(o) ? ' · ' + ordNo(o) : '') + '\n' + (o.items || []).map(function(x){ return 'SJ-' + x.no + (x.row ? ' (row ' + x.row + ')' : ''); }).join(' · ') + (o.dl ? '\n' + o.dl : '');
   try { var j = await ccCall({ op: 'mkroot', ch: w === 'g' ? 'godown' : 'customer', text: txt, rid: 'mk' + o.id + w }, 2); if (!j.ok) throw new Error(j.error);
     var lk = { op: 'link', id: o.id }; lk[w === 'g' ? 'gts' : 'cts'] = j.ts; await ordCall(lk); o[w === 'g' ? 'gts' : 'cts'] = j.ts; ordChat(o.id, w, true); }
   catch(e){ alert('Could not start the chat: ' + (/does not know|bad request/.test(e.message) ? 'the relay needs its new version' : e.message)); } }
@@ -4846,7 +4873,7 @@ function ccOpenOrder(o){ if (!o) return; navCloseAll(); $('cc').hidden = false; 
   if (o.ts) { if (!(CC.orders || []).some(function(x){ return x.ts === o.ts; })) CC.orders = [{ k: 'O' + o.ts, ts: o.ts, name: o.name, head: 'just sent', chat: 0, last: o.ts }].concat(CC.orders || []); ccChat(o.name, o.ts); uiToast('💬 This order\'s chat is open — anything you write here goes under the memo in #customer'); }
   else { ccList(); uiToast('Memo sent — its chat is in the list (tap it)'); }
   setTimeout(function(){ ccPoll(true); }, 1500); navSync(); }
-window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc, makePDF: makePDF, qrMake: qrMake, billLink: billLink, blOn: blOn, nmKey: nmKey, nmSame: nmSame, custLike: custLike, custNextNo: custNextNo, custNew: custNew };   // hooks for the headless test (t_shell.js)
+window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc, makePDF: makePDF, qrMake: qrMake, billLink: billLink, blOn: blOn, nmKey: nmKey, nmSame: nmSame, custLike: custLike, custNextNo: custNextNo, custNew: custNew, drawPages: drawPages, orderText: orderText, gdSel: gdSel, navCloseAll: navCloseAll, ordNo: ordNo };   // hooks for the headless test (t_shell.js)
 
 
 // ===== DRAFTS (Abbas, 20 Oct 2026: "when I am in the process of making a bill or order memo, give a small option beside OK that says MEMO, with two
