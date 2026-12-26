@@ -1062,7 +1062,7 @@ var MORE = {"all":[{"no":"54758","m":"S","z":[],"ph":[["6ae621912735382cf9af42cd
     for (k = 0; k < L.length; k++) { r = L[k].getBoundingClientRect(); if (r.bottom < -60 || r.top > H + 60) continue; var c = (r.top + r.height / 2) / H, t = Math.max(-1, Math.min(1, (c - 0.420) / 0.580));
       L[k].style.setProperty('--rx', (t * (t > 0 ? 10 : 5)).toFixed(2) + 'deg'); L[k].style.setProperty('--gl', (112 - c * 124).toFixed(1) + '%'); }
     L = document.querySelectorAll('#wrap .card'); for (k = 0; k < L.length; k++) { r = L[k].getBoundingClientRect(); if (r.top > H + 80 || r.bottom < 0) continue; var p = Math.max(0, Math.min(1, (H - r.top) / (H * 0.460)));
-      if (p >= 1) L[k].classList.add('in'); else { L[k].classList.remove('in'); L[k].style.setProperty('--crx', ((1 - p) * 9).toFixed(2) + 'deg'); L[k].style.setProperty('--cty', ((1 - p) * 22).toFixed(1) + 'px'); L[k].style.setProperty('--cop', (0.600 + 0.400 * p).toFixed(2)); } }
+      if (p >= 1) L[k].classList.add('in'); else { L[k].classList.remove('in'); L[k].style.setProperty('--crx', ((p - 1) * 9).toFixed(2) + 'deg');      /* its lower part lies back, never wider than the screen */ L[k].style.setProperty('--cty', ((1 - p) * 22).toFixed(1) + 'px'); L[k].style.setProperty('--cop', (0.600 + 0.400 * p).toFixed(2)); } }
     var h = $('hero3'); if (h && !h.hidden) { r = h.getBoundingClientRect(); if (r.bottom < 60) { if (H3N && h.querySelector('video')) { H3N = ''; h3Play(); } } else if (!H3N) h3Tick(); } }
   function skAsk() { if (!SKQ) SKQ = requestAnimationFrame(skTick); }
   // look around: 36 stills of the design's video on one sheet, his finger moves through them
