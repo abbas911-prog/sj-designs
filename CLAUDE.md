@@ -192,6 +192,7 @@ Memo rules (his words, short):
 - Two READY cards with one design number: the NEWEST keeps the plain number (same as the catalogue builder / stock job). Every saved key
   (memo marks, drafts, orders, bills, `d.sold`) carries its Trello card id and follows that CARD (`cardsOf` / `keyRemap`), never the number.
 - Slack returns emoji as shortcodes (`:bust_in_silhouette:`) — parse both forms.
+- In #godown, Dipu's ❤️ on a GODOWN PICK LIST post = those goods are picked and ready to be collected from the godown (Abbas, 26 Dec 2026: "who gives a heart, that means it's ready to pick up. Remember"). An order with that heart and "Goods arrived in office" not ticked is "ready at the godown", not "waiting for godown". Neither app shows it yet (the reactions come with the #godown history the relay already reads, so showing it costs no extra Slack call). What Dipu's 👍 on the same posts means is not known yet.
 - Full history: the claude.ai Project "SJTC", docs `SJ STOCK APP (order memo) - START HERE`,
   `SJ STOCK - ORDER SCREEN, CHATS, DRAFTS (20 Oct 2026)`, `SJ STOCK - RETURN BILL (19 Oct 2026)`,
   `RELAY - ONE CODE FOR ALL APPS (read before changing relay.gs)`.
