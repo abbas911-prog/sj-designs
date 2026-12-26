@@ -390,8 +390,13 @@ header{backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate
 .svk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.svk button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px;font:inherit;font-weight:700;font-size:14px}.svk button small{display:block;font-weight:400}
 .svk button.on{border-color:var(--gold);background:var(--goldbg);color:var(--gold)}
 .bcust{font-size:13px;line-height:1.45;color:var(--mute);margin:-2px 2px 10px;padding:8px 10px;background:#fff;border-radius:12px;box-shadow:var(--sh)}.bcust:empty{display:none}.bcust b{color:var(--ink)}.bcust .miss{display:block}
-#cbopen[hidden],#cb[hidden],#nc[hidden],#ncopen{display:none}
-#nc{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
+#cbopen[hidden],#cb[hidden],#nc[hidden],#ncopen,#pgs[hidden],#pgopen{display:none}
+#nc,#pgs{position:fixed;inset:0;z-index:56;background:rgba(28,26,23,.45);display:flex;align-items:flex-end;justify-content:center}
+.pgbox{background:#fff8e6;border:2px solid var(--gold);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.45}.pgbox b{color:var(--ink)}.pgbox .pgn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 2px}.pgbox .pgn span{font-weight:800;font-size:15px}.pgbox .pgc{font:800 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.22em;background:var(--ink);color:#fff;border-radius:10px;padding:8px 6px 8px 12px;direction:ltr}.pgbox small{display:block;color:var(--mute);margin-top:3px}.pgbox .new{display:inline-block;background:#1f8a4c;color:#fff;border-radius:8px;padding:1px 7px;font-size:11.5px;font-weight:800;letter-spacing:.04em;margin-right:6px}.pgbox .vbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pgbox .vbtn button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;background:var(--gold);color:#fff}.pgbox .vbtn button.sec{background:#f1ede4;color:#6b6257}
+#pgs .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(var(--navh) + 20px);max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#pgs .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#pgs .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#pgs .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700;padding:8px}
+#pgs .pgf{width:100%;height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:#fff;margin:0 0 10px}#pgs .pgnote{font-size:13px;color:var(--mute);line-height:1.45;margin:0 2px 12px}
+#pgs .pgr{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}#pgs .pgr b{font-size:15px;overflow-wrap:anywhere}#pgs .pgr small{color:var(--mute);font-size:12px;grid-column:1}#pgs .pgr .pgc{grid-row:1 / span 2;grid-column:2;font:800 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;background:var(--ink);color:#fff;border-radius:10px;padding:8px 4px 8px 10px;direction:ltr}#pgs .pgr .vbtn{grid-column:1 / -1;display:flex;gap:8px;margin-top:4px}#pgs .pgr .vbtn button{flex:1;border:0;border-radius:10px;padding:9px 8px;font:inherit;font-weight:700;font-size:13.5px;background:var(--gold);color:#fff}#pgs .pgr .vbtn button.sec{background:#f1ede4;color:#6b6257}#pgs .pgr.gone{opacity:.55}
 #nc .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:16px 12px calc(var(--navh) + 20px);max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #nc .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#nc .hd b{letter-spacing:.12em;color:var(--mute);font-size:13px}#nc .hd button{border:0;background:none;font:inherit;font-size:15px;color:var(--gold);font-weight:700;padding:8px}
 #nc .miss{color:#9a3b1e;font-size:13px}#cday{margin:0 0 14px}#cday .cdc{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:0 14px 8px;margin:0 0 12px;overflow:hidden}#cday .cdt{display:flex;justify-content:space-between;align-items:center;margin:0 -14px 6px;padding:11px 14px;font-weight:800;font-size:13px;letter-spacing:.04em;color:#fff}#cday .cdt b{font-size:17px;letter-spacing:0}#cday .cash .cdt{background:#2f6b4f}#cday .pay .cdt{background:#a8552f}#cday .bill .cdt{background:#3d4f7a}#cday .cd3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;padding:8px 0 4px}#cday .cd3 small{display:block;color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}#cday .cd3 b{font-size:17px;line-height:1.25}#cday .cd3 i{font-style:normal;font-size:13px}#cday .cd3 .g{color:#2f6b4f}#cday .cd3 .r{color:#c0392b}#cday .cdh{display:flex;align-items:center;gap:8px;margin-bottom:8px}#cday .cdh b{flex:1;text-align:center;font-size:15px}#cday .cdh button{border:0;border-radius:10px;background:#f1ece2;padding:9px 14px;font:inherit;font-weight:800;font-size:16px}#cday .cdh button:disabled{opacity:.3}#cday .cdr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}#cday .cdr small{color:var(--mute)}#cday .cdr.tot{font-weight:800;font-size:15px;border-bottom:2px solid #ddd}#cday .cdr.in b{color:#2f6b4f}#cday .cdr.out b{color:#c0392b}#cday .cds{font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--mute);margin:10px 0 0}#cdcopy{display:block;width:100%;margin-top:10px;padding:11px;border:0;border-radius:12px;background:#f1ece2;font:inherit;font-weight:700}.ncg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ncg .svtot{margin:0}.ncg .svtot b{font-size:21px}.ncg3{grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0 12px}.ncg3 .svtot b{font-size:17px}#nchand{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:14px;background:#2f6b4f;color:#fff;font:inherit;font-weight:800;font-size:16px}#nc .ncl{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:4px 12px;margin:10px 0}#nc .ncl div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}#nc .ncl div:last-child{border:0}#nc .nca{display:flex;gap:8px;flex-wrap:wrap}#nc .nca a{flex:1;text-align:center;padding:12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--ink);font-weight:700;text-decoration:none;font-size:14px}
@@ -681,6 +686,7 @@ main{padding:10px 12px calc(var(--navh) + 112px)}
 <div id="cb" hidden><div class="in"><div class="hd"><b>CUSTOMER BALANCES · أرصدة العملاء</b><button type="button" id="cbx">Close</button></div><div id="cbbody"></div></div></div>
 <datalist id="custnames"></datalist>
 <div id="sv" hidden><div class="in"><div class="hd"><b>SMALL VENDORS · موردين صغار</b><button type="button" id="svx">Close</button></div><div id="svbody"></div></div></div>
+<button type="button" id="pgopen" hidden></button><div id="pgs" hidden><div class="in"><div class="hd"><b>CUSTOMER CODES · رموز العملاء</b><button type="button" id="pgx">Close</button></div><div id="pgbody"></div></div></div>
 <button type="button" id="ncopen" hidden></button><div id="nc" hidden><div class="in"><div class="hd"><b>DAILY REPORT · تقرير اليوم</b><button type="button" id="ncx">Close</button></div><div id="ncbody"></div></div></div>
 <div id="ords" hidden><div class="in"><div class="hd"><b>ORDERS · الطلبات</b><span><button type="button" id="ordre">↻</button><button type="button" id="ordx">Close</button></span></div><div class="otabs"><button type="button" data-o="open" class="on">Open</button><button type="button" data-o="done">Complete</button></div><div id="ordbody"></div></div></div>
 <div id="cc" hidden><div class="chd"><button type="button" id="ccback">‹ Back</button><b id="cct">Customers · العملاء</b><button type="button" id="ccbell" title="Notifications">🔔</button><button type="button" id="ccre">↻</button></div><div id="cccu" hidden></div><div id="ccbody"></div><div id="ccpend"></div>
@@ -1027,7 +1033,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-26b';
+var VER = '2026-12-26c';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1309,15 +1315,17 @@ function pvShow(id, pages){ var el = $(id), old = PVU[id]; PVU[id] = []; el.inne
 // page side finds the bill by its number, checks the letters and shows that customer's page (new and cash customers too). A photo cannot be tapped,
 // so the link also goes as the words under the bill (shareMsg); a PDF gets a real tap area (cv._links -> makePDF).
 // OFF until the page side answers such a link: billlink.json on the site says {"on": 1}. One phone alone: memo.html#bl=1 (#bl=0 = off, #bl= = as the shop).
+// 26 Dec 2026, evening: the 12 letters are no longer made on the phone. The relay works them out from the bill number (a key only it has) and hands them
+// out with the confirmed number (bills op next) or when a green bill is opened (cust op page) - so a relay that cannot answer such a link yet gives no
+// letters and the bill simply goes without a link, and a bill made in Jarvis or pressed green before today has its link too. d.lkRef = the number they are for.
 var SITE = 'https://abbas911-prog.github.io/sj-designs/', BL = { on: 0, at: 0 }, BLG = null;   // BLG = the invoice the green button is sending right now
 try { BL.on = JSON.parse(ls('sj_bl') || '{}').on ? 1 : 0; } catch(e){}
 async function blLoad(){ if (Date.now() - BL.at < 5 * 60000) return; BL.at = Date.now();
   try { var r = await fetch('billlink.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; var j = await r.json(); BL.on = j && j.on ? 1 : 0; ls('sj_bl', JSON.stringify({ on: BL.on })); } catch(e){} }
 function blOn(){ var t = ls('sj_bl_try'); return t === '1' || (!!BL.on && t !== '0'); }
-function blToken(){ var C = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', s = '', a = new Uint8Array(48), i;   // 12 of 57 letters (no 0 O 1 l I) = 70 bits
-  while (s.length < 12) { try { crypto.getRandomValues(a); } catch(e){ for (i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); } for (i = 0; i < a.length && s.length < 12; i++) if (a[i] < 228) s += C[a[i] % 57]; }
-  return s; }
-function billLink(d){ return d && /^[A-Za-z0-9]{12}$/.test(d.lk || '') && /^[A-Z]{2,4}-\d{3,6}$/.test(d.ref || '') && (d.status === 'included' || BLG === d) ? SITE + 'my.html?b=' + d.ref + '.' + d.lk : ''; }
+function blHas(d){ return !!d && /^[A-Za-z0-9]{12}$/.test(d.lk || '') && d.lkRef === d.ref; }
+function blTake(d, ref, lk){ if (d && /^[A-Za-z0-9]{12}$/.test(lk || '')) { d.lk = lk; d.lkRef = ref; } }
+function billLink(d){ return blHas(d) && /^[A-Z]{2,4}-\d{3,6}$/.test(d.ref || '') && (d.status === 'included' || BLG === d) ? SITE + 'my.html?b=' + d.ref + '.' + d.lk : ''; }
 function shareMsg(k, d){ var u = k === 'inv' ? billLink(d) : ''; return shareText(k, d) + (u ? '\n\nYour own page · صفحتك الخاصة\n' + u : ''); }
 // ---- QR code of a link (byte mode, error level M, versions 1-10 = up to 213 characters), 26 Dec 2026. Returns { n: modules a side, m: Uint8Array(n * n), 1 = dark }.
 function qrMake(text){
@@ -1495,7 +1503,7 @@ function nextRef(k){ return PFX[k] + String(lastNo(k) + 1).padStart(4, '0'); }
 // 21 Oct 2026: ONE number series for the whole shop. When a bill is finalised (green button / Send) the relay confirms its number: if another phone
 // already used it, or is ahead of it, the bill moves to the next free number and says so. Offline or an older relay: the number is kept as before.
 async function bsNext(k, d){ dateFresh(k, d); if (!RELAY || !token || !d || (d.status && d.status !== 'draft')) return '';   // 5 Nov 2026: says 'kept' / 'moved', '' = no answer
-  try { var j = await bsCall({ op: 'next', type: k, ref: d.ref, name: d.name || '', date: d.date }, 1); if (!j.ok || !j.ref) return ''; if (j.ref === d.ref) return 'kept';
+  try { var j = await bsCall({ op: 'next', type: k, ref: d.ref, name: d.name || '', date: d.date }, 1); if (!j.ok || !j.ref) return ''; if (k === 'inv') blTake(d, j.ref, j.lk); if (j.ref === d.ref) return 'kept';
     var old = d.ref; keepNo(k, old); delete BS.last[old]; d.ref = j.ref; keepNo(k, j.ref); if (B[k] === d) redraw();
     uiToast(old + ' → ' + j.ref + ' · that number was already used on another phone · الرقم مستخدم'); return 'moved'; } catch(e){ return ''; } }
 function n2(v){ var x = parseFloat(String(v == null ? '' : v).replace(/[,\s]/g, '')); return isFinite(x) ? x : 0; }
@@ -1729,7 +1737,7 @@ function drawForm(){
   if (k === 'rn' && rnLocked(d)) { var dr = rnDrift(d); f.querySelectorAll('input,select,textarea,button').forEach(function(x){ if (!x.closest('.bco')) x.disabled = true; });
     if (dr) f.insertAdjacentHTML('afterbegin', '<div class="stk bad">⚠ <b>' + dr.length + ' line' + (dr.length > 1 ? 's were' : ' was') + ' typed over ' + esc(d.ref) + ', which was already shared on ' + esc(d.date || '') + '.</b><small>A new return needs its own number — this puts the lines into a NEW return (nothing is lost) and ' + esc(d.ref) + ' goes back to what it shared (' + amt(d.done.total) + '). · مرتجع جديد برقم جديد</small><div class="vbtn"><button type="button" class="vgo" data-rnmove="1">Make them a NEW return · ' + esc(nextRef('rn')) + '</button></div></div>');
     f.insertAdjacentHTML('afterbegin', '<div class="stk ok">🔒 <b>' + esc(d.ref) + ' was shared — it cannot be changed.</b><small>For more pieces back make a new return. · تم التأكيد — لا يمكن التعديل</small><div class="vbtn"><button type="button" class="vgo" data-vnew="1">＋ New return · مرتجع جديد</button></div></div>'); }
-  if (k !== 'pv') { var ni = f.querySelector('input[data-k="name"]'); if (ni) { ni.setAttribute('list', 'custnames'); ni.setAttribute('autocomplete', 'off'); } custHint(); slkPaint(k, d); if (k === 'inv') { gmarkStock(); slkAuto(k, d); } if (d.name && (d.cust === undefined || (d.cust.found && custLive(k, d) && Date.now() - (d.cust.at || 0) > 60000))) custLook(); }
+  if (k !== 'pv') { var ni = f.querySelector('input[data-k="name"]'); if (ni) { ni.setAttribute('list', 'custnames'); ni.setAttribute('autocomplete', 'off'); } custHint(); slkPaint(k, d); if (k === 'inv') { gmarkStock(); slkAuto(k, d); pgPaint(d); pgAsk(d); } if (d.name && (d.cust === undefined || (d.cust.found && custLive(k, d) && Date.now() - (d.cust.at || 0) > 60000))) custLook(); }
 }
 function row(k2, v2, cls){ return '<div class="br ' + (cls || '') + '"><span>' + k2 + '</span><span>' + amt(v2) + ' AED</span></div>'; }
 function drawDyn(){   // only the figures change while typing; the boxes being typed in are never rebuilt
@@ -1936,6 +1944,50 @@ function slkPaint(k, d){ if (B[k] !== d || B.mode !== k || (k !== 'inv' && k !==
   var el = $('slkst'); if (!el) { el = document.createElement('div'); el.id = 'slkst'; host.appendChild(el); }
   el.innerHTML = d.slk === 'ok' ? '<small>📨 Posted to ' + slkCh(k) + ' ✓</small>' : d.slk === 'busy' ? '<small>📨 Posting to ' + slkCh(k) + '…</small>'
     : '<small class="miss">⚠ Not posted to ' + slkCh(k) + ': ' + esc(d.slkErr || '') + '</small><button type="button" class="cuse" data-slk="1">📨 Post to ' + slkCh(k) + ' now</button>'; }
+// ----- THE CUSTOMER'S PAGE CODE (26 Dec 2026). Abbas: "every time my guy presses green for a new customer, above somewhere there you need to give him the
+// codes for us to know" and "mention all the codes somewhere in the vault of SJ app as well". Every customer with a green bill has his own page (Jarvis
+// builds it) and 4 numbers that open My account on it. The shop's one list of them is on the relay (cust op page / pages): a green-pressed invoice shows
+// its customer's code in a box above the green mark, on every phone - made there the moment the bill is green if he had none; the owner phone has the
+// whole list under More -> Customer codes. The code is never printed on the bill and never sent with it: it is said or sent to the customer by hand.
+var PGC = {}, PGL = { list: null, err: '', q: '' };
+function pgText(pin){ return 'Your code for My account: ' + pin + '\nرمز الدخول إلى حسابك: ' + pin; }
+async function pgCopy(txt, btn){ var was = btn ? btn.textContent : ''; try { await navigator.clipboard.writeText(txt); if (btn) { btn.textContent = 'Copied ✓'; setTimeout(function(){ btn.textContent = was; }, 1500); } else uiToast('Copied ✓'); } catch(e){ prompt('Copy:', txt); } }
+async function pgAsk(d, force){
+  if (!d || !d.ref || d.status !== 'included' || !RELAY || !token) return;
+  var k = d.ref, c = PGC[k]; if (c && (c.busy || (!force && Date.now() - c.at < (c.pin || c.cash || c.old ? 600000 : 6000)))) return;
+  PGC[k] = { at: Date.now(), busy: 1, pin: c ? c.pin : '', name: c ? c.name : '', made: c ? c.made : false, link: c ? c.link : '' };
+  try { var j = await custCall({ op: 'page', name: d.name || '', ref: d.ref, make: 1, by: me() }, 1);
+    PGC[k] = { at: Date.now(), name: j.name || d.name || '', pin: j.pin || '', made: !!j.made || !!(c && c.made), wait: !!j.wait, cash: !!j.cash, none: !!j.none, link: j.link || '' };
+    if (j.lk && !blHas(d)) { blTake(d, d.ref, j.lk); if (B.inv === d && B.mode === 'inv' && blOn()) preview(); }   // a bill pressed green before it had a link: its paper is drawn again with it
+  } catch(e){ PGC[k] = { at: Date.now(), err: e.message, old: /new version/.test(e.message) }; }
+  pgPaint(d); }
+function pgSoon(d){ var n = 0; (function go(){ if (B.inv !== d || d.status !== 'included') return; var c = PGC[d.ref]; if (c && (c.pin || c.cash || c.old)) return; pgAsk(d, true); if (++n < 6) setTimeout(go, 4000 + n * 3000); })(); }
+function pgPaint(d){ var el = $('pgst'), host = $('gmark'), c = d && PGC[d.ref];
+  if (!host || !d || B.inv !== d || B.mode !== 'inv' || d.status !== 'included' || !c || c.err || c.cash || c.none || (!c.pin && !c.wait)) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'pgst'; el.className = 'pgbox'; host.parentNode.insertBefore(el, host); }
+  el.innerHTML = c.pin ? '<div class="pgn"><span>🔑 ' + (c.made ? '<i class="new">NEW</i>' : '') + 'Page code · رمز الصفحة</span><span class="pgc" id="pgpin">' + esc(c.pin) + '</span></div><b>' + esc(c.name) + '</b>'
+      + '<small>' + (c.made ? 'His own page and this code were made with this bill. ' : '') + 'The code opens My account (his balance) on his page' + (billLink(d) ? '; the link on this bill opens the page' : '') + '. Tell it to the customer yourself — it is not on the bill. · الرمز يفتح حسابه في صفحته</small>'
+      + '<div class="vbtn"><button type="button" data-pgcopy="code">Copy the code text · نسخ</button>' + (billLink(d) ? '<button type="button" class="sec" data-pgcopy="open">Open his page from this bill · افتح الصفحة</button>' : '') + (c.link ? '<button type="button" class="sec" data-pgcopy="link">Copy his page link + code</button>' : '') + '</div>'
+    : '<b>🔑 ' + esc(c.name || d.name || 'This customer') + ': his page code is being made</b><small>It shows here in a few minutes (Jarvis on the PC sends the pages it already made first). Open this bill again then. · الرمز قيد الإعداد</small>'; }
+document.addEventListener('click', function(e){ var b = e.target.closest('[data-pgcopy]'); if (!b || !b.closest('#pgst')) return; var d = B.inv, c = d && PGC[d.ref]; if (!c || !c.pin) return; if (b.dataset.pgcopy === 'open') { var u = billLink(d); if (u) window.open(u, '_blank', 'noopener'); return; } pgCopy((b.dataset.pgcopy === 'link' && c.link ? c.link + '\n\n' : '') + pgText(c.pin), b); });
+// the owner's list: every customer who has a page, with his code and his link
+async function pgOpen(){ if (!isBoss()) return; navCloseAll(); $('pgs').hidden = false; PGL.err = ''; pgDraw();
+  try { var j = await custCall({ op: 'pages' }, 2); PGL.list = j.list || []; PGL.seeded = !!j.seeded; PGL.err = ''; } catch(e){ PGL.err = e.message; } pgDraw(); }
+function pgDraw(){ var el = $('pgbody'), L = PGL.list, q = (PGL.q || '').toLowerCase().trim();
+  if (PGL.err && !L) { el.innerHTML = '<div class="ffempty">' + (/new version/.test(PGL.err) ? 'The codes show here once the relay has its new version (Deploy → Manage deployments → ✎ → New version → Deploy).' : 'Could not read the codes: ' + esc(PGL.err)) + '</div>'; return; }
+  if (!L) { el.innerHTML = '<div class="ffempty">Reading the codes… · جارٍ التحميل</div>'; return; }
+  var S = L.filter(function(x){ return !q || String(x.name).toLowerCase().indexOf(q) >= 0 || String(x.code).indexOf(q) >= 0; });
+  el.innerHTML = '<p class="pgnote">Each customer\'s own page and the 4 numbers that open <b>My account</b> on it. A page and a code are made by themselves when a bill of his is pressed green. Only this phone (owner) sees the list.</p>'
+    + '<input class="pgf" id="pgq" placeholder="Search a name or a code · بحث" value="' + esc(PGL.q || '') + '" autocomplete="off">'
+    + (!L.length ? '<div class="ffempty">' + (PGL.seeded ? 'No customer has a page yet.' : 'No codes yet: Jarvis on the PC sends the pages it already made at its next refresh (a few minutes after the relay\'s new version).') + '</div>' : '')
+    + S.map(function(x, i){ return '<div class="pgr' + (x.gone ? ' gone' : '') + '"><b>' + esc(x.name) + '</b><span class="pgc">' + esc(x.code) + '</span><small>' + (x.gone ? 'not a customer any more · ' : '') + 'page made ' + esc(dmy(String(x.made || '').slice(0, 10))) + (x.by ? ' · ' + esc(x.by) : '') + '</small>'
+      + '<div class="vbtn"><button type="button" data-pgl="' + i + '" data-w="both">Copy link + code</button><button type="button" class="sec" data-pgl="' + i + '" data-w="open">Open his page</button></div></div>'; }).join('')
+    + (L.length && !S.length ? '<div class="ffempty">Nobody found for “' + esc(PGL.q) + '”.</div>' : '');
+  PGL.shown = S; }
+$('pgopen').onclick = pgOpen; $('pgx').onclick = function(){ $('pgs').hidden = true; };
+$('pgbody').addEventListener('input', function(e){ if (e.target.id !== 'pgq') return; PGL.q = e.target.value; var p = e.target.selectionStart; pgDraw(); var n = $('pgq'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch(x){} } });
+$('pgbody').addEventListener('click', function(e){ var b = e.target.closest('[data-pgl]'); if (!b) return; var x = (PGL.shown || [])[+b.dataset.pgl]; if (!x) return;
+  if (b.dataset.w === 'open') { window.open(x.link, '_blank', 'noopener'); return; } pgCopy(x.link + '\n\n' + pgText(x.code), b); });
 async function docShare(txt){   // 0 = the person closed the share sheet, 1 = shared, 2 = no share sheet: saved to the phone instead
   var fs = await docFiles(); window.__lastShare = fs.map(function(f){ return f.name + ' ' + f.type; });
   try { if (navigator.canShare && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, text: txt }); return 1; } } catch(e){ if (e && e.name === 'AbortError') return 0; }
@@ -1997,7 +2049,7 @@ $('dinc').onclick = async function(){
   if (s0 && s0.st === 'returned') {   // 20 Oct 2026: after Undo the same number can never take pieces again (stock.py does each number once) — before, it shared and charged but took nothing off Trello
     keepNo('inv', d.ref); var nr = nextRef('inv');
     if (!confirm(d.ref + ' was undone — its pieces went back on Trello, and one invoice number takes pieces only once.\n\nInclude it again as ' + nr + '? · أعد الفاتورة برقم جديد')) return;
-    B.inv = Object.assign({}, d, { ref: nr, status: 'draft' }); delete B.inv.lk; redraw(); stkShow(); return $('dinc').onclick(); }
+    B.inv = Object.assign({}, d, { ref: nr, status: 'draft' }); delete B.inv.lk; delete B.inv.lkRef; redraw(); stkShow(); return $('dinc').onclick(); }
   // 22 Nov 2026 (Abbas, INV-0069, screenshot of the message below: "I pressed green, it says this — fix it, and not twice in 50-50"): the message
   // claimed "pieces are already off Trello" although this phone had no proof of it. Now the green button on such a bill FINISHES it: only the
   // Trello part (and its 50-50 copy, which replaces itself — never a second one); the statement and the share are not done again.
@@ -2020,8 +2072,8 @@ $('dinc').onclick = async function(){
   if (!(await ordColCheck(d))) return;
   if (!custBefore('inv', d)) return;
   if (!(await custNew('inv', d))) return;
-  var blk = blOn();   // 26 Dec 2026: the paper that goes out carries the bill's own link (drawn before the last question, so nothing new stands between it and the share)
-  if (blk) { d.lk = d.lk || blToken(); BLG = d; var blp = false; try { blp = await previewFor('inv', d); } catch(e){} if (!blp) { BLG = null; preview(); return; } }
+  var blk = blOn() && blHas(d);   // 26 Dec 2026: the paper that goes out carries the bill's own link (drawn before the last question, so nothing new stands between it and the share); the letters came with the confirmed number
+  if (blk) { BLG = d; var blp = false; try { blp = await previewFor('inv', d); } catch(e){} if (!blp) { BLG = null; preview(); return; } }
   if (!confirm('Include ' + d.ref + ': share it' + (pcs ? ' and take ' + pcs + ' pcs off Trello?' : ' (typed lines only — nothing comes off Trello)?'))) { if (blk) { BLG = null; preview(); } return; }
   keepNo('inv', d.ref);
   if (!(await docShare(shareMsg('inv', d)))) { if (blk) { BLG = null; preview(); } return; }
@@ -2034,6 +2086,7 @@ $('dinc').onclick = async function(){
   if (!d.oid) { var so = ordForBill(d.name || $('name').value, d.ref, d); if (so) d.oid = so; }   // the order this bill belongs to (16 Dec 2026: also a bill made without opening its order)
   d.status = 'included'; BLG = null; bsSave(true, 'inv', d); drDone('bd');
   if (B.inv === d && B.mode === 'inv') drawForm();                 // 19 Nov 2026: the green mark + lock show at once
+  pgSoon(d);                                                        // 26 Dec 2026: the customer's page code, asked for once his statement line is in (a new customer exists only then)
   if (d.oid && RELAY) ordCall({ op: 'link', id: d.oid, bill: d.ref }).then(function(){ d.linked = d.ref; }).catch(function(){});   // the order's "Continue bill" opens THIS bill
   var szl = lines.slice();
   stkRun('sell');
@@ -4873,7 +4926,7 @@ function ccOpenOrder(o){ if (!o) return; navCloseAll(); $('cc').hidden = false; 
   if (o.ts) { if (!(CC.orders || []).some(function(x){ return x.ts === o.ts; })) CC.orders = [{ k: 'O' + o.ts, ts: o.ts, name: o.name, head: 'just sent', chat: 0, last: o.ts }].concat(CC.orders || []); ccChat(o.name, o.ts); uiToast('💬 This order\'s chat is open — anything you write here goes under the memo in #customer'); }
   else { ccList(); uiToast('Memo sent — its chat is in the list (tap it)'); }
   setTimeout(function(){ ccPoll(true); }, 1500); navSync(); }
-window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc, makePDF: makePDF, qrMake: qrMake, billLink: billLink, blOn: blOn, nmKey: nmKey, nmSame: nmSame, custLike: custLike, custNextNo: custNextNo, custNew: custNew, drawPages: drawPages, orderText: orderText, gdSel: gdSel, navCloseAll: navCloseAll, ordNo: ordNo };   // hooks for the headless test (t_shell.js)
+window.__sj = { ordPanel: ordPanel, bsOpen: bsOpen, ccOpenOrder: ccOpenOrder, B: function(){ return B; }, ccDraw: ccDraw, st: function(x){ if (x) state = x; return state; }, snapApply: snapApply, setMode: setMode, liveApply: liveApply, reapply: reapply, keyRemap: keyRemap, cardNo: cardNo, rnPaint: rnPaint, cashRead: cashRead, bsSnap: function(k){ return bsSnap(k); }, drSnap: drSnap, drOpen: drOpen, inv: drawInvoice, invCalc: invCalc, makePDF: makePDF, qrMake: qrMake, billLink: billLink, blOn: blOn, blHas: blHas, pgc: function(){ return PGC; }, nmKey: nmKey, nmSame: nmSame, custLike: custLike, custNextNo: custNextNo, custNew: custNew, drawPages: drawPages, orderText: orderText, gdSel: gdSel, navCloseAll: navCloseAll, ordNo: ordNo };   // hooks for the headless test (t_shell.js)
 
 
 // ===== DRAFTS (Abbas, 20 Oct 2026: "when I am in the process of making a bill or order memo, give a small option beside OK that says MEMO, with two
@@ -4931,7 +4984,7 @@ function drDone(type){ if (!DR.cur || DR.cur.type !== type) return; var ref = DR
 // WhatsApp: Stock · Memo · Chats · Orders · More. Every old button still exists (hidden) and is pressed by the bar, so nothing underneath changed.
 function uiToast(msg){ var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(uiToast.t); uiToast.t = setTimeout(function(){ t.hidden = true; }, 2600); }
 function navMemo(nd, nc){ if ($('nvm')) $('nvm').textContent = nd ? String(nd) : ''; $('bar').classList.toggle('empty', !nc); }
-function navCloseAll(){ B.cbBack = null; ['done', 'cc', 'ords', 'drs', 'more', 'today', 'mysheet', 'ff', 'dor', 'cash', 'cb', 'sv', 'nc'].forEach(function(id){ var e = $(id); if (e && !e.hidden) e.hidden = true; }); clearInterval(CC.timer); if (CC.cu) { CC.cu = null; $('cccu').hidden = true; } }
+function navCloseAll(){ B.cbBack = null; ['done', 'cc', 'ords', 'drs', 'more', 'today', 'mysheet', 'ff', 'dor', 'cash', 'cb', 'sv', 'nc', 'pgs'].forEach(function(id){ var e = $(id); if (e && !e.hidden) e.hidden = true; }); clearInterval(CC.timer); if (CC.cu) { CC.cu = null; $('cccu').hidden = true; } }
 function navSync(){ var t = !$('today').hidden ? 'today' : !$('cc').hidden ? 'chats' : !$('ords').hidden ? 'orders' : !$('done').hidden ? 'memo' : !$('more').hidden ? 'more' : 'stock'; document.querySelectorAll('#nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.nv === t); }); }
 function navGo(t){
   if (t === 'today') { if ($('today').hidden) { navCloseAll(); tdOpen(); } }
@@ -5053,6 +5106,7 @@ function moreDraw(){ var o = isOwner(), bo = isBoss(), nm = me();
     { id: 'drbtn', t: 'Drafts · مسودات', s: 'orders and bills saved half-way · open, change, carry on', i: '📝', on: true },
     { id: 'catbtn', t: 'Catalogue · كتالوج', s: 'design numbers → customer link with photos and videos', i: '📘', on: o },
     { id: 'cbopen', t: 'Customer balances · أرصدة العملاء', s: 'opening balance once · every sale and receipt continues from it', i: '👤', on: true },   // 20 Oct 2026 (Abbas): employees see the balances too
+    { id: 'pgopen', t: 'Customer codes · رموز العملاء', s: 'every customer\'s own page and his 4 numbers for My account', i: '🔑', on: bo },   // 26 Dec 2026 (Abbas: "mention all the codes somewhere in the vault of SJ app")
     { id: 'svopen', t: 'Small vendors · موردين صغار', s: 'office expenses · opening balances · kept in the cloud', i: '🏪', on: o },
     { id: 'ffbtn', t: '50·50 bills', s: 'reprice · review · MAKE BILL', i: '½', on: bo },
     { id: 'doropen', t: 'New design order', s: 'Trello card + factory Slack · instead of #order-2', i: '✂️', on: bo },

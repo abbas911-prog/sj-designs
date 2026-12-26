@@ -1,6 +1,8 @@
 // The bill's own link (26 Dec 2026). Abbas saw it on INV-0121 ("the tap is good") and the pictures of the page it opens ("Yes, go for this ... any bill
 // that has been pressed green"): a green-pressed invoice carries a QR + TAP OR SCAN left of its totals, a real tap area in the PDF, and the same link
-// as the words under the bill (a photo cannot be tapped). The link is the bill's own: my.html?b=<number>.<12 letters kept in the bill>.
+// as the words under the bill (a photo cannot be tapped). The link is the bill's own: my.html?b=<number>.<12 letters>. Since the evening of 26 Dec the
+// letters come from the relay with the confirmed number (bills op next; the real relay.gs is checked in t_pages.js and t_pgapp.js) - a relay that
+// gives none (its older version) means a bill without a link, whatever the switch says.
 // It is OFF until the page side can answer such a link (billlink.json {"on": 1}); one phone alone: memo.html#bl=1. Checks: off = a bill exactly
 // as before; on = the letters are saved in the bill, the QR on the paper is the QR of that link, the PDF has one tap area with that link and is still
 // a sound file, the words carry it; a draft, a cancelled green button and a receipt carry none. (Harness as in t_green.js.)
@@ -9,11 +11,12 @@ const DIR = path.join(__dirname, '..'), PW = 'test1234', SITE = 'https://abbas91
 function lock(obj) { const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.pbkdf2Sync(PW, salt, 1000, 32, 'sha256'); const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return { salt: salt.toString('base64'), iv: iv.toString('base64'), iter: 1000, ct: ct.toString('base64') }; }
 const cards = [{ id: 'c1', idShort: 1, list: 'r', name: 'SJ-18634 (160) colour = (2) (80/80)', attachments: [] }];
 const enc = lock({ updated: new Date().toISOString(), cards });
-const BILLS = {}, custPosts = []; let refuse = null, GATE = 0;
+const BILLS = {}, custPosts = []; let refuse = null, GATE = 0, NOLK = false;
+const LK = ref => { const C = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; return [...crypto.createHash('sha256').update('t|' + ref).digest()].slice(0, 12).map(x => C[x % 57]).join(''); };
 function relay(b) { const req = JSON.parse(b.req || '{}');
   if (b.job === 'bills') { if (req.op === 'list') return { ok: true, bills: Object.values(BILLS).map(x => Object.assign({}, x, { data: undefined })) };
     if (req.op === 'get') return BILLS[req.ref] ? Object.assign({ ok: true }, BILLS[req.ref]) : { ok: false, error: 'not saved' };
-    if (req.op === 'next') return { ok: true, ref: req.ref };
+    if (req.op === 'next') return NOLK ? { ok: true, ref: req.ref } : { ok: true, ref: req.ref, lk: req.type === 'inv' ? LK(req.ref) : '' };
     if (req.op === 'put') { BILLS[req.ref] = Object.assign({}, BILLS[req.ref] || {}, req, { updated: new Date().toISOString() }); return { ok: true, ref: req.ref, status: req.status }; }
     return { ok: true }; }
   if (b.job === 'cust') { if (req.op === 'post') { custPosts.push(req); return { ok: true, name: req.name, bal: 0, n: 1 }; } if (req.op === 'names') return { ok: true, names: ['#50 Matiullah Naif'] };
@@ -52,14 +55,14 @@ const srv = http.createServer((rq, rs) => { const u = rq.url.split('?')[0]; if (
   // 1 - the switch is off (as the site has it today): a green bill is exactly as before
   await newInv(); await pg.click('#dinc'); await pg.waitForTimeout(4500);
   const a = await look();
-  ok('1 switch off: the bill went green, no letters in it, no block, no tap area in the PDF', a.st === 'included' && !a.on && !a.lk && !saved(a.ref).lk && a.links.length === 0 && a.annots === 0 && !a.hasAnn && a.sound && a.total === 6);
+  ok('1 switch off: the bill went green, no block, no tap area in the PDF (its letters wait in the bill)', a.st === 'included' && !a.on && a.lk === LK(a.ref) && a.links.length === 0 && a.annots === 0 && !a.hasAnn && a.sound && a.total === 6);
   ok('1 switch off: the words under the bill are only "INVOICE ' + a.ref + '"', a.share && a.share.text === 'INVOICE ' + a.ref);
 
   // 2 - on for this phone: the link is the bill's own
   await pg.evaluate(() => localStorage.setItem('sj_bl_try', '1'));
   await newInv(); await pg.click('#dinc'); await pg.waitForTimeout(5000);
   const b = await look(), link = SITE + 'my.html?b=' + b.ref + '.' + b.lk;
-  ok('2 on: the bill keeps 12 letters of its own, saved with it (' + b.lk + ')', b.st === 'included' && /^[A-HJ-NP-Za-km-z2-9]{12}$/.test(b.lk) && saved(b.ref).lk === b.lk && saved(b.ref).status === 'included');
+  ok('2 on: the bill carries the 12 letters the relay gave with its number, saved with it (' + b.lk + ')', b.st === 'included' && /^[A-HJ-NP-Za-km-z2-9]{12}$/.test(b.lk) && b.lk === LK(b.ref) && saved(b.ref).lk === b.lk && saved(b.ref).lkRef === b.ref && saved(b.ref).status === 'included');
   ok('2 on: one tap area, its link is my.html?b=<number>.<letters>, left of the totals', b.links.length === 1 && b.links[0].url === link && b.links[0].x === 50 && b.links[0].w === 570 && b.links[0].x + b.links[0].w < 640);
   ok('2 on: the QR on the paper is the QR of that link, every square of it (' + (b.qr ? b.qr.same + ' of ' + b.qr.all + ', ' + b.qr.sc + ' px a square' : 'none') + ')', b.qr && b.qr.n === 37 && b.qr.same === b.qr.all && b.qr.sc === 7);
   ok('2 on: the PDF has one tap area with that link and is still a sound file (' + b.objs + ' parts, ' + JSON.stringify(b.rect) + ')', b.annots === 1 && b.uri === link && b.sound && b.total === 7 && b.objs === 6);
@@ -96,6 +99,12 @@ const srv = http.createServer((rq, rs) => { const u = rq.url.split('?')[0]; if (
   ok('6 billlink.json {"on":1} switches it on for every phone; memo.html#bl=0 keeps this phone off', on6 === true && off6.on === false && off6.t === '0' && off6.hash === '');
   await boot('#bl='); GATE = 0;
   ok('6 memo.html#bl= puts this phone back to what the shop has', (await pg.evaluate(() => localStorage.getItem('sj_bl_try'))) === null);
+
+  // 6b - a relay that gives no letters (its version before 26 Dec, evening): the bill goes green without a link, even with the switch on
+  await pg.evaluate(() => localStorage.setItem('sj_bl_try', '1')); NOLK = true; await newInv(); await pg.click('#dinc'); await pg.waitForTimeout(5000); NOLK = false;
+  const g6 = await look();
+  ok('6b no letters from the relay: green, no block, no tap area, the words are only its number', g6.st === 'included' && g6.on === true && !g6.lk && g6.links.length === 0 && g6.annots === 0 && g6.share.text === 'INVOICE ' + g6.ref);
+  await pg.evaluate(() => localStorage.removeItem('sj_bl_try'));
 
   // 7 - the QR maker itself, on a link whose QR was checked square by square against a QR library and read back by a QR reader
   const q7 = await pg.evaluate(() => { const r = window.__sj.qrMake('https://abbas911-prog.github.io/sj-designs/my.html?b=INV-0125.Ab3dE5gH1jK2'); let h = 2166136261, dark = 0; for (let i = 0; i < r.m.length; i++) { h ^= r.m[i]; h = Math.imul(h, 16777619) >>> 0; dark += r.m[i]; } return { n: r.n, v: r.v, mask: r.mask, dark, h, long: window.__sj.qrMake(new Array(215).join('x')) }; });

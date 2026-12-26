@@ -81,6 +81,7 @@ function doPost0(e) {
  if (evc.type === 'message') { var evcid = facCardOf(P, evc); if (!b.fw) facNudge(P, evcid); if (/^[0-9a-f]{24}$/.test(evcid || '') && evc.ts) { var evh = {}; evh[evcid] = String(evc.ts); facHotAdd(P, evh); } } } catch (x) {} /* 31 Oct 2026: a Slack event on a card's chat makes it hot */ try { facBump(); cE.put('FAC_EV_AT', String(Date.now()), 900); if (!P.getProperty('FAC_EVENTS_ON')) P.setProperty('FAC_EVENTS_ON', String(Date.now())); } catch (x) {} try { var evg = b.event || {}; if (evg.type === 'message' && evg.channel === (P.getProperty('ACCT_GOODS_CH') || ACCT_GOODS_CH)) GOODS_EV = true; } catch (x) {} try { var evm = b.event || {}; if (evm.type === 'message' && evm.channel === CC_CH) { var cEE = CacheService.getScriptCache(); cEE.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEE, 'CC_HIST'); var rk = ''; try { var hh = ccHist(P.getProperty('SLACK_BOT_TOKEN'), true).filter(function (m) { return m.ts === (evm.thread_ts || evm.ts); })[0]; rk = hh ? ccKey(ccName(hh.text)) : ''; } catch (x) {} ccNudge(P, rk); if (evm.thread_ts) ccNudge(P, 'O' + evm.thread_ts); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && evm.channel === GD_CH) { var cEG = CacheService.getScriptCache(); cEG.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); bigDrop(cEG, 'GD_HIST'); ccNudge(P, 'G' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } else if (evm.type === 'message' && dmIsCh(P, evm.channel)) { var cED = CacheService.getScriptCache(); cED.put('CC_EV_AT', String(Date.now()), 900); if (!P.getProperty('CC_EVENTS_ON')) P.setProperty('CC_EVENTS_ON', String(Date.now())); cED.remove('DM_HIST_' + evm.channel); ccNudge(P, 'D' + (evm.thread_ts || evm.ts)); ccNotifyScan(P, 'event'); } } catch (x) {} try { if ((b.event || {}).type === 'message') facNotifyScan(P, 'event'); } catch (x) {} try { facWarm(P, b.event || {}); } catch (x) {} return out({ ok: true }); }
     var pw = P.getProperty('MEMO_PASSWORD'), gh = P.getProperty('GH');
     if (!pw) return out({ ok: false, error: 'Relay not set up (script properties missing)' });
+    if (b.job === 'mybill') return out(pgBill(P, b.b));        // 26 Dec 2026: my.html?b=<bill>.<letters> on a customer's phone - nothing is signed, the letters are checked
     if (b.job === 'fastchk') {                                // 16 Oct 2026: the FAST LANE worker (Cloudflare) asks "is this phone key right?" - key = sha256("sjfast|" + password)
       var fcC = CacheService.getScriptCache(), fcN = +(fcC.get('FASTCHK_N') || 0); if (fcN > 30) return out({ ok: false, error: 'slow down' });
       var fk = String(b.k || ''), fcz = facClosed(P), fpwin = +P.getProperty('FAC_OWNER_PW_UNTIL') > Date.now();   // 6 Dec 2026: while the app is closed for the employees only Abbas's own key opens the fast lane
@@ -133,7 +134,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-26a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-26b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -2812,7 +2813,7 @@ function cust(reqText, P) {
   var op = req.op, owner = req.chk ? ownerOk(P, req.chk) : false; if (op === 'post') CL_RV_EV = true;   // 17 Dec 2026: a saved receipt goes into the cash at once
   try {
     var ss = custBook(P), lock = null;
-    if (op === 'post' || op === 'void' || op === 'setopen' || op === 'delcust') { lock = LockService.getScriptLock(); lock.waitLock(15000); }
+    if (op === 'post' || op === 'void' || op === 'setopen' || op === 'delcust' || op === 'pageput' || (op === 'page' && req.make)) { lock = LockService.getScriptLock(); lock.waitLock(15000); }
     try {
       if (lock) custBackup(P, ss);
       // 20 Nov 2026: what only the owner phone may do is now refused HERE, not only hidden in the app - changing a balance by an "… adjust" line,
@@ -2820,6 +2821,7 @@ function cust(reqText, P) {
       var NOOWN = 'only the owner phone can do this (owner password entered on it)';
       var L = custLoad(ss), key = custKey(req.name);
       if (op === 'names') return out({ ok: true, names: L.cs.map(function (c) { return c.name; }).sort() });
+      if (op === 'page' || op === 'pages' || op === 'pageput') return out(pgOp(P, ss, L.cs, req, owner, !!lock));   // 26 Dec 2026: each customer's page and his 4 numbers
       if (op === 'get') {
         var b = custBal(L, key, String(req.except || ''));
         if (!b) return out({ ok: true, found: false });
@@ -3457,11 +3459,158 @@ function bills(reqText, P) {
           S.appendRow([give, ty, String(req.name || '').slice(0, 80), 'draft', '', String(req.date || '').slice(0, 10), new Date().toISOString(), String(req.by || '').slice(0, 40), String(req.dev || '').slice(0, 12)]);
           if (ri >= 0 && !taken && rows[ri][3] === 'draft') S.getRange(ri + 2, 4).setValue('deleted'); }
       } finally { lockOff(lock2); }
-      return out({ ok: true, ref: give, was: ref });
+      return out({ ok: true, ref: give, was: ref, lk: ty === 'inv' ? blLk(P, give) : '' });   // 26 Dec 2026: the letters of this bill's own link
     }
     if (op === 'del') { if (idx >= 0) { S.getRange(idx + 2, 4).setValue('deleted'); acctBill(P, ref, rows[idx][1], 'deleted', '', []); if (rows[idx][1] === 'pv') { try { acctCash(P); } catch (eCd) {} } } return out({ ok: true }); }
     return out({ ok: false, error: 'the relay does not know "' + op + '" yet' });
   } catch (e) { return out({ ok: false, error: String(e.message || e).slice(0, 200) }); }
+}
+// ---------- CUSTOMER PAGES, THEIR CODES, AND THE BILL'S OWN LINK (26 Dec 2026) ----------
+// Abbas: "any bill that has been pressed green, you should directly make his page on the background with his code generated in the SJ app for us",
+// "every time my guy presses green for a new customer, above somewhere there you need to give him the codes for us to know" and
+// "mention all the codes somewhere in the vault of SJ app as well".
+// ONE LIST for the shop: the hidden tab PAGES of the customer book - KEY, CUSTOMER, PAGE (the letters of his page's address), CODE (his 4 numbers
+// for My account), FILE (his link page on the site, once it is made), MADE, BY. The PC (Jarvis, cat2.py) builds the pages; before 26 Dec only the PC
+// knew the codes. Now: a NEW page's address and code are made HERE (cust op page, make: 1 - at the green button, or when Jarvis starts a page), the PC
+// takes them from here and builds the page; the pages that were there before come in from the PC (cust op pageput, owner proof). Nothing is made here
+// before the PC has sent its own list once (PG_SEED), so a customer who already holds a code can never be given a second one.
+// THE BILL'S LINK: my.html?b=<bill number>.<12 letters>. The letters are worked out from the bill number with a key only this script has (BL_KEY,
+// made once) - nothing is kept per bill, a phone gets them with its confirmed number (bills op next) or by asking (cust op page with ref), and nobody
+// can work them out for another bill. Job mybill (no password, from the customer's phone) checks them, and that the bill is a green-pressed invoice,
+// then answers that bill as the customer sees it on his paper - no balance - and his page. My account on the page stays behind his code.
+var PG_SITE = 'https://abbas911-prog.github.io/sj-designs/';
+var PG_BAD = { '0000': 1, '1111': 1, '2222': 1, '3333': 1, '4444': 1, '5555': 1, '6666': 1, '7777': 1, '8888': 1, '9999': 1, '1234': 1, '4321': 1, '0123': 1, '1212': 1, '2580': 1 };
+function pgSheet(ss, make) {
+  var S = ss.getSheetByName('PAGES');
+  if (!S && make) { S = ss.insertSheet('PAGES'); S.getRange('A:H').setNumberFormat('@'); S.appendRow(['KEY', 'CUSTOMER', 'PAGE', 'CODE', 'FILE', 'MADE', 'BY', 'NOTE']); S.setFrozenRows(1); try { S.hideSheet(); } catch (e) {} }
+  return S;
+}
+function pgPinOf(v) { v = String(v == null ? '' : v).replace(/\D/g, ''); return v && v.length <= 4 ? ('0000' + v).slice(-4) : ''; }   // a code the sheet showed without its first 0 is still his code
+function pgRows(S) {
+  if (!S) return [];
+  return S.getDataRange().getDisplayValues().slice(1).map(function (r, i) { return { row: i + 2, key: String(r[0] || ''), name: String(r[1] || ''), t: String(r[2] || ''), pin: pgPinOf(r[3]), file: String(r[4] || ''), made: String(r[5] || ''), by: String(r[6] || '') }; })
+    .filter(function (r) { return r.key && /^[A-Za-z0-9_-]{10,40}$/.test(r.t); });
+}
+function pgBare(n) { return custKey(String(n || '').replace(/^\s*#\s*\d+\s*/, '')); }
+function pgNo(n) { var m = /^\s*#\s*(\d{1,5})(?!\d)/.exec(String(n || '')); return m ? +m[1] : 0; }
+function pgCash(n) { return /^(cash|cashcustomer|cashcustomers|cashsale|cashsales|cashbill|walkin|walkincustomer|نقدي|نقدا|نقد|كاش|زبوننقدي|عميلنقدي)$/.test(String(n || '').toLowerCase().replace(/[^a-z\u0600-\u06ff]+/g, '')); }
+// the customer a name means: his exact name; else the ONE customer who is that name with / without his number ("Umasuhaib" on an old bill = "#70 Umasuhaib").
+// Two different numbers are never one man, and a name that fits two customers fits nobody.
+function pgSame(a, b) { var x = pgNo(a), y = pgNo(b), k = pgBare(a); return !!k && k === pgBare(b) && !(x && y && x !== y); }
+function pgCust(cs, name) {
+  var k = custKey(name), c = cs.filter(function (x) { return x.key === k; })[0]; if (c) return c;
+  var m = cs.filter(function (x) { return pgSame(x.name, name); });
+  return m.length === 1 ? m[0] : null;
+}
+function pgFind(rows, c) {
+  var r = rows.filter(function (x) { return x.key === c.key; })[0]; if (r) return r;
+  var m = rows.filter(function (x) { return pgSame(x.name, c.name); });
+  return m.length === 1 ? m[0] : null;
+}
+function pgRand(n) { var b = []; while (b.length < n) b = b.concat(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + '|' + Utilities.getUuid() + '|' + Date.now() + '|' + b.length, Utilities.Charset.UTF_8)); return b.slice(0, n).map(function (x) { return x & 255; }); }
+function pgToken() { var C = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = ''; while (s.length < 14) pgRand(32).forEach(function (x) { if (x < 248 && s.length < 14) s += C.charAt(x % 62); }); return s; }
+function pgPin(used) {
+  for (var n = 0; n < 400; n++) { var b = pgRand(2), v = b[0] * 256 + b[1]; if (v >= 60000) continue; var p = ('0000' + (v % 10000)).slice(-4); if (!PG_BAD[p] && !used[p]) return p; }
+  throw new Error('no free code could be made');
+}
+function pgLink(r) { return PG_SITE + (r.file ? r.file : 'my.html?c=' + r.t); }
+// the letters of one bill's link. held = this run already has the script lock (never taken twice)
+function blKey(P, held) {
+  var k = P.getProperty('BL_KEY'); if (k) return k;
+  var lock = held ? null : LockService.getScriptLock(); if (lock) lock.waitLock(15000);
+  try { k = P.getProperty('BL_KEY'); if (!k) { k = hex(pgRand(32)); P.setProperty('BL_KEY', k); } } finally { if (lock) lock.releaseLock(); }
+  return k;
+}
+function blLk(P, ref, held) {
+  ref = String(ref || '').trim().toUpperCase(); if (!/^[A-Z]{2,4}-\d{3,6}$/.test(ref)) return '';
+  var C = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = Utilities.computeHmacSha256Signature('bl|' + ref, blKey(P, held), Utilities.Charset.UTF_8), s = '';
+  for (var i = 0; i < b.length && s.length < 12; i++) s += C.charAt((b[i] & 255) % 57);
+  return s;
+}
+function pgOp(P, ss, cs, req, owner, held) {
+  var op = req.op, NOOWN = 'only the owner phone can do this (owner password entered on it)', seeded = !!P.getProperty('PG_SEED');
+  var S = pgSheet(ss, held && ((op === 'pageput' && owner) || (op === 'page' && seeded))), rows = pgRows(S), now = new Date().toISOString();   // the tab is made by the first one who may write in it
+  function cur(r) { var c = cs.filter(function (x) { return x.key === r.key; })[0] || pgCust(cs, r.name); return c ? c.name : ''; }
+  if (op === 'pages') {                                      // the owner's list: every customer who has a page, with his code
+    if (!owner) return { ok: false, error: NOOWN };
+    return { ok: true, seeded: seeded, list: rows.map(function (r) { var n = cur(r); return { name: n || r.name, gone: n ? 0 : 1, code: r.pin, link: pgLink(r), file: r.file ? 1 : 0, made: r.made, by: r.by }; })
+      .sort(function (a, b) { return a.made < b.made ? 1 : -1; }) };
+  }
+  if (op === 'page') {                                       // one customer: his code (made now when make: 1 and he has none), and the letters of a bill's link
+    var o = { ok: true }, ref = String(req.ref || '').trim().toUpperCase(), name = String(req.name || '');
+    if (/^INV-\d{3,6}$/.test(ref)) o.lk = blLk(P, ref, held);
+    if (!name.trim()) return o;
+    if (pgCash(name)) { o.cash = true; return o; }
+    var c = pgCust(cs, name); if (!c) { o.none = true; return o; }
+    var r = pgFind(rows, c);
+    if (r && held && (r.key !== c.key || r.name !== c.name)) S.getRange(r.row, 1, 1, 2).setValues([[c.key, c.name]]);   // he got his number after his page: the list follows his name
+    if (!r && req.make) {
+      if (!seeded) { o.wait = true; return o; }               // the PC has not sent the pages it made before: nothing is made yet
+      if (!held) return o;
+      var used = {}; rows.forEach(function (x) { used[x.pin] = 1; });
+      r = { key: c.key, name: c.name, t: pgToken(), pin: pgPin(used), file: '', made: now, by: String(req.by || '').slice(0, 40) };
+      S.appendRow([r.key, r.name, r.t, r.pin, '', r.made, r.by, '']); o.made = true;
+    }
+    if (!r) { o.nopage = true; return o; }
+    o.name = c.name; o.pin = r.pin; o.madeAt = r.made;
+    if (owner) { o.t = r.t; o.link = pgLink(r); }
+    return o;
+  }
+  // pageput (the PC, owner proof): the pages the PC has, each { name: the customer's name in this book, t, pin, file, made }. A customer with no line here
+  // gets the PC's; a line that is here stays (its code is the one the shop was shown): only its FILE follows, its code with setpin (Abbas asked Jarvis for
+  // a new code) and its address with force (a page that was sent to the customer before wins over one made here by itself). The answer is the whole
+  // list, so the PC takes over what was made here.
+  if (!owner) return { ok: false, error: NOOWN };
+  var skipped = [], did = [];
+  (Array.isArray(req.rows) ? req.rows : []).slice(0, 300).forEach(function (x) {
+    var t = String((x && x.t) || ''), pin = String((x && x.pin) || ''), nm = String((x && x.name) || ''), file = String((x && x.file) || '');
+    if (!/^[A-Za-z0-9_-]{10,40}$/.test(t) || !/^\d{4}$/.test(pin) || !nm.trim() || (file && !/^my-[a-z0-9-]{1,60}\.html$/.test(file))) { skipped.push(nm || '?'); return; }
+    var c = pgCash(nm) ? null : pgCust(cs, nm); if (!c) { skipped.push(nm); return; }
+    var r = pgFind(rows, c);
+    if (!r) {
+      var made = /^\d{4}-\d\d-\d\dT/.test(String(x.made || '')) ? String(x.made).slice(0, 24) : now;
+      r = { row: 0, key: c.key, name: c.name, t: t, pin: pin, file: file, made: made, by: 'Jarvis' };
+      S.appendRow([r.key, r.name, r.t, r.pin, r.file, r.made, r.by, '']); r.row = S.getLastRow(); rows.push(r); did.push('added ' + c.name); return;
+    }
+    if (r.key !== c.key || r.name !== c.name) { S.getRange(r.row, 1, 1, 2).setValues([[c.key, c.name]]); r.key = c.key; r.name = c.name; }
+    if (r.t !== t && x.force) { S.getRange(r.row, 3).setValue(t); S.getRange(r.row, 5).setValue(file); r.t = t; r.file = file; did.push('address of ' + c.name); }
+    if (r.t === t && file && r.file !== file) { S.getRange(r.row, 5).setValue(file); r.file = file; }
+    if (r.t === t && x.setpin && r.pin !== pin) { S.getRange(r.row, 4).setValue(pin); r.pin = pin; did.push('code of ' + c.name); }
+  });
+  if (!seeded) P.setProperty('PG_SEED', now);
+  return { ok: true, did: did, skipped: skipped, rows: rows.map(function (r) { return { name: cur(r) || r.name, gone: cur(r) ? 0 : 1, t: r.t, pin: r.pin, file: r.file, made: r.made, by: r.by }; }) };
+}
+// what the customer sees of his bill on his page: what stands on his paper (designs, pieces, prices, total). Never his balance.
+function pgBillView(o, ref) {
+  var d = (o && o.d) || {}, ph = {};
+  (Array.isArray(d.sold) ? d.sold : []).forEach(function (l) { var n = String((l && l.no) || ''); if (n && l.ph && !ph[n]) ph[n] = String(l.ph); });
+  var L = (Array.isArray(o.lines) ? o.lines : []).slice(0, 80).map(function (l) { var no = String(l.no || '');
+    return { n: String(l.desc || (no ? 'SJ-' + no : '') || '').slice(0, 40), no: no.slice(0, 20), q: custNum(l.qty), r: custNum(l.rate), a: custNum(l.amount), ph: /^[0-9a-f]{24}$/.test(ph[no] || '') ? ph[no] : '' }; });
+  var sum = function (a, f) { return Math.round(a.reduce(function (s, x) { return s + f(x); }, 0) * 100) / 100; };
+  var sub = sum(L, function (l) { return l.a; }), ex = (Array.isArray(d.extras) ? d.extras : []).filter(function (e) { return e && (String(e.d || '').trim() || custNum(e.a)); }).map(function (e) { return [String(e.d || '').slice(0, 40), custNum(e.a)]; });
+  var exs = sum(ex, function (e) { return e[1]; }), disc = Math.abs(custNum(d.disc)), tax = sub + exs - disc, vat = d.vat ? Math.round(tax * 5) / 100 : 0, total = custNum(o.total);
+  var v = { ref: ref, date: String(d.date || o.date || '').slice(0, 10), pcs: sum(L, function (l) { return l.q; }), total: total, l: L };
+  if (total > 0 && Math.abs(custNum(d.paid)) >= total) v.pd = 1;                 // "Paid": the whole of this bill was paid with it (as his paper says); nothing about what he owes
+  if ((ex.length || disc || vat) && Math.abs(Math.round((tax + vat) * 100) / 100 - total) <= 0.011) { v.sub = sub; if (ex.length) v.x = ex; if (disc) v.ds = disc; if (vat) v.vat = vat; }   // the small lines only when they add up to the total on his paper
+  return v;
+}
+function pgBill(P, b) {
+  try {
+    var m = /^([A-Z]{2,4}-\d{3,6})\.([A-Za-z0-9]{12})$/.exec(String(b || '')); if (!m) return { ok: false };
+    var C = CacheService.getScriptCache(), qk = 'BLQ_' + Math.floor(Date.now() / 60000), q = +(C.get(qk) || 0); if (q >= 240) return { ok: false, busy: true }; C.put(qk, String(q + 1), 120);
+    var ref = m[1]; if (blLk(P, ref) !== m[2]) return { ok: false };
+    var ss = custBook(P), S = billsSheet(ss), n = S.getLastRow(); if (n < 2) return { ok: false };
+    var head = S.getRange(2, 1, n - 1, 4).getDisplayValues(), idx = -1; head.forEach(function (r, i) { if (r[0] === ref) idx = i; });
+    if (idx < 0 || head[idx][1] !== 'inv' || head[idx][3] !== 'included') return { ok: false };        // only a green-pressed invoice; an undone or deleted one opens nothing
+    var cells = S.getRange(idx + 2, 1, 1, 15).getDisplayValues()[0], o = JSON.parse(cells.slice(9).map(function (x) { return String(x || '').replace(/^J/, ''); }).join('') || '{}');
+    var name = String(cells[2] || (o.d || {}).name || ''), res = { ok: true, bill: pgBillView(o, ref), who: name.replace(/^\s*#\s*\d+\s*/, '').trim().slice(0, 60), page: '' };
+    if (pgCash(name)) { res.who = ''; return res; }
+    var cs = ss.getSheetByName('CUSTOMERS').getDataRange().getDisplayValues().slice(1).filter(function (r) { return !r[6]; }).map(function (r) { return { key: r[0], name: r[1] }; });
+    var c = pgCust(cs, name), row = c ? pgFind(pgRows(pgSheet(ss)), c) : null;
+    if (c) res.who = c.name.replace(/^\s*#\s*\d+\s*/, '').trim().slice(0, 60);
+    if (row && typeof catHtml === 'function') { try { res.page = catHtml(row.t, {}, P) || ''; } catch (e) { res.page = ''; } }   // his page as Jarvis keeps it on the relay (TRACK20NOV); none yet = the bill alone
+    return res;
+  } catch (e) { return { ok: false, err: 1 }; }
 }
 // 19 Oct 2026: run this ONE time from the editor (▷ Run) when the app says "Balance not checked … SpreadsheetApp … permission".
 // It opens the customer-balances sheet, so Google asks for the Sheets permission; after Allow, Deploy → New version.

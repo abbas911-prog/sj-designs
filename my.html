@@ -11,14 +11,78 @@
 // The customer's own page (the new catalogue, 22 Nov 2026). This file only fetches the page from the relay and shows it; it holds no data.
 (function () {
   var R = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec', c = (location.search.match(/[?&]c=([A-Za-z0-9_-]{10,40})/) || [])[1], m = document.getElementById('m');
-  // 26 Dec 2026: a bill's own link (the block on a green invoice of the SJ app): ?b=<bill number>.<the 12 letters kept in that bill>. The relay finds the bill,
-  // checks the letters and answers with that customer's page (the bill on top). Until the relay knows such links it answers no page: "not ready" below.
+  var SITE = 'https://abbas911-prog.github.io/sj-designs/', WA = '971562529222';
+  // 26 Dec 2026: a bill's own link (the block on a green invoice of the SJ app): ?b=<bill number>.<its 12 letters>. The relay (job mybill) checks the
+  // letters and that the bill is a green-pressed invoice, and answers the bill as it stands on the customer's paper (never his balance) and his own page.
+  // The page is shown with YOUR BILL on top; a customer whose page is not built yet, and a cash customer, see the bill alone.
   var b = c ? '' : (location.search.match(/[?&]b=([A-Z]{2,4}-[0-9]{3,6}\.[A-Za-z0-9]{12})(?:&|$)/) || [])[1];
   function bad() { m.innerHTML = 'This link is not ready. Please message us on WhatsApp.<br><span dir="rtl" lang="ar">الرابط غير جاهز · يرجى التواصل معنا عبر واتساب</span>'; }
+  function busy() { m.innerHTML = 'Please open the link again in a minute.<br><span dir="rtl" lang="ar">يرجى فتح الرابط مرة أخرى بعد دقيقة</span>'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]; }); }
+  function num(x) { x = Math.round((+x || 0) * 100) / 100; return x.toLocaleString('en-US', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function day(s) { var q = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s || '')); return q ? (+q[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+q[2] - 1] + ' ' + q[1] : esc(s); }
+  function js(o) { return JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
+  var CSS = '#sjbill{margin:14px 0 4px;font-family:var(--body,"Manrope","Helvetica Neue",Arial,sans-serif)}#sjbill .sjb-h{font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold,#B08D3C);margin:6px 2px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}'
+    + '#sjbill .sjb-h small{font-size:14px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted,#7A6663)}'
+    + '#sjbill .sjb-c{background:var(--card,#fff);border-radius:16px;box-shadow:0 4px 16px rgba(70,20,28,.10);overflow:hidden;border:1px solid var(--line,#E2D5D0)}'
+    + '#sjbill .sjb-t,#sjbill .sjb-f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px}#sjbill .sjb-t b{font-size:15px;letter-spacing:.02em}#sjbill .sjb-t span{color:var(--muted,#7A6663);font-size:13.5px}'
+    + '#sjbill .sjb-pd{display:inline-block;margin:0 0 0 8px;background:#E3F3E8;color:#1F7A43;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;letter-spacing:0}'
+    + '#sjbill .sjb-l{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line,#E2D5D0)}#sjbill .sjb-l img{width:74px;height:54px;object-fit:cover;border-radius:10px;background:var(--chip,#F3EAE6);flex:none}'
+    + '#sjbill .sjb-n{flex:1;min-width:0}#sjbill .sjb-n b{display:block;font-family:var(--display,Georgia,serif);font-weight:600;font-size:17px;overflow-wrap:anywhere}#sjbill .sjb-n span{color:var(--muted,#7A6663);font-size:13.5px;font-weight:400}'
+    + '#sjbill .sjb-l button,#sjbill .sjb-l a{flex:none;border:1.5px solid var(--act,#6B1F2C);color:var(--act,#6B1F2C);background:transparent;border-radius:16px;padding:6px 12px;font:inherit;font-weight:700;font-size:12.5px;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer}#sjbill .sjb-l button span,#sjbill .sjb-l a span{display:block;font-weight:400}'
+    + '#sjbill .sjb-x{display:flex;justify-content:space-between;padding:6px 14px;font-size:13.5px;color:var(--muted,#7A6663);border-top:1px solid var(--line,#E2D5D0)}#sjbill .sjb-x + .sjb-x{border-top:0;padding-top:0}'
+    + '#sjbill .sjb-f{border-top:1px solid var(--line,#E2D5D0);font-weight:800;font-size:16px}#sjbill .sjb-m{display:block;width:100%;border:0;border-top:1px solid var(--line,#E2D5D0);background:var(--chip,#F3EAE6);color:var(--act,#6B1F2C);font:inherit;font-weight:700;font-size:13.5px;padding:10px;cursor:pointer}'
+    + '#sjbill .sjb-more{display:none}#sjbill.all .sjb-more{display:flex}#sjbill.all .sjb-m{display:none}body.acc #sjbill{display:none!important}';
+  // the bill as a block of the page. alone = no page under it: "Order again" is a WhatsApp message; on his page it searches the design there
+  function card(B, alone, who) {
+    var L = B.l || [], h = '<div class="sjb-h"><span>Your bill</span><small dir="rtl" lang="ar">فاتورتك</small></div><div class="sjb-c"><div class="sjb-t"><b>' + esc(B.ref) + (B.pd ? '<i class="sjb-pd" style="font-style:normal">Paid · <span dir="rtl" lang="ar">مدفوع</span></i>' : '') + '</b><span>' + day(B.date) + '</span></div>';
+    L.forEach(function (l, i) {
+      var no = String(l.no || ''), nm = l.n || (no ? 'SJ-' + no : ''), q = (/^\d{3,6}/.exec(no) || [''])[0];
+      var msg = 'السلام عليكم، أريد أن أطلب ' + nm + ' مرة أخرى · I want to order ' + nm + ' again\n— ' + (who ? who + ' · ' : '') + B.ref;
+      h += '<div class="sjb-l' + (i >= 4 && L.length > 5 ? ' sjb-more' : '') + '">' + (l.ph ? '<img alt="" loading="lazy" src="' + SITE + 'thumbs/' + esc(l.ph) + '.jpg" onerror="this.remove()">' : '')
+        + '<div class="sjb-n"><b>' + esc(nm) + '</b><span>' + num(l.q) + ' pcs' + (l.r > 0 ? ' · ' + num(l.r) + ' AED' : '') + '</span></div>'
+        + (!q ? '' : alone ? '<a target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(msg) + '">Order again<span dir="rtl" lang="ar">اطلب مرة أخرى</span></a>'
+          : '<button type="button" data-again="' + esc(q) + '">Order again<span dir="rtl" lang="ar">اطلب مرة أخرى</span></button>') + '</div>';
+    });
+    if (L.length > 5) h += '<button type="button" class="sjb-m" data-all="1">Show all ' + L.length + ' designs · <span dir="rtl" lang="ar">عرض كل التصاميم</span></button>';
+    if (B.sub != null) {
+      h += '<div class="sjb-x"><span>Designs</span><span>' + num(B.sub) + '</span></div>';
+      (B.x || []).forEach(function (x) { h += '<div class="sjb-x"><span>' + esc(x[0] || 'Other') + '</span><span>' + num(x[1]) + '</span></div>'; });
+      if (B.ds) h += '<div class="sjb-x"><span>Discount · <span dir="rtl" lang="ar">خصم</span></span><span>−' + num(B.ds) + '</span></div>';
+      if (B.vat) h += '<div class="sjb-x"><span>VAT 5%</span><span>' + num(B.vat) + '</span></div>';
+    }
+    return h + '<div class="sjb-f"><span>' + num(B.pcs) + ' pcs</span><span>' + num(B.total) + ' AED</span></div></div>';
+  }
   if ((!c && !b) || !window.fetch) return bad();
-  fetch(R + (c ? '?op=cget&pg=' + c : '?op=cget&b=' + b)).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.ok || !j.page) return bad();
-    document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + j.page + '</body></html>'); document.close();
+  if (c) {
+    fetch(R + '?op=cget&pg=' + c).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.page) return bad();
+      document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' + j.page + '</body></html>'); document.close();
+    }).catch(bad);
+    return;
+  }
+  fetch(R, { method: 'POST', body: JSON.stringify({ job: 'mybill', b: b }), cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.ok || !j.bill) return j && j.busy ? busy() : bad();
+    var head = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SJ Trading</title></head><body>';
+    if (j.page) {
+      // his own page, as his own link shows it, and the bill put on top of the catalogue (the page's own code is not touched: the block is added after it ran)
+      var put = '(function(){try{var d=document.createElement("div");d.id="sjbill";d.innerHTML=' + js(card(j.bill, false, j.who)) + ';var r=document.getElementById("oldn")||document.getElementById("qf"),w=document.getElementById("wrap");'
+        + 'if(r&&r.parentNode)r.parentNode.insertBefore(d,r);else if(w)w.insertBefore(d,w.firstChild);else document.body.insertBefore(d,document.body.firstChild);'
+        + 'd.addEventListener("click",function(e){var t=e.target,a=t.closest?t.closest("[data-again]"):null,m=t.closest?t.closest("[data-all]"):null;if(m){d.className="all";return;}if(!a)return;'
+        + 'var q=document.getElementById("q"),f=document.getElementById("qf");if(!q||!f)return;q.value=a.getAttribute("data-again");var ev;try{ev=new Event("submit",{cancelable:true,bubbles:true});}catch(x){ev=document.createEvent("Event");ev.initEvent("submit",true,true);}'
+        + 'f.dispatchEvent(ev);try{f.scrollIntoView({behavior:"smooth",block:"start"});}catch(x){f.scrollIntoView();}});}catch(e){}})();';
+      document.open(); document.write(head + j.page + '<style>' + CSS + '</style><script>' + put + '<\/script></body></html>'); document.close();
+      return;
+    }
+    // no page yet (a customer whose page is still being built) or a cash bill: the bill alone
+    var note = j.who ? '<p class="nt">Your own page with our new designs is being prepared. This same link will open it.<br><span dir="rtl" lang="ar">صفحتك الخاصة مع تصاميمنا الجديدة قيد التجهيز · هذا الرابط نفسه سيفتحها</span></p>' : '';
+    var ask = 'السلام عليكم\n— ' + (j.who ? j.who + ' · ' : '') + j.bill.ref;
+    document.open(); document.write(head + '<style>*{box-sizing:border-box}html,body{margin:0}body{background:#F5EFEC;color:#241616;font-family:"Manrope","Helvetica Neue",Arial,system-ui,sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}'
+      + '.wrap{max-width:480px;margin:0 auto;padding:0 14px 60px}.tp{text-align:center;padding:26px 0 6px}.tp i{display:block;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.34em;color:#B08D3C}.tp h1{font-family:"Fraunces","Iowan Old Style",Georgia,serif;font-size:28px;line-height:1.15;margin:10px 0 0;overflow-wrap:anywhere}'
+      + '.nt{color:#7A6663;font-size:13.5px;margin:16px 2px;text-align:center}.wa{display:block;margin:18px 0 0;background:#1FA855;color:#fff;text-align:center;text-decoration:none;font-weight:800;border-radius:999px;padding:14px}' + CSS + '</style>'
+      + '<div class="wrap"><div class="tp"><i>SJ TRADING · DUBAI</i>' + (j.who ? '<h1>' + esc(j.who) + '</h1>' : '') + '</div><div id="sjbill">' + card(j.bill, true, j.who) + '</div>' + note
+      + '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(ask) + '">Ask us on WhatsApp · <span dir="rtl" lang="ar">اسألنا على واتساب</span></a></div>'
+      + '<script>document.getElementById("sjbill").addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-all]"))this.className="all";});<\/script></body></html>'); document.close();
   }).catch(bad);
 })();
 </script></body></html>
