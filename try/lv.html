@@ -55,6 +55,7 @@ setTimeout(function () {
   var v = DATA.d.filter(function (d) { return d.v; }).length, r = document.getElementById('lvr');
   r.textContent = (out.length ? 'CHECK ' + out.length + ' to look at: ' + out.join(' | ') : 'CHECK ok') + ' · ' + n + ' of ' + DATA.d.length + ' designs looked at · ' + document.querySelectorAll('#vids .vt').length + ' of ' + v + ' videos in the row';
   if (out.length) r.style.color = '#ffb4a8';
+  if (/[?&]q=1/.test(location.search)) document.body.innerHTML = '<p id="lvq">' + DATA.n.replace(/[<&]/g, '') + ' · ' + r.textContent + ' · quantities of ' + new Date(DATA.at).toISOString().slice(0, 16) + 'Z</p>';      // q=1: only the result of the check, for checking many pages
 }, 1800);
 </script>
 </body></html>
