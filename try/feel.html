@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jarvis · feel</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
+body{font:15px -apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;transition:background .25s}
+.A{--bg:#efe7d8;--card:#f8f2e6;--fg:#2b2416;--dim:#8d7f63;--key:#fbf6ec;--lip:#cdbf9f;--acc:#a8842c;--acclip:#6f5514;--accfg:#fffaf0;--line:#dccfb2;--neg:#9b3a22;--pos:#2c6b44;--hi:rgba(255,255,255,.9)}
+.B{--bg:#0b0b0c;--card:#151516;--fg:#f1e9d6;--dim:#8c8470;--key:#232325;--lip:#000;--acc:#c9a24a;--acclip:#7a5d1c;--accfg:#14100a;--line:#2e2b25;--neg:#e58a6f;--pos:#8fd0a5;--hi:rgba(255,255,255,.08)}
+.C{--bg:#0f2a22;--card:#153529;--fg:#f3ecd9;--dim:#8fae9e;--key:#1d4435;--lip:#081a14;--acc:#d2b061;--acclip:#86692a;--accfg:#16210f;--line:#285040;--neg:#f0a184;--pos:#a6e0b7;--hi:rgba(255,255,255,.1)}
+.wrap{max-width:430px;margin:0 auto;padding:14px 14px 110px}
+.sw{display:flex;gap:8px;margin-bottom:14px}.sw button{flex:1}
+h1{font:600 26px Georgia,"Times New Roman",serif;margin:6px 2px 0;letter-spacing:.01em}.sub{color:var(--dim);font-size:12.5px;margin:2px 2px 14px;letter-spacing:.08em;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 1px 0 var(--hi) inset,0 10px 24px rgba(0,0,0,.12)}
+.lab{font-size:11px;letter-spacing:.16em;color:var(--dim);font-weight:700}
+.fig{font:600 40px Georgia,serif;margin:2px 0 2px}.fig small{font:500 13px -apple-system,sans-serif;color:var(--dim)}
+.pk{color:var(--dim);font-size:12.5px;margin-bottom:14px}
+/* the key: it stands up on a lip and goes down under the finger */
+.k{appearance:none;border:1px solid var(--line);font:inherit;font-weight:700;color:var(--fg);background:var(--key);border-radius:14px;padding:14px 8px;
+ box-shadow:0 1px 0 var(--hi) inset,0 6px 0 var(--lip),0 12px 14px rgba(0,0,0,.18);transform:translateY(0);transition:transform .07s,box-shadow .07s;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.k:active,.k.dn{transform:translateY(5px);box-shadow:0 1px 0 var(--hi) inset,0 1px 0 var(--lip),0 2px 3px rgba(0,0,0,.2)}
+.k.g{background:var(--acc);color:var(--accfg);border-color:var(--acclip);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 0 var(--acclip),0 12px 14px rgba(0,0,0,.22)}
+.k.g:active,.k.g.dn{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 1px 0 var(--acclip),0 2px 3px rgba(0,0,0,.2)}
+.k.sm{padding:9px 14px;border-radius:11px;font-size:13px;box-shadow:0 1px 0 var(--hi) inset,0 4px 0 var(--lip),0 6px 8px rgba(0,0,0,.15)}.k.sm.g{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 4px 0 var(--acclip),0 6px 8px rgba(0,0,0,.2)}
+.k.sm:active,.k.sm.dn{transform:translateY(3px);box-shadow:0 1px 0 var(--lip)}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding-bottom:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0 14px;border-top:1px solid var(--line)}.row:first-of-type{border:0}.row small{display:block;color:var(--dim);font-size:12px}
+.ask{display:flex;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;color:var(--dim);box-shadow:0 3px 6px rgba(0,0,0,.18) inset}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-end;padding:8px 6px calc(10px + env(safe-area-inset-bottom));max-width:430px;margin:0 auto}
+.bar span{font-size:11px;color:var(--dim);text-align:center;width:64px;letter-spacing:.04em}.bar span i{display:block;font-style:normal;font-size:20px}.bar .on{color:var(--acc)}
+.plus{width:62px;height:62px;border-radius:31px;font-size:30px;padding:0;margin-bottom:4px}
+.note{color:var(--dim);font-size:11.5px;text-align:center;margin-top:12px}.tag{font-size:10px;color:var(--acc);letter-spacing:.1em;display:block;text-align:center;margin-top:9px}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:20px;font-weight:700;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+</style></head><body class="A"><div class=wrap>
+<div class=sw id=sw><button class="k sm g" data-l=A>Ivory</button><button class="k sm" data-l=B>Black & gold</button><button class="k sm" data-l=C>Emerald</button></div>
+<h1>Good evening, Abbas</h1><div class=sub>Monday 28 December</div>
+<div class=card><div class=lab>CASH NOW</div><div class=fig>12,345 <small>AED</small></div><div class=pk>SM 2,000 · SJ 8,345 · Factory 2,000</div>
+<div class=g2><div><button class="k neg" style="width:100%">− Expense</button></div><div><button class="k neg" style="width:100%">− Pay vendor</button></div><div><button class="k pos" id=pr style="width:100%">+ Receipt</button><span class=tag id=prt hidden>▲ PRESSED</span></div><div><button class="k pos" style="width:100%">+ Income</button></div></div></div>
+<div class=card><div class=lab>NEEDS YOU · 3</div>
+<div class=row><div><b>7 chats with new messages</b><small>Ibrahim, Muhammad, #godown</small></div><button class="k sm g">Catch up</button></div>
+<div class=row><div><b>Nasir's goods are ready</b><small>ORD-0131 · at the godown</small></div><button class="k sm">Arrived</button></div>
+<div class=row><div><b>SJ-48188 needs fabric</b><small>2 roll maroon</small></div><button class="k sm">Ordered</button></div></div>
+<div class=ask><span>Ask or find anything…</span><span>🎙</span></div>
+<div class=note>Example screen, example figures. Press the buttons.</div></div>
+<div class=bar><span class=on><i>⌂</i>Home</span><span><i>✉</i>Catch-up</span><button class="k g plus">＋</button><span><i>✂</i>Work</span><span><i>◈</i>Money</span></div><div id=toast></div>
+<script>
+var T;document.addEventListener('click',function(e){var b=e.target.closest('.k');if(!b)return;try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
+ if(b.dataset.l){document.body.className=b.dataset.l;[].forEach.call(document.querySelectorAll('#sw .k'),function(x){x.classList.toggle('g',x===b)});return}
+ var t=document.getElementById('toast');t.textContent=b.textContent.trim()+' pressed';t.style.opacity=1;clearTimeout(T);T=setTimeout(function(){t.style.opacity=0},900)});
+document.addEventListener('touchstart',function(){},{passive:true});
+</script></body></html>
