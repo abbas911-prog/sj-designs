@@ -134,7 +134,7 @@ function doPost0(e) {
 // ---------- FACTORY APP (Abbas, 12 Oct 2026: "a remote control" for the factory — one place like the memo is for the office) ----------
 // Step 1: the live ALM production cards by stage, each card's photo and fields, and "Done -> next stage" which moves the real Trello
 // card (and leaves a comment). Step 2 (the card chat = the card's Slack #cutting thread) comes next.
-var RELAY_VER = '2026-12-26b';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
+var RELAY_VER = '2026-12-30a';   // shown on relaycode.html and sent to the factory app (rv) - bump it with every relay change
 var FAC = { SAMPLES_CH: 'C09T1BGHC6L', SAMPLE_LISTS: ['65f8c9fd96d90dda4b355f0a', '65a121d2829a36ccacd05593', '68b77a221eef6fbb9a305e0e'],   // #samples-discuss (ChatGPT workspace): sample cards chat THERE, not in #cutting (Abbas 13 Oct)
   BOARD: '6527c52485d9627f63157296', LISTS: [                 // in the order Abbas wants them shown (13 Oct 2026)
   ['SAMPLES', '65f8c9fd96d90dda4b355f0a'], ['SAMPLE DONE', '65a121d2829a36ccacd05593'],
@@ -824,6 +824,52 @@ function facAttMonth(P, ym, names) {                               // one month,
 }
 function facSal(P) { var r = null; try { r = JSON.parse(P.getProperty('FAC_SAL') || 'null'); } catch (e) {} return r && typeof r === 'object' ? r : {}; }   // monthly salaries - Abbas only, never in the repo
 // Materials: a short list (FAC_MAT = [{n: name, q: quantity, u: unit, low: alert level}]) kept by the factory; "low" = q at or under the alert level.
+// 30 Dec 2026 (Abbas: "a complete whiteboard like Freeform ... I could put videos right away with photos, and zoom in, zoom out ... different cards working on each.
+// Suppose I like a design, I put it there, and we'll come to it and finish it ... build it inside, just give a small bar at the main page"): DESIGN BOARDS.
+// A board = one small JSON text the phones write whole (the things on it with their place and size, the shelf, the marks); the photos and videos themselves
+// are Slack files of the factory bot that were never posted in a channel (act files). FAC_BOARDS = the list, FBD_<id>_<k> = a board's text in pieces of
+// 4,000 letters. Every signed-in phone may read and write; only its maker or Abbas deletes one. Outside calls: 1 doorbell ring per save, 1 Slack call per added file.
+// act sig / sigget = a small letter box per board, kept 10 min in the cache (for the live session: who is in, and the two phones' connection offers).
+function facBoards(P) { var r = null; try { r = JSON.parse(P.getProperty('FAC_BOARDS') || 'null'); } catch (e) {} return Array.isArray(r) ? r : []; }
+function facBoardText(P, id, k) { var t = ''; for (var i = 0; i < k; i++) t += P.getProperty('FBD_' + id + '_' + i) || ''; return t; }
+function facBoard(P, req, who) {
+  var act = String(req.act || 'list'), id = String(req.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 16), cache = CacheService.getScriptCache(), bad = { ok: false, error: 'bad request' };
+  if (act === 'list') return { ok: true, boards: facBoards(P) };
+  if (!id) return bad;
+  var L = facBoards(P), ix = -1; L.forEach(function (b, i) { if (b.id === id) ix = i; }); var old = ix >= 0 ? L[ix] : null;
+  if (act === 'get') return old ? { ok: true, v: old.v, row: old, data: facBoardText(P, id, old.k) } : { ok: false, gone: 1, error: 'this board is not there any more' };
+  if (act === 'sigget') { var q0 = []; try { q0 = JSON.parse(cache.get('FBSIG_' + id) || '[]'); } catch (e) {} var af = +req.after || 0, w1 = facWho1(who);
+    return { ok: true, now: Date.now(), msgs: q0.filter(function (m) { return m.t > af && facWho1(m.w) !== w1; }) }; }
+  if (act === 'files') {                                     // the files the phone just sent to Slack: finished there without a channel, so only the bot holds them
+    var FT = P.getProperty('SLACK_FACTORY_TOKEN'); if (!FT) return { ok: false, error: 'the relay has no SLACK_FACTORY_TOKEN' };
+    var fids = (Array.isArray(req.fids) ? req.fids : []).map(function (f) { return String(f || '').replace(/[^A-Za-z0-9]/g, ''); }).filter(Boolean).slice(0, 10); if (!fids.length) return bad;
+    var cj = JSON.parse(ufFetch('https://slack.com/api/files.completeUploadExternal', { method: 'post', headers: { Authorization: 'Bearer ' + FT }, muteHttpExceptions: true,
+      payload: { files: JSON.stringify(fids.map(function (f) { return { id: f }; })) } }).getContentText());
+    return cj.ok ? { ok: true, fids: fids } : { ok: false, error: 'Slack said ' + cj.error };
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    L = facBoards(P); ix = -1; L.forEach(function (b, i) { if (b.id === id) ix = i; }); old = ix >= 0 ? L[ix] : null;
+    if (act === 'sig') { var q = []; try { q = JSON.parse(cache.get('FBSIG_' + id) || '[]'); } catch (e) {} var now = Date.now(), last = q.length ? q[q.length - 1].t : 0;
+      q = q.filter(function (m) { return now - m.t < 5 * 60000; }); q.push({ t: Math.max(now, last + 1), w: who, m: String(req.m || '').slice(0, 12000) });
+      while (q.length > 1 && JSON.stringify(q).length > 80000) q.shift(); cache.put('FBSIG_' + id, JSON.stringify(q), 600); }
+    else if (act === 'del') { if (!old) return { ok: true };
+      if (!facOwner(who) && facWho1(old.by) !== facWho1(who)) return { ok: false, error: 'only ' + old.by + ' or Abbas deletes this board' };
+      for (var d = 0; d < old.k; d++) P.deleteProperty('FBD_' + id + '_' + d); L.splice(ix, 1); P.setProperty('FAC_BOARDS', JSON.stringify(L)); }
+    else if (act === 'put') { var data = String(req.data || ''); if (data.length < 2 || data.length > 24000) return { ok: false, error: data.length > 24000 ? 'this board is full - take some things off it' : 'bad request' };
+      try { JSON.parse(data); } catch (e) { return bad; }
+      if (old && +req.v !== +old.v) return { ok: false, stale: 1, v: old.v, row: old, data: facBoardText(P, id, old.k) };   // the other phone saved meanwhile: this phone joins the two and sends again
+      if (!old && L.length >= 30) return { ok: false, error: '30 boards is the most - delete one you finished' };
+      var k = Math.ceil(data.length / 4000), set = {}; for (var i = 0; i < k; i++) set['FBD_' + id + '_' + i] = data.substr(i * 4000, 4000); P.setProperties(set);
+      for (var x = k; x < (old ? old.k : 0); x++) P.deleteProperty('FBD_' + id + '_' + x);
+      var row = { id: id, n: String(req.name || '').replace(/[<>]/g, '').trim().slice(0, 60) || 'Board', by: old ? old.by : who, ub: who, at: Date.now(), v: (old ? +old.v || 0 : 0) + 1, k: k,
+        c: String(req.cover || '').replace(/[^A-Za-z0-9_.\/-]/g, '').slice(0, 80), q: Math.max(0, Math.round(+req.q || 0)), m: Math.max(0, Math.round(+req.m || 0)), d: req.done ? 1 : 0 };
+      if (old) L[ix] = row; else L.unshift(row); P.setProperty('FAC_BOARDS', JSON.stringify(L)); var ans = { ok: true, v: row.v, row: row }; }
+    else return bad;
+  } finally { lock.releaseLock(); }
+  facNudge(P, 'board:' + id + (act === 'sig' ? ':s' : act === 'del' ? ':x' : ''));
+  return ans || { ok: true };
+}
 function facMat(P) { var r = null; try { r = JSON.parse(P.getProperty('FAC_MAT') || 'null'); } catch (e) {} return Array.isArray(r) ? r : []; }
 function facMatLow(P) { return facMat(P).filter(function (m) { return m.low != null && m.low !== '' && +m.q <= +m.low; }); }
 function facLate(P, rtok) {                                     // cards with a due date that is past or within 2 days, not yet READY / FINISH (Trello, cached 60 s)
@@ -1682,6 +1728,7 @@ function fac0(reqText, P) {
     }
     if (req.op === 'gsheet')                                 // 30 Nov / 1 Dec 2026 (Abbas): the AL MUTAGADED sheet's CASH BOOK, workers' tabs and SALES, as they are - every signed-in phone, read only (no way to write, whatever is sent); no outside call
       return out(req.k ? facGsTab(P, String(req.k), !!req.fresh) : facGsTabs(P, !!req.fresh));
+    if (req.op === 'board') return out(facBoard(P, req, String(req.who || '').slice(0, 40)));   // 30 Dec 2026: design boards (Home -> Design boards)
     if (req.op === 'usage') { var us = ufStat(); us.ok = true; return out(us); }   // 22 Nov 2026: outside calls counted by the relay (last 24 h, today, per hour, per source)
     if (req.op === 'mat') return out({ ok: true, items: facMat(P), low: facMatLow(P) });   // 22 Oct 2026: materials (thread, labels, elastic …)
     if (req.op === 'matset') {

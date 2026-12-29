@@ -244,6 +244,26 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 #undo{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + 12px);z-index:60;background:var(--ink);color:#fff;border-radius:14px;padding:10px 10px 12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);overflow:hidden;animation:up .2s}
 #undo[hidden]{display:none}#undo span{flex:1;font-size:15px;line-height:1.25}#undo small{display:block;font-size:12px;opacity:.75}#undo button{border:0;background:#fff;color:var(--ink);font-weight:800;border-radius:10px;padding:10px 12px;font-size:15px;flex:none}
 #undo i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:100%}#undo.run i{animation:mvbar 5s linear forwards}@keyframes mvbar{to{width:0}}body.co #undo{bottom:96px}
+/* design boards (30 Dec 2026) */
+.bdrow{display:flex;width:100%;gap:11px;align-items:center;padding:10px;border:0;background:#fff;border-radius:16px;box-shadow:var(--sh);margin-bottom:9px;font:inherit;color:var(--ink);text-align:left}.bdrow .th{width:58px;height:72px;border-radius:10px;background:var(--gold2) center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px}.bdrow b{display:block;font-size:16px}.bdrow small{color:var(--mute);font-size:12.5px}.bdrow .ok{margin-left:auto;background:#e3f3e9;color:var(--green);font-weight:700;font-size:12px;border-radius:9px;padding:4px 8px;flex:none}
+.bdnote{background:var(--gold2);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+#bdcv{flex:1;position:relative;overflow:hidden;background:#fff;background-image:radial-gradient(#d9d0c0 1.2px,transparent 1.2px);background-size:22px 22px;touch-action:none;user-select:none;-webkit-user-select:none}
+#bdw{position:absolute;left:0;top:0;transform-origin:0 0;--inv:1}
+.bi{position:absolute;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.28);background:#eee6d8;outline:calc(3px*var(--inv)) solid #fff}.bi img,.bi video{width:100%;height:100%;object-fit:cover;display:block;border-radius:6px;pointer-events:none;-webkit-user-drag:none}
+.bi.sel{outline:calc(3px*var(--inv)) solid var(--gold)}.bi .bh{position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:13px;background:var(--gold);border:3px solid #fff;transform:translate(50%,50%) scale(var(--inv))}
+.bi .bplay{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:22px;background:rgba(0,0,0,.6);color:#fff;text-align:center;line-height:44px;font-size:19px;transform:scale(var(--inv));pointer-events:none}.bi.playing .bplay{display:none}
+.bi .bmsg{position:absolute;left:4%;right:4%;top:40%;text-align:center;font-size:calc(12px*var(--inv));color:var(--mute);pointer-events:none}
+#bdm{position:absolute;left:0;top:0;z-index:9000}#bdm svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}#bdm line{stroke:#c0243f;stroke-width:3;stroke-dasharray:7 6;vector-effect:non-scaling-stroke}
+.bpin{position:absolute;width:30px;height:30px;margin:-15px;border-radius:15px;background:#c0243f;color:#fff;font-weight:700;font-size:14px;text-align:center;line-height:26px;border:2px solid #fff;box-sizing:border-box;transform:scale(var(--inv))}.bpin.sel{background:var(--gold)}.bpin.half{box-shadow:0 0 0 4px rgba(192,36,63,.3)}
+.bnote{position:absolute;transform-origin:0 0;transform:scale(var(--inv)) translate(18px,10px);background:#c0243f;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#bdhud{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:700;border-radius:9px;padding:4px 9px;pointer-events:none;z-index:5}
+#bdempty{position:absolute;left:0;right:0;top:34%;text-align:center;color:var(--mute);font-size:14px;padding:0 30px;pointer-events:none}
+#bdsel{display:flex;gap:8px;padding:8px 10px 0;background:var(--bg)}#bdsel[hidden]{display:none}#bdsel button{flex:1;border:0;border-radius:11px;padding:9px 4px;background:#fff;box-shadow:var(--sh);font:inherit;font-size:13px;font-weight:600;color:var(--ink)}#bdsel button.r{color:var(--red)}
+#bdshelf{display:flex;gap:8px;padding:8px 10px 0;overflow-x:auto;background:var(--bg)}#bdshelf button{flex:none;width:60px;border:0;background:none;padding:0;font:inherit;font-size:10.5px;color:var(--mute);text-align:center}#bdshelf i{display:block;width:60px;height:60px;border-radius:10px;background:#fff center/cover;border:1px solid var(--line);margin-bottom:2px;font-style:normal;font-size:22px;line-height:58px;overflow:hidden;position:relative}#bdshelf i img,#bdshelf i video{width:100%;height:100%;object-fit:cover;display:block}
+#bdtools{display:flex;gap:7px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}#bdtools button{flex:1;border:0;border-radius:12px;padding:8px 2px;background:#fff;box-shadow:var(--sh);font:inherit;font-size:13px;font-weight:600;color:var(--ink)}#bdtools small{display:block;font-size:10px;font-weight:500;opacity:.75}#bdtools button.on{background:var(--gold);color:#fff}#bdtools button.go{background:var(--green);color:#fff}
+.bdov{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}.bdov[hidden]{display:none}.bdov .oh{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--line)}.bdov .oh b{flex:1;font-size:17px}.bdov .oh button{border:0;background:#fff;box-shadow:var(--sh);border-radius:11px;padding:8px 12px;font:inherit}.bdov .ob{flex:1;overflow-y:auto;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
+.bdov input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:11px;padding:10px;font:inherit;background:#fff;margin-bottom:8px}.bdov .pk{display:flex;width:100%;gap:10px;align-items:center;border:0;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;font:inherit;text-align:left;color:var(--ink)}.bdov .pk i{width:38px;height:50px;border-radius:7px;background:var(--gold2) center/cover;flex:none}
+.bdov .fl{display:flex;gap:8px;align-items:center;margin-bottom:6px}.bdov .fl span{width:26px;height:26px;border-radius:13px;background:#c0243f;color:#fff;font-weight:700;font-size:13px;text-align:center;line-height:26px;flex:none}.bdov .fl input{margin:0}.bdov .big{display:block;width:100%;border:0;border-radius:13px;padding:13px;font:inherit;font-weight:700;margin-top:10px;background:var(--gold);color:#fff}.bdov .big.l{background:var(--gold2);color:var(--ink)}.bdov #bdfinpic{width:100%;border-radius:12px;background:#fff;margin-bottom:10px;max-height:38vh;object-fit:contain}
 </style>
 </head>
 <body>
@@ -314,6 +334,14 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 <div class="dfoot"><div class="seg" id="wkseg"><button data-d="7">7 d</button><button data-d="30" class="on">30 d</button><button data-d="90">90 d</button></div><button id="wkedit">✏️ Edit list · তালিকা</button></div></div>
 <div id="fac" class="dash" hidden><div class="dh"><button id="facx">‹</button><h2>🏭 Factory<small>কারখানা · attendance · late designs · stock · daily report</small></h2><button id="facrf" title="refresh">↻</button></div>
 <div class="dbody" id="facbody"><div class="empty">Loading… · লোড হচ্ছে</div></div></div>
+<div id="bds" class="dash" hidden><div class="dh"><button id="bdsx">‹</button><h2>🎨 Design boards<small>ডিজাইন বোর্ড · put a design here, finish it together</small></h2><button id="bdsnew" title="new board">＋</button></div><div class="dbody" id="bdsbody"></div></div>
+<div id="bd" class="dash" hidden><div class="dh"><button id="bdx">‹</button><h2 id="bdname">Board<small id="bdsub"></small></h2><button id="bddel" title="delete this board">🗑</button></div>
+<div id="bdcv"><div id="bdw"></div><div id="bdhud"></div><div id="bdempty" hidden>An empty board.<br>Add a photo or a video from the row below, then move it, pinch it bigger, zoom in.<br>খালি বোর্ড · নিচ থেকে ছবি বা ভিডিও যোগ করুন</div></div>
+<div id="bdsel" hidden></div><div id="bdshelf"></div>
+<div id="bdtools"><button data-t="move" class="on">✋ Move<small>সরান</small></button><button data-t="mark">👆 Mark<small>চিহ্ন</small></button><button data-t="undo">↩ Undo<small>ফেরত</small></button><button data-t="fit">⤢ Fit all<small>সব দেখুন</small></button><button data-t="fin" class="go">Finalize<small>চূড়ান্ত</small></button></div>
+<input type="file" id="bdfp" accept="image/*" multiple hidden><input type="file" id="bdfv" accept="video/*" hidden>
+<div id="bdpick" class="bdov" hidden><div class="oh"><button id="bdpickx">‹</button><b>Photo from a card · কার্ড থেকে</b></div><div class="ob"><input id="bdpickq" placeholder="Design number or words · নম্বর লিখুন" autocomplete="off"><div id="bdpickl"></div></div></div>
+<div id="bdfin" class="bdov" hidden><div class="oh"><button id="bdfinx">‹</button><b>Finalize · চূড়ান্ত</b></div><div class="ob"><img id="bdfinpic" alt=""><input id="bdfinname" maxlength="60" placeholder="Name of the sample · স্যাম্পলের নাম"><div id="bdfinl"></div><button class="big" id="bdfingo">Make the sample card · SAMPLES</button><button class="big l" id="bdfinkeep">Keep the board, decide later · পরে</button></div></div></div>
 <div id="gsh" class="dash" hidden><div class="dh"><button id="gshx">‹</button><h2>📗 Sheets<small id="gshsub">শিট · live from Google Sheets</small></h2><button id="gshrf" title="refresh">↻</button></div>
 <div class="dseg" id="gshseg"></div><div class="dbody" id="gshbody"><div class="empty">Loading… · লোড হচ্ছে</div></div></div>
 <div id="mon" class="dash" hidden><div class="dh"><button id="monx">‹</button><h2>🗓 Month<small>মাস · days · late · hours · pay</small></h2><button id="monsh" title="share">⬆️</button></div>
@@ -337,7 +365,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-26b';
+var VER = '2026-12-30a';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -695,6 +723,7 @@ var AMB = null;
 function ambHtml(){ if (!AMB || typeof AMB.b !== 'number') return ''; var n = AMB.b, t = (n < 0 ? '\u2212' : n > 0 ? '+' : '') + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
   return '<div class="hamb' + (n < 0 ? ' m' : '') + '" id="hamb"><span>AL-MU \u00B7 bills vs paid</span><b>' + t + '</b></div>'; }
 function homeDraw(){ var el = $('hm'); if (!el || !D.cards || !D.cards.length) return;
+  if (BDS && rvOk('board') && Date.now() - BDS.at > 600000) bdsLoad();   // design boards: the list for the Home row, read at most every 10 min (a save rings the doorbell)
   var hr = new Date(Date.now() + 4 * 3600000).getUTCHours(), gr = hr < 12 ? ['Good morning', 'সুপ্রভাত'] : hr < 17 ? ['Good afternoon', 'শুভ অপরাহ্ন'] : ['Good evening', 'শুভ সন্ধ্যা'], dd = new Date(Date.now() + 4 * 3600000);
   var first = String(WHO || '').trim().split(/\s+/).filter(function(w){ return !/^(md|mohd|mohammad|mohammed|muhammad)\.?$/i.test(w); })[0] || '';
   var N = homeNeeds(), ws = (WKR && WKR.workers) || [], tod = ws.reduce(function(a, w){ return a + (w.today || 0); }, 0), busy = ws.filter(function(w){ return (w.hand || []).length; }).length, free = ws.filter(function(w){ return !(w.hand || []).length && !wrole(w.name); }).length;
@@ -704,10 +733,11 @@ function homeDraw(){ var el = $('hm'); if (!el || !D.cards || !D.cards.length) r
     + '<div class="hlab">FACTORY NOW · কারখানা<b>' + act + ' design' + (act === 1 ? '' : 's') + ' in work</b></div><div class="groups" id="hgroups">' + groupsHtml(-1) + '</div>'
     + (function(){ var rs = D.cards.filter(function(c){ return lname(c.l) === 'RETURNS'; }), ru = rs.reduce(function(x, c){ return x + (unread(c) ? 1 : 0); }, 0);   // 21 Nov 2026 (Abbas: "why have you removed the return process?"): Returns is back in front - on Home and in the bottom bar
       return '<div class="hlab">RETURNS · ফেরত</div><div class="hsec" id="hret"><button class="need" data-go="returns"><div class="ic amb">↩️</div><div class="t"><b>Returns · alter pieces · sample requests</b><small>' + (rs.length ? rs.length + ' at the factory · কারখানায়' : 'Nothing at the factory · কিছু নেই') + ' · ফেরত · অল্টার · স্যাম্পল</small></div>' + (ru ? '<span class="newb">NEW ' + ru + '</span>' : '') + '<span class="n amb">' + rs.length + '</span></button></div>'; })()
+    + bdHomeHtml()   // 30 Dec 2026: design boards
     + '<div class="hlab">BOOKS · হিসাব</div><div class="hsec" id="hbooks"><button class="need" data-go="gsh"><div class="ic blue">📗</div><div class="t"><b>Sheets · live</b><small>Cash book · Workers · Sales — as in the Google Sheet · view only · শুধু দেখা</small></div><span class="n blue">›</span></button></div>'   // every phone, view only (1 Dec 2026)
     + '<div class="hlab">TODAY · আজ</div><div class="htiles"><button class="htile" data-go="work"><b style="color:var(--green)">' + (WKR ? tod : '…') + '</b><span>pcs done · আজ হয়েছে</span></button><button class="htile" data-go="work"><b>' + (WKR ? busy : '…') + '</b><span>working · কাজে</span></button><button class="htile" data-go="work"><b style="color:#c98a12">' + (WKR ? free : '…') + '</b><span>free · ফাঁকা</span></button></div>'; }
 $('hm').onclick = function(e){ var g = e.target.closest('.gp'); if (g) { groupGo(+g.dataset.g); return; } var b = e.target.closest('[data-go]'); if (!b) return; var go = b.dataset.go;
-  if (go === 'chats') setTab('chats'); else if (go === 'relaycode') window.open('relaycode.html', '_blank'); else if (go === 'uf') ufShow(); else if (go === 'gsh') gshShow(); else if (go === 'returns') setTab('returns'); else if (go === 'work') wksShow(); else facShow(go); };
+  if (go === 'chats') setTab('chats'); else if (go === 'relaycode') window.open('relaycode.html', '_blank'); else if (go === 'uf') ufShow(); else if (go === 'gsh') gshShow(); else if (go === 'bds') bdsShow(); else if (go === 'returns') setTab('returns'); else if (go === 'work') wksShow(); else facShow(go); };
 function moreDraw(){ var own = isOwner(); $('mrep').hidden = !own; $('mpeople').hidden = !own; $('mgsh').hidden = false; $('mrole').textContent = (own ? 'Owner · মালিক' : 'Factory · কারখানা') + ' · app ' + VER; $('tmore').textContent = String(WHO || '').trim().split(/\s+/).map(function(w){ return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '☰';
   var late = D.cards ? D.cards.filter(function(c){ var d = dueDays(c); return d !== null && d < 0 && !AGEOFF.test(lname(c.l)); }).length : 0; $('te-late').textContent = late ? String(late) : '';
   var ws = (WKR && WKR.workers) || []; $('tn-wk').textContent = WKR ? ws.filter(function(w){ return (w.hand || []).length; }).length + ' working · কাজে' : 'কর্মী';
@@ -1212,6 +1242,7 @@ window.addEventListener('popstate', function(){ if (VIEW.skip) { VIEW.skip = fal
   // Now Back closes the sheet and the screen under it stays (its place in the Back history is put back).
   var shs = document.querySelectorAll('.sheet:not([hidden])'); if (shs.length && !VIEW.st) { Array.prototype.forEach.call(shs, function(x){ x.hidden = true; });
     var st = !$('card').hidden ? { card: 1 } : !$('gsh').hidden ? { gsh: 1 } : !$('mon').hidden ? { mon: 1 } : !$('fac').hidden ? { fac: 1 } : !$('wks').hidden ? { wks: 1 } : null; if (st) history.pushState(st, ''); return; }
+  if (!$('bd').hidden && $('card').hidden) { bdBack(); return; } if (!$('bds').hidden && $('card').hidden) { bdsHide(); return; }
   if (!$('gsh').hidden && $('card').hidden) { gshBack(); return; } if (!$('mon').hidden && $('card').hidden) { monHide(); return; } if (!$('fac').hidden && $('card').hidden) { facHide(); return; } if (!$('wks').hidden && $('card').hidden) { wksHide(); return; } if (VIEW.st) { viewClose(true); return; } if (!$('card').hidden) closeCard(); });
 $('btrello').onclick = function(){ if (open) window.open(open.url, '_blank'); };
 // ---- 13 Oct 2026 (Abbas): edit the card's description/title, copy the card, add a new card ----
@@ -2032,6 +2063,7 @@ function liveStart(topic, force){ if (!topic || !window.EventSource) return; if 
   es.onerror = function(){ LIVE.ok = false; };
   es.onmessage = function(e){ var d = null; try { d = JSON.parse(e.data); } catch(x){} if (!d) return; LIVE.t = Date.now(); if (d.event !== 'message') return; LIVE.ok = true; liveNudge(String(d.message || '').replace(/^c=/, '')); }; }
 function liveNudge(c){ LIVE.t = Date.now();
+  if (/^board:/.test(c)) { bdRing(c.slice(6)); return; }
   if (/^s:/.test(c)) { liveSlack(c.slice(2)); return; }
   if (/^list:/.test(c)) { FAST.relAt = 0; setTimeout(function(){ load(false); }, 400); c = c.slice(5); }
   if (open && (open.id === c || !c)) { TH.force = true; thPull(); }
@@ -2089,8 +2121,8 @@ async function checkVer(){ if (busyWork()) { if (!VBUSY) VBUSY = setTimeout(func
 $('who').textContent = WHO;
 thcLoad(); oload(); setInterval(function(){ if (OUT.length && !OUTRUN) outRun(); }, 10000);
 // 24 Oct 2026: the relay tells its version (rv); the app shows it under More and refuses a button the deployed relay does not know yet
-var RV_LATEST = '2026-12-26b';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
-var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b', close: '2026-12-06a', letin: '2026-12-07a' };
+var RV_LATEST = '2026-12-30a';   // the newest relay code in the repo (= RELAY_VER in tools/relay.gs; a test keeps them equal). 22 Nov 2026 (Abbas: "I think I copied the code - can you check?"): the owner's Home says so when the script still runs older code
+var RV_NEED = { part: '2026-10-24a', people: '2026-11-21a', usage: '2026-11-22a', gsheet: '2026-12-01b', close: '2026-12-06a', letin: '2026-12-07a', board: '2026-12-30a' };
 function rvSet(v){ D.rv = String(v || ''); ls('sj_fac_rv', D.rv); verLine(); if (PW && !isOwner() && !LETIN0.test(WHO) && !rvOk('close')) authLost({ off: 1, closed: 1 }); }   // 6 Dec 2026: closed for the employees also before the new relay is deployed
 function rvOk(k){ return !RV_NEED[k] || (D.rv || ls('sj_fac_rv') || '') >= RV_NEED[k]; }
 function verLine(){ var rv = D.rv || ls('sj_fac_rv') || ''; $('verline').textContent = 'AL MUTAGADED GARMENTS · app ' + VER + (rv ? ' · relay ' + rv + (rv >= RV_LATEST ? ' ✓ newest' : ' ⚠ old - newest is ' + RV_LATEST) : ' · relay ?'); }
@@ -2104,6 +2136,209 @@ if (!PW) showLogin(); else { if (loadCached()) { openFromHash(); ping(false); } 
 // is busy loading (up to ~30 s) instead of being skipped until the 5-minute check
 (function vtry(n){ if (busyWork() && n < 10) { setTimeout(function(){ vtry(n + 1); }, 3000); return; } checkVer(); })(0);
 window.__f = { facLoad: facLoad, GSH: GSH, gshLoad: gshLoad, hotAdd: hotAdd, pingAt: function(){ return PINGAT; }, D: D, parse: parse, call: call, TH: TH, PEND: PEND, ping: ping, load: load, OUT: OUT, NET: NET, LIVE: LIVE, liveOk: liveOk, MVD: MVD, hotq: function(){ return HOTQ; }, mvr: function(){ return MVR; }, wdTxt: wdTxt, wkd: function(){ if (open) workDraw(open); }, outRun: outRun, HM: HM, fabView: fabView, fabKind: fabKind, fab: function(){ return FAB; }, tab: function(){ return TAB; } };
+// ---------------- DESIGN BOARDS (30 Dec 2026) ----------------
+// Abbas: "a complete whiteboard like Freeform ... I could put videos right away with photos, and zoom in, zoom out ... give it a space so we could put more
+// photos, make it smaller and bigger ... different cards working on each. Suppose I like a design, I put it there, and we'll come to it and finish it."
+// Home -> Design boards (#hbd) -> the list (#bds) -> one board (#bd): an open canvas (#bdcv / #bdw, BV = where it is looked at), things on it (BD.items:
+// photo / video with place and size), the shelf (BD.shelf), marks (BD.marks: one number on one or two points, a line between them, a note), Finalize ->
+// a sample card through the old op sample with the board as its picture. Kept on the phone (sj_fac_bd_<id>, the files in IndexedDB sj-fac-board) and on the
+// relay (op board, RV_NEED.board): the board is saved whole 1.2 s after a change, the doorbell (c=board:<id>) makes the other phone read it again, two phones
+// saving at once are joined by element (bdJoin). The view (zoom, place) is each phone's own for now; the live session (same view, pointer, voice) comes next.
+var BDS = { list: [], at: 0, busy: false }, BD = null, BV = { x: 0, y: 0, s: 1 }, BEL = {}, BURL = {}, BSEL = '', BSELM = '', BMODE = 'move', BPT = {}, BG = null, BUNDO = [], BPAIR = '', BIDB = null, BTM = 0;
+try { BDS.list = JSON.parse(ls('sj_fac_bds') || '[]') || []; } catch(e){}
+function bdRid(){ return Math.random().toString(36).slice(2, 10); }
+function bidb(){ return BIDB || (BIDB = new Promise(function(ok){ try { var r = indexedDB.open('sj-fac-board', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('f'); }; r.onsuccess = function(){ ok(r.result); }; r.onerror = function(){ ok(null); }; } catch(e){ ok(null); } })); }
+async function bidbPut(k, b){ var db = await bidb(); if (db) try { db.transaction('f', 'readwrite').objectStore('f').put(b, k); } catch(e){} }
+async function bidbGet(k){ var db = await bidb(); if (!db) return null; return new Promise(function(ok){ try { var q = db.transaction('f').objectStore('f').get(k); q.onsuccess = function(){ ok(q.result || null); }; q.onerror = function(){ ok(null); }; } catch(e){ ok(null); } }); }
+function bdOpenN(){ return BDS.list.filter(function(b){ return !b.d; }).length; }
+function bdHomeHtml(){ if (!BDS) return ''; var n = bdOpenN(); return '<div class="hlab">DESIGN · ডিজাইন</div><div class="hsec" id="hbd"><button class="need" data-go="bds"><div class="ic amb">🎨</div><div class="t"><b>Design boards</b><small>' + (BDS.list.length ? n + ' open' + (BDS.list.length > n ? ' · ' + (BDS.list.length - n) + ' agreed' : '') : 'Put a design, photos, videos · finish it together') + ' · ডিজাইন বোর্ড</small></div><span class="n amb">' + (n || '›') + '</span></button></div>'; }
+function bdsKeep(){ ls('sj_fac_bds', JSON.stringify(BDS.list.slice(0, 40))); }
+function bdsNote(row){ if (!row || !row.id) return; var ix = -1; BDS.list.forEach(function(b, i){ if (b.id === row.id) ix = i; }); if (ix >= 0) BDS.list[ix] = row; else BDS.list.unshift(row); bdsKeep(); if (!$('bds').hidden) bdsDraw(); }
+async function bdsLoad(){ if (!rvOk('board') || BDS.busy) return; BDS.busy = true; BDS.at = Date.now();
+  try { var j = await call({ op: 'board', act: 'list' }); if (j && j.ok && Array.isArray(j.boards)) { var have = {}; j.boards.forEach(function(b){ have[b.id] = 1; });
+      BDS.list = j.boards.concat(BDS.list.filter(function(b){ return !have[b.id] && !b.v; })); bdsKeep(); if (!$('bds').hidden) bdsDraw(); if (TAB === 'home') homeDraw(); } } catch(e){} finally { BDS.busy = false; } }
+function bdsShow(){ $('bds').hidden = false; if (!history.state || !history.state.bds) history.pushState({ bds: 1 }, ''); bdsDraw(); bdsLoad(); }
+function bdsHide(){ $('bds').hidden = true; if (TAB === 'home') homeDraw(); }
+function bdsDraw(){ var el = $('bdsbody'), h = '';
+  if (!rvOk('board')) h += '<div class="bdnote">For now a board stays on this phone only. It is shared with the other phones once the relay code ' + RV_NEED.board + ' is deployed.<br>এখন বোর্ড শুধু এই ফোনে থাকে</div>';
+  if (!BDS.list.length) h += '<div class="empty">No board yet.<br>Press ＋ and put the first design on it.<br>কোনো বোর্ড নেই · ＋ চাপুন</div>';
+  h += BDS.list.map(function(b){ var c = String(b.c || ''), th = /^facthumbs\//.test(c) ? ' style="background-image:url(' + esc(c) + ')"' : c ? ' data-f="' + esc(c) + '"' : '';
+    return '<button class="bdrow" data-b="' + esc(b.id) + '"><div class="th"' + th + '>' + (c ? '' : '🎨') + '</div><div><b>' + esc(b.n || 'Board') + '</b><small>' + (b.q || 0) + ' on the board · ' + (b.m || 0) + ' marks' + (b.by ? ' · ' + esc(b.by) : '') + (b.at ? ' · ' + new Date(b.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '') + '</small></div>' + (b.d ? '<span class="ok">Agreed ✓</span>' : '') + '</button>'; }).join('');
+  el.innerHTML = h;
+  Array.prototype.forEach.call(el.querySelectorAll('.th[data-f]'), function(t){ getMedia(t.dataset.f, 'img').then(function(r){ if (r && r.url) t.style.backgroundImage = 'url(' + r.url + ')'; }); }); }
+function bdNew(){ var d = new Date(), id = bdRid(); var b = { id: id, n: 'Board ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), items: [], shelf: [], marks: [], v: 0, by: WHO, dirty: 1 };
+  ls('sj_fac_bd_' + id, JSON.stringify(b)); bdsNote(bdRow(b)); bdOpen(id); }
+function bdRow(b){ var im = (b.items || []).concat(b.shelf || []).filter(function(x){ return x.t !== 'vid' && (x.f || x.u); })[0]; return { id: b.id, n: b.n, q: (b.items || []).length, m: (b.marks || []).length, d: b.done ? 1 : 0, c: im ? (im.f || im.u) : '', at: Date.now(), by: b.by || WHO, v: b.v || 0 }; }
+function bdText(b){ return JSON.stringify({ n: b.n, by: b.by || '', items: b.items, shelf: b.shelf, marks: b.marks, done: b.done ? 1 : 0, card: b.card || '' }); }
+function bdLocal(b){ ls('sj_fac_bd_' + b.id, JSON.stringify({ id: b.id, n: b.n, by: b.by || '', items: b.items, shelf: b.shelf, marks: b.marks, done: b.done ? 1 : 0, card: b.card || '', v: b.v || 0, dirty: b.dirty ? 1 : 0 })); bdsNote(bdRow(b)); }
+function bdTake(b, s){ b.n = s.n || b.n; b.by = s.by || b.by; b.items = Array.isArray(s.items) ? s.items : []; b.shelf = Array.isArray(s.shelf) ? s.shelf : []; b.marks = Array.isArray(s.marks) ? s.marks : []; b.done = s.done ? 1 : 0; b.card = s.card || ''; }
+// two phones saved at once: what THIS phone touched since its last save stays its own, the rest is the other phone's
+function bdJoin(b, s){ ['items', 'shelf', 'marks'].forEach(function(k){ var mm = {}, out = []; (b[k] || []).forEach(function(x){ mm[x.i] = x; });
+    (s[k] || []).forEach(function(x){ if (b._gone[x.i]) return; if (b._mine[x.i]) { if (mm[x.i]) out.push(mm[x.i]); } else out.push(x); delete mm[x.i]; });
+    (b[k] || []).forEach(function(x){ if (mm[x.i] && b._mine[x.i]) out.push(x); }); b[k] = out; });
+  var on = {}; b.items.forEach(function(x){ on[x.i] = 1; }); b.shelf = b.shelf.filter(function(x){ return !on[x.i]; });
+  if (!b._mine['#n']) b.n = s.n || b.n; if (!b._mine['#d']) { b.done = s.done ? 1 : 0; b.card = s.card || b.card || ''; } }
+function bdTouch(ids, gone){ var b = BD; if (!b) return; b.dirty = 1; b._n++; (ids || []).forEach(function(i){ b._mine[i] = 1; delete b._gone[i]; }); (gone || []).forEach(function(i){ b._gone[i] = 1; delete b._mine[i]; });
+  bdLocal(b); clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, 1200); bdHud(); }
+async function bdPush(b){ if (!b || !rvOk('board') || !b.dirty) return; if (b._busy) { b._again = 1; return; } var n = b._n, row = bdRow(b); b._busy = true; b._again = 0; clearTimeout(b._tm); bdHud();
+  try { var j = await call({ op: 'board', act: 'put', id: b.id, v: b.v || 0, name: b.n, data: bdText(b), cover: row.c, q: row.q, m: row.m, done: b.done ? 1 : 0 });
+    if (j && j.ok) { b.v = j.v; b._err = ''; if (b._n === n) { b.dirty = 0; b._mine = {}; b._gone = {}; } bdLocal(b); }
+    else if (j && j.stale) { var s = null; try { s = JSON.parse(j.data); } catch(e){} if (s) { bdJoin(b, s); b.v = j.v; b._again = 1; bdLocal(b); if (BD === b && !$('bd').hidden && !BG) bdDraw(); } }
+    else b._err = (j && j.error) || 'no answer';
+  } catch(e){ b._err = 'no line'; }
+  b._busy = false; if (b.dirty) { clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, b._again ? 200 : 9000); } if (BD === b) bdHud(); }
+async function bdPull(b, first){ if (!b || !rvOk('board') || b._busy) return; try { var j = await call({ op: 'board', act: 'get', id: b.id });
+    if (j && j.ok && j.v > (b.v || 0)) { var s = null; try { s = JSON.parse(j.data); } catch(e){} if (!s) return; if (b.dirty) bdJoin(b, s); else bdTake(b, s); b.v = j.v; bdLocal(b); if (b.dirty) bdTouch(); if (BD === b && !$('bd').hidden) { if (first && !b._fit) bdFit(); bdDraw(); } }
+    else if (j && j.gone) { if (b.v) { ls('sj_fac_bd_' + b.id, null); BDS.list = BDS.list.filter(function(x){ return x.id !== b.id; }); bdsKeep(); if (BD === b && !$('bd').hidden) { toast('This board was deleted · বোর্ডটি মুছে ফেলা হয়েছে'); bdClose(); } } else if (b.dirty) bdPush(b); }
+  } catch(e){} }
+function bdRing(c){ var p = String(c).split(':'), id = p[0]; BDS.at = 0; if (p[1] === 's') return;
+  if (!$('bds').hidden || TAB === 'home') bdsLoad();
+  if (BD && BD.id === id && !$('bd').hidden) { if (p[1] === 'x') { bdPull(BD); return; } if (!BD._busy && !BD.dirty) bdPull(BD); } }
+function bdOpen(id){ var loc = null; try { loc = JSON.parse(ls('sj_fac_bd_' + id) || 'null'); } catch(e){}
+  var row = BDS.list.filter(function(x){ return x.id === id; })[0] || {}; BD = loc || { id: id, n: row.n || 'Board', items: [], shelf: [], marks: [], v: 0, by: row.by || '' };
+  BD._mine = {}; BD._gone = {}; BD._n = 0; if (BD.dirty) { (BD.items || []).concat(BD.shelf || [], BD.marks || []).forEach(function(x){ BD._mine[x.i] = 1; }); BD._mine['#n'] = 1; }
+  BEL = {}; $('bdw').innerHTML = '<div id="bdm"></div>'; BSEL = BSELM = BPAIR = ''; BUNDO = []; BG = null; BPT = {}; bdMode('move');
+  $('bd').hidden = false; $('bdpick').hidden = $('bdfin').hidden = true; if (!history.state || !history.state.bd) history.pushState({ bd: 1 }, '');
+  var v = null; try { v = JSON.parse(ls('sj_fac_bdv_' + id) || 'null'); } catch(e){} BD._fit = !!v; if (v && v.s > 0) BV = { x: +v.x || 0, y: +v.y || 0, s: +v.s }; else bdFit();
+  bdDraw(); var b = BD; bdPull(b, true).then(function(){ bdRetry(b); }); if (b.dirty) bdPush(b); }
+function bdClose(){ var b = BD; if (b) { ls('sj_fac_bdv_' + b.id, JSON.stringify(BV)); if (b.dirty) bdPush(b); Array.prototype.forEach.call($('bdw').querySelectorAll('video'), function(v){ try { v.pause(); } catch(e){} }); }
+  $('bd').hidden = true; if (!$('bds').hidden) bdsDraw(); else if (TAB === 'home') homeDraw(); }
+function bdBack(){ if (!$('bdpick').hidden) { $('bdpick').hidden = true; history.pushState({ bd: 1 }, ''); return; } if (!$('bdfin').hidden) { $('bdfin').hidden = true; history.pushState({ bd: 1 }, ''); return; } bdClose(); }
+function bdItem(i){ return BD ? BD.items.filter(function(x){ return x.i === i; })[0] : null; }
+function bdView(){ var w = $('bdw'); w.style.transform = 'translate(' + BV.x + 'px,' + BV.y + 'px) scale(' + BV.s + ')'; w.style.setProperty('--inv', String(1 / BV.s)); $('bdcv').style.backgroundPosition = BV.x + 'px ' + BV.y + 'px'; bdHud(); }
+function bdHud(){ if (!BD) return; var b = BD; $('bdhud').textContent = 'Zoom ' + Math.round(BV.s * 100) + '%' + (!rvOk('board') ? ' · on this phone only' : b._busy ? ' · saving…' : b.dirty ? (b._err ? ' · not saved yet (' + b._err + ')' : ' · saving…') : ' · saved ✓'); }
+function bdSrc(m, el){ var md = el.querySelector('img,video'); if (!md) return; function set(u){ if (md.getAttribute('src') !== u) md.src = u; var g = el.querySelector('.bmsg'); if (g) g.remove(); }
+  function msg(t){ var g = el.querySelector('.bmsg'); if (!g && el.classList.contains('bi')) { g = document.createElement('span'); g.className = 'bmsg'; el.appendChild(g); } if (g) g.textContent = t; }
+  if (BURL[m.i]) { set(BURL[m.i]); return; }
+  bidbGet(m.i).then(function(bl){ if (bl) { BURL[m.i] = URL.createObjectURL(bl); set(BURL[m.i]); return; }
+    if (m.u) { set(m.u); return; }
+    if (m.f) { msg('loading…'); getMedia(m.f, m.t === 'vid' ? 'video' : 'image', true).then(function(r){ if (r && r.url) set(r.url); else msg('could not load' + (r && r.err ? ' (' + r.err + ')' : '')); }); return; }
+    msg('still on ' + (m.by || 'the other') + '\u2019s phone'); }); }
+function bdDraw(){ if (!BD) return; var w = $('bdw'), seen = {};
+  BD.items.forEach(function(it, z){ var el = BEL[it.i]; if (!el) { el = BEL[it.i] = document.createElement('div'); el.className = 'bi'; el.dataset.i = it.i; el.innerHTML = it.t === 'vid' ? '<video playsinline loop preload="metadata"></video><span class="bplay">▶</span>' : '<img alt="" draggable="false">'; w.appendChild(el); }
+    var k = (it.f || it.u || '') + '|' + (BURL[it.i] ? 1 : 0); if (el._k !== k) { el._k = k; bdSrc(it, el); }
+    seen[it.i] = 1; el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px'; el.style.height = it.h + 'px'; el.style.zIndex = z + 1;
+    var sel = BSEL === it.i; el.classList.toggle('sel', sel); var h = el.querySelector('.bh'); if (sel && !h) { h = document.createElement('span'); h.className = 'bh'; el.appendChild(h); } else if (!sel && h) h.remove(); });
+  Object.keys(BEL).forEach(function(i){ if (!seen[i]) { BEL[i].remove(); delete BEL[i]; } });
+  if (BSEL && !seen[BSEL]) BSEL = '';
+  $('bdname').firstChild.nodeValue = BD.n; $('bdsub').textContent = (BD.done ? 'Agreed ✓ · ' : '') + 'tap the name to change it · নাম বদলাতে চাপুন';
+  $('bdempty').hidden = !!(BD.items.length || BD.shelf.length); bdView(); bdMarks(); bdShelf(); bdSelBar(); }
+function bdPt(p){ if (!p) return null; if (p.i) { var it = bdItem(p.i); return it ? { x: it.x + p.u * it.w, y: it.y + p.v * it.h } : null; } return { x: p.x, y: p.y }; }
+function bdMarks(){ var el = $('bdm'); if (!el || !BD) return; var ln = '', h = '';
+  BD.marks.forEach(function(m){ var a = bdPt(m.p[0]), b = bdPt(m.p[1]); if (a && b) ln += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>';
+    [a, b].forEach(function(q){ if (q) h += '<span class="bpin' + (BSELM === m.i ? ' sel' : '') + (BPAIR === m.i ? ' half' : '') + '" data-m="' + m.i + '" style="left:' + q.x + 'px;top:' + q.y + 'px">' + m.n + '</span>'; });
+    var t = b || a; if (t && m.tx) h += '<span class="bnote" style="left:' + t.x + 'px;top:' + t.y + 'px">' + m.n + ' · ' + esc(m.tx) + '</span>'; });
+  el.innerHTML = '<svg width="1" height="1">' + ln + '</svg>' + h; }
+function bdShelf(){ var el = $('bdshelf'); el.innerHTML = BD.shelf.map(function(m){ return '<button data-s="' + m.i + '"><i>' + (m.t === 'vid' ? '<video muted playsinline preload="metadata"></video>' : '<img alt="">') + '</i>' + esc((m.nm || (m.t === 'vid' ? 'Video' : 'Photo')).slice(0, 11)) + '</button>'; }).join('')
+    + '<button data-a="photo"><i>📷</i>Photo · ছবি</button><button data-a="video"><i>🎥</i>Video · ভিডিও</button><button data-a="card"><i>＋</i>From card</button>';
+  BD.shelf.forEach(function(m){ var b = el.querySelector('[data-s="' + m.i + '"] i'); if (b) bdSrc(m, b); }); }
+function bdSelBar(){ var el = $('bdsel'), it = BSEL ? bdItem(BSEL) : null, mk = BSELM ? BD.marks.filter(function(m){ return m.i === BSELM; })[0] : null;
+  if (it) el.innerHTML = '<button data-x="front">⬆ To the front · সামনে</button><button data-x="shelf">⬇ To the shelf · তাকে</button><button data-x="del" class="r">✕ Take off · সরান</button>';
+  else if (mk) el.innerHTML = '<button data-x="note">✎ ' + (mk.tx ? 'Change the note' : 'Write a note') + ' · নোট</button><button data-x="mdel" class="r">✕ Remove mark ' + mk.n + '</button>';
+  el.hidden = !(it || mk); }
+function bdMode(m){ BMODE = m; BPAIR = ''; Array.prototype.forEach.call($('bdtools').querySelectorAll('button'), function(b){ if (b.dataset.t === 'move' || b.dataset.t === 'mark') b.classList.toggle('on', b.dataset.t === m); }); if (BD) bdMarks(); }
+function bdBox(){ var r = $('bdcv').getBoundingClientRect(); return r; }
+function bdFit(){ var r = bdBox(), its = BD ? BD.items : []; if (!its.length || !r.width) { BV = { x: 20, y: 20, s: 1 }; if (BD) bdView(); return; }
+  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; its.forEach(function(t){ x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x + t.w); y1 = Math.max(y1, t.y + t.h); });
+  var s = Math.min(4, Math.min((r.width - 40) / (x1 - x0), (r.height - 40) / (y1 - y0))); BV = { s: s, x: (r.width - (x1 - x0) * s) / 2 - x0 * s, y: (r.height - (y1 - y0) * s) / 2 - y0 * s }; bdView(); }
+function bdUndoPush(){ BUNDO.push(JSON.stringify({ items: BD.items, shelf: BD.shelf, marks: BD.marks })); if (BUNDO.length > 30) BUNDO.shift(); }
+function bdUndo(){ var t = BUNDO.pop(); if (!t) { toast('Nothing to undo · কিছু নেই'); return; } var o = JSON.parse(t), was = {}, now = {}; BD.items.concat(BD.shelf, BD.marks).forEach(function(x){ was[x.i] = 1; });
+  BD.items = o.items; BD.shelf = o.shelf; BD.marks = o.marks; BD.items.concat(BD.shelf, BD.marks).forEach(function(x){ now[x.i] = 1; }); BSEL = BSELM = BPAIR = '';
+  bdTouch(Object.keys(now), Object.keys(was).filter(function(i){ return !now[i]; })); bdDraw(); }
+function bdPlace(m){ var r = bdBox(), cx = (r.width / 2 - BV.x) / BV.s, cy = (r.height / 2 - BV.y) / BV.s, w = Math.max(40, r.width / BV.s * .42), h = w * (m.r || 1.33), k = BD.items.length % 5 * 16 / BV.s;
+  var it = { i: m.i, t: m.t, nm: m.nm || '', r: m.r || 1.33, by: m.by || WHO, x: Math.round(cx - w / 2 + k), y: Math.round(cy - h / 2 + k), w: Math.round(w), h: Math.round(h) }; if (m.f) it.f = m.f; if (m.u) it.u = m.u; if (m.l) it.l = 1; BD.items.push(it); return it; }
+function bdAspect(u, t){ return new Promise(function(ok){ var done = false, tm = setTimeout(function(){ if (!done) { done = true; ok(1.33); } }, 5000); function fin(w, h){ if (done) return; done = true; clearTimeout(tm); ok(w && h ? Math.round(h / w * 1000) / 1000 : 1.33); }
+    if (t === 'vid') { var v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; v.onloadedmetadata = function(){ fin(v.videoWidth, v.videoHeight); }; v.onerror = function(){ fin(0, 0); }; v.src = u; }
+    else { var im = new Image(); im.onload = function(){ fin(im.naturalWidth, im.naturalHeight); }; im.onerror = function(){ fin(0, 0); }; im.src = u; } }); }
+async function bdAdd(files){ var b = BD; if (!b || !files || !files.length) return; bdUndoPush(); var ids = [];
+  for (var i = 0; i < files.length && i < 10; i++) { var f = files[i], id = bdRid(), t = /^video/.test(f.type) ? 'vid' : 'img'; BURL[id] = URL.createObjectURL(f); bidbPut(id, f);
+    var r = await bdAspect(BURL[id], t); if (BD !== b) return; bdPlace({ i: id, t: t, nm: String(f.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 30), r: r, by: WHO, l: 1 }); ids.push(id); bdUp(b, id, f); }
+  BSEL = ids[ids.length - 1] || ''; BSELM = ''; bdTouch(ids); bdDraw(); }
+// the file itself: original, straight to Slack (never compressed), then finished there without a channel -> its Slack id goes on the board for the other phones
+async function bdUp(b, id, blob){ if (!rvOk('board')) return; try { var nm = String(blob.name || '').replace(/[^\w.\-]/g, '_') || (/^video/.test(blob.type) ? 'board.mp4' : 'board.jpg');
+    var fids = await slackDirect([{ name: nm, blob: blob }], null, ''); var j = await call({ op: 'board', act: 'files', id: b.id, fids: fids }); if (!j || !j.ok) throw new Error((j && j.error) || 'no answer');
+    var m = b.items.concat(b.shelf).filter(function(x){ return x.i === id; })[0]; if (!m) return; m.f = fids[0]; delete m.l; b._mine[id] = 1; b.dirty = 1; b._n++; bdLocal(b); clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, 300);
+  } catch(e){ if (BD === b && !b._upw) { b._upw = 1; toast('⚠ A photo is on this phone only for now (' + (e.message || e) + ') · it is tried again when the board opens'); } } }
+function bdRetry(b){ b.items.concat(b.shelf).forEach(function(m){ if (m.l && !m.f) bidbGet(m.i).then(function(bl){ if (bl) bdUp(b, m.i, bl); }); }); }
+// ---- fingers: one on a thing = move it, one on the paper = move the board, two = zoom the board (or, with a finger on the chosen thing, make that thing bigger / smaller)
+function bdXY(e){ var r = bdBox(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+function bdTwo(){ var k = Object.keys(BPT), a = BPT[k[0]], b = BPT[k[1]]; return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+$('bdcv').addEventListener('pointerdown', function(e){ if (!BD) return; try { $('bdcv').setPointerCapture(e.pointerId); } catch(x){} var p = bdXY(e); BPT[e.pointerId] = p; var n = Object.keys(BPT).length, el = e.target.closest ? e.target.closest('.bi') : null, pin = e.target.closest ? e.target.closest('.bpin') : null, hd = e.target.closest ? e.target.closest('.bh') : null, it = el ? bdItem(el.dataset.i) : null;
+  if (n === 1) BG = { k: hd && it ? 'size' : it && BMODE === 'move' && !pin ? 'item' : 'pan', it: it, pin: pin ? pin.dataset.m : '', sx: p.x, sy: p.y, ox: it ? it.x : 0, oy: it ? it.y : 0, ow: it ? it.w : 0, vx: BV.x, vy: BV.y, mv: 0, t: Date.now(), un: 0 };
+  else if (n === 2) { var t = bdTwo(), si = BSEL ? bdItem(BSEL) : null, on = si && BMODE === 'move' && ((BG && BG.it === si) || it === si); if (BG && BG.k === 'item' && BG.mv && BG.it) { BG.it.x = BG.ox; BG.it.y = BG.oy; }
+    BG = { k: on ? 'isize' : 'zoom', it: on ? si : null, d0: t.d, cx: t.x, cy: t.y, s0: BV.s, vx: BV.x, vy: BV.y, ow: si ? si.w : 0, ox: si ? si.x : 0, oy: si ? si.y : 0, mv: 1, un: 0 }; if (on) { bdUndoPush(); BG.un = 1; } } });
+$('bdcv').addEventListener('pointermove', function(e){ if (!BD || !BG || !BPT[e.pointerId]) return; var p = bdXY(e); BPT[e.pointerId] = p; var g = BG, dx = p.x - g.sx, dy = p.y - g.sy;
+  if (g.k === 'zoom' || g.k === 'isize') { if (Object.keys(BPT).length < 2) return; var t = bdTwo(), f = t.d / g.d0;
+    if (g.k === 'zoom') { var s = Math.min(16, Math.max(.04, g.s0 * f)), wx = (g.cx - g.vx) / g.s0, wy = (g.cy - g.vy) / g.s0; BV = { s: s, x: t.x - wx * s, y: t.y - wy * s }; bdView(); }
+    else { var w = Math.max(24, g.ow * f), h = w * g.it.r, cxx = g.ox + g.ow / 2, cyy = g.oy + g.ow * g.it.r / 2; g.it.w = w; g.it.h = h; g.it.x = cxx - w / 2; g.it.y = cyy - h / 2; bdDraw(); } return; }
+  if (!g.mv && Math.hypot(dx, dy) < 7) return; if (!g.mv) { g.mv = 1; if (g.k === 'item' || g.k === 'size') { bdUndoPush(); g.un = 1; BSEL = g.it.i; BSELM = ''; } }
+  if (g.k === 'pan') { BV.x = g.vx + dx; BV.y = g.vy + dy; bdView(); }
+  else if (g.k === 'item') { g.it.x = g.ox + dx / BV.s; g.it.y = g.oy + dy / BV.s; bdDraw(); }
+  else if (g.k === 'size') { g.it.w = Math.max(24, g.ow + dx / BV.s); g.it.h = g.it.w * g.it.r; bdDraw(); } });
+function bdUpEv(e){ if (!BD || !BPT[e.pointerId]) return; var p = BPT[e.pointerId]; delete BPT[e.pointerId]; var g = BG, left = Object.keys(BPT).length; if (!g) return;
+  if (left) { if (g.k === 'zoom' || g.k === 'isize') { if (g.k === 'isize') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); } var q = BPT[Object.keys(BPT)[0]]; BG = { k: 'pan', sx: q.x, sy: q.y, vx: BV.x, vy: BV.y, mv: 1 }; } return; }
+  BG = null;
+  if (g.k === 'isize') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); bdDraw(); return; }
+  if (g.mv) { if (g.k === 'item' || g.k === 'size') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); bdDraw(); } else ls('sj_fac_bdv_' + BD.id, JSON.stringify(BV)); return; }
+  if (e.type === 'pointercancel') return; bdTap(g, p); }
+$('bdcv').addEventListener('pointerup', bdUpEv); $('bdcv').addEventListener('pointercancel', bdUpEv);
+$('bdcv').addEventListener('wheel', function(e){ if (!BD) return; e.preventDefault(); var p = bdXY(e), s = Math.min(16, Math.max(.04, BV.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))), wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s; BV = { s: s, x: p.x - wx * s, y: p.y - wy * s }; bdView(); }, { passive: false });
+function bdTap(g, p){ var wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s;
+  if (g.pin) { BSELM = BSELM === g.pin ? '' : g.pin; BSEL = ''; bdDraw(); return; }
+  if (BMODE === 'mark') { var pt = g.it ? { i: g.it.i, u: Math.round((wx - g.it.x) / g.it.w * 1000) / 1000, v: Math.round((wy - g.it.y) / g.it.h * 1000) / 1000 } : { x: Math.round(wx), y: Math.round(wy) }; bdUndoPush();
+    var m = BPAIR ? BD.marks.filter(function(x){ return x.i === BPAIR; })[0] : null;
+    if (m && m.p.length === 1) { m.p.push(pt); BPAIR = ''; BSELM = m.i; }
+    else { var n = 0; BD.marks.forEach(function(x){ n = Math.max(n, x.n); }); m = { i: bdRid(), n: n + 1, p: [pt], tx: '', by: WHO }; BD.marks.push(m); BPAIR = m.i; BSELM = ''; }
+    BSEL = ''; bdTouch([m.i]); bdDraw(); return; }
+  if (g.it) { if (BSEL === g.it.i && g.it.t === 'vid') { var v = BEL[g.it.i].querySelector('video'); if (v) { if (v.paused) { v.play().catch(function(){}); BEL[g.it.i].classList.add('playing'); } else { v.pause(); BEL[g.it.i].classList.remove('playing'); } } return; }
+    BSEL = g.it.i; BSELM = ''; bdDraw(); return; }
+  if (BSEL || BSELM) { BSEL = BSELM = ''; bdDraw(); } }
+$('bdsel').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return; var x = b.dataset.x, it = BSEL ? bdItem(BSEL) : null, mk = BSELM ? BD.marks.filter(function(m){ return m.i === BSELM; })[0] : null;
+  if (x === 'note' && mk) { var t = prompt('Note for mark ' + mk.n + ' · নোট লিখুন', mk.tx || ''); if (t === null) return; bdUndoPush(); mk.tx = String(t).trim().slice(0, 80); bdTouch([mk.i]); bdDraw(); return; }
+  if (x === 'mdel' && mk) { bdUndoPush(); BD.marks = BD.marks.filter(function(m){ return m !== mk; }); BSELM = ''; if (BPAIR === mk.i) BPAIR = ''; bdTouch([], [mk.i]); bdDraw(); return; }
+  if (!it) return; bdUndoPush();
+  if (x === 'front') { BD.items = BD.items.filter(function(q){ return q !== it; }).concat([it]); bdTouch(BD.items.map(function(q){ return q.i; })); }
+  else { var gm = BD.marks.filter(function(m){ return m.p.some(function(q){ return q.i === it.i; }); }).map(function(m){ return m.i; }); BD.marks = BD.marks.filter(function(m){ return gm.indexOf(m.i) < 0; }); BD.items = BD.items.filter(function(q){ return q !== it; }); BSEL = '';
+    if (x === 'shelf') { var s = { i: it.i, t: it.t, nm: it.nm, r: it.r, by: it.by }; if (it.f) s.f = it.f; if (it.u) s.u = it.u; if (it.l) s.l = 1; BD.shelf.push(s); bdTouch([it.i], gm); } else bdTouch([], [it.i].concat(gm)); }
+  bdDraw(); };
+$('bdshelf').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return;
+  if (b.dataset.a === 'photo') { $('bdfp').value = ''; $('bdfp').click(); return; } if (b.dataset.a === 'video') { $('bdfv').value = ''; $('bdfv').click(); return; } if (b.dataset.a === 'card') { $('bdpick').hidden = false; $('bdpickq').value = ''; bdPickDraw(); return; }
+  var m = BD.shelf.filter(function(x){ return x.i === b.dataset.s; })[0]; if (!m) return; bdUndoPush(); BD.shelf = BD.shelf.filter(function(x){ return x !== m; }); var it = bdPlace(m); BSEL = it.i; BSELM = ''; bdTouch([it.i]); bdDraw(); };
+$('bdfp').onchange = function(){ bdAdd(Array.prototype.slice.call(this.files || [])); }; $('bdfv').onchange = function(){ bdAdd(Array.prototype.slice.call(this.files || [])); };
+$('bdtools').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return; var t = b.dataset.t; if (t === 'move' || t === 'mark') { bdMode(t); if (t === 'mark' && !BDS.hint) { BDS.hint = 1; toast('Touch a place · touch a second one to join them · জায়গায় চাপ দিন'); } } else if (t === 'undo') bdUndo(); else if (t === 'fit') bdFit(); else if (t === 'fin') bdFin(); };
+$('bdx').onclick = function(){ bdClose(); }; $('bdsx').onclick = function(){ bdsHide(); }; $('bdsnew').onclick = function(){ bdNew(); };
+$('bdsbody').onclick = function(e){ var b = e.target.closest('.bdrow'); if (b) bdOpen(b.dataset.b); };
+$('bdname').onclick = function(){ if (!BD) return; var t = prompt('Name of this board · বোর্ডের নাম', BD.n); if (t === null || !String(t).trim()) return; BD.n = String(t).trim().slice(0, 60); bdTouch(['#n']); bdDraw(); };
+$('bddel').onclick = async function(){ var b = BD; if (!b || !confirm('Delete the board "' + b.n + '" for everybody?\nIts photos and marks go with it.\nবোর্ডটি মুছে ফেলবেন?')) return;
+  if (rvOk('board') && b.v) { var j = await call({ op: 'board', act: 'del', id: b.id }); if (!j || !j.ok) { toast('✗ ' + ((j && j.error) || 'not deleted')); return; } }
+  clearTimeout(b._tm); b.dirty = 0; ls('sj_fac_bd_' + b.id, null); ls('sj_fac_bdv_' + b.id, null); BDS.list = BDS.list.filter(function(x){ return x.id !== b.id; }); bdsKeep(); bdClose(); toast('Board deleted · মুছে ফেলা হয়েছে'); };
+$('bdpickx').onclick = function(){ $('bdpick').hidden = true; }; $('bdpickq').oninput = function(){ bdPickDraw(); };
+function bdPickDraw(){ var q = $('bdpickq').value.trim().toLowerCase(), cs = (D.cards || []).filter(function(c){ return c.img && (!q || String(c.name || '').toLowerCase().indexOf(q) >= 0); }).slice(0, 40);
+  $('bdpickl').innerHTML = cs.length ? cs.map(function(c){ return '<button class="pk" data-c="' + esc(c.id) + '"><i style="background-image:url(facthumbs/' + esc(c.img) + '.jpg)"></i><span>' + esc(String(c.name || '').slice(0, 60)) + '</span></button>'; }).join('') : '<div class="empty">No card with a photo found · পাওয়া যায়নি</div>'; }
+$('bdpickl').onclick = function(e){ var b = e.target.closest('.pk'); if (!b || !BD) return; var c = (D.cards || []).filter(function(x){ return x.id === b.dataset.c; })[0]; if (!c) return; var no = (String(c.name || '').match(/SJ[\s=*(-]*\d{4,6}(?:-[A-Z])?/i) || [''])[0].replace(/[\s=*(]+/g, '-').replace(/-+/g, '-');
+  bdUndoPush(); var it = bdPlace({ i: bdRid(), t: 'img', u: 'facthumbs/' + c.img + '.jpg', nm: no || String(c.name || '').slice(0, 20), r: 1.333, by: WHO }); BSEL = it.i; BSELM = ''; $('bdpick').hidden = true; bdTouch([it.i]); bdDraw(); };
+// ---- Finalize: the board as one picture + one line per mark -> a sample card (the old op sample; nothing new on the relay)
+async function bdSnap(){ var its = BD.items; if (!its.length) return null; var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; its.forEach(function(t){ x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x + t.w); y1 = Math.max(y1, t.y + t.h); });
+  var pad = 30, s = Math.min(3, 1800 / Math.max(x1 - x0, y1 - y0)), cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * s + pad * 2); cv.height = Math.round((y1 - y0) * s + pad * 2); var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+  function X(x){ return (x - x0) * s + pad; } function Y(y){ return (y - y0) * s + pad; }
+  its.forEach(function(t){ var el = BEL[t.i], md = el ? el.querySelector('img,video') : null; try { if (md && (md.naturalWidth || md.videoWidth)) { var mw = md.naturalWidth || md.videoWidth, mh = md.naturalHeight || md.videoHeight, ar = t.w / t.h, sw = Math.min(mw, mh * ar), sh = sw / ar; c.drawImage(md, (mw - sw) / 2, (mh - sh) / 2, sw, sh, X(t.x), Y(t.y), t.w * s, t.h * s); } else { c.fillStyle = '#eee6d8'; c.fillRect(X(t.x), Y(t.y), t.w * s, t.h * s); } } catch(e){} });
+  var R = Math.max(18, Math.round(Math.max(cv.width, cv.height) / 38)); BD.marks.forEach(function(m){ var a = bdPt(m.p[0]), b = bdPt(m.p[1]); if (a && b) { c.strokeStyle = '#c0243f'; c.lineWidth = Math.max(3, R / 5); c.setLineDash([R * .6, R * .5]); c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(b.x), Y(b.y)); c.stroke(); c.setLineDash([]); }
+    [a, b].forEach(function(q){ if (!q) return; c.beginPath(); c.arc(X(q.x), Y(q.y), R, 0, 6.3); c.fillStyle = '#c0243f'; c.fill(); c.lineWidth = Math.max(2, R / 7); c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.font = 'bold ' + Math.round(R * 1.1) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(m.n), X(q.x), Y(q.y) + 1); }); });
+  return new Promise(function(ok){ try { cv.toBlob(function(b){ ok(b); }, 'image/jpeg', .9); } catch(e){ ok(null); } }); }
+var BFIN = null;
+async function bdFin(){ if (!BD) return; if (!BD.items.length) { toast('Put a photo on the board first · আগে ছবি দিন'); return; } $('bdfin').hidden = false; $('bdfinname').value = BD.n; $('bdfingo').disabled = false; $('bdfingo').textContent = BD.card ? 'Make another sample card · SAMPLES' : 'Make the sample card · SAMPLES';
+  $('bdfinl').innerHTML = BD.marks.length ? '<div class="hlab" style="margin:4px 0 8px">WHAT YOU AGREED · one line per mark</div>' + BD.marks.map(function(m){ return '<div class="fl"><span>' + m.n + '</span><input data-m="' + m.i + '" maxlength="80" value="' + esc(m.tx || '') + '" placeholder="What is mark ' + m.n + '? · কী ঠিক হলো"></div>'; }).join('') : '<div class="bdnote">No marks on this board. The card gets the picture only.</div>';
+  BFIN = await bdSnap(); if (BFIN) $('bdfinpic').src = URL.createObjectURL(BFIN); }
+function bdFinNotes(){ var ch = []; Array.prototype.forEach.call($('bdfinl').querySelectorAll('input[data-m]'), function(i){ var m = BD.marks.filter(function(x){ return x.i === i.dataset.m; })[0], t = i.value.trim().slice(0, 80); if (m && m.tx !== t) { m.tx = t; ch.push(m.i); } }); if (ch.length) { bdTouch(ch); bdMarks(); } }
+$('bdfinx').onclick = $('bdfinkeep').onclick = function(){ bdFinNotes(); $('bdfin').hidden = true; };
+$('bdfingo').onclick = async function(){ var b = BD, btn = this, nm = $('bdfinname').value.trim(); if (!b) return; if (!nm) { toast('Write a name for the sample · নাম লিখুন'); return; } if (!BFIN) { toast('✗ The picture of the board could not be made'); return; } bdFinNotes();
+  var desc = 'From the design board "' + b.n + '" (factory app)' + (b.marks.length ? '\n' + b.marks.map(function(m){ return m.n + ' · ' + (m.tx || '(no note)'); }).join('\n') : ''); btn.disabled = true; btn.textContent = '⏳ Making the card… · তৈরি হচ্ছে';
+  try { var blob = BFIN, fids = [], files = []; try { fids = await slackDirect([{ name: 'board.jpg', blob: blob }]); } catch(e){ fids = []; files = [{ name: 'board.jpg', type: 'image/jpeg', b64: await b64of(blob) }]; }
+    var j = await call({ op: 'sample', kind: '', usman: 0, name: nm, desc: desc, files: files, fids: fids, cover: { name: 'board.jpg', b64: await b64of(blob) } });
+    if (!j || !j.ok) { toast('✗ ' + ((j && j.error) || 'no answer from the relay')); if (!(j && j.card)) return; }
+    b.done = 1; b.card = (j && (j.id || j.card)) || ''; BD = b; bdTouch(['#d']); $('bdfin').hidden = true; toast('⭐ Sample card made · posted in #samples-discuss'); var cid = b.card; bdClose(); $('bds').hidden = true; if (cid) await gotoNew(cid, (j && j.list) || lid('SAMPLES'));
+  } catch(e){ toast('✗ ' + (e.message || e)); } finally { btn.disabled = false; btn.textContent = 'Make the sample card · SAMPLES'; } };
+if (window.__f) { window.__f.bd = function(){ return BD; }; window.__f.bv = function(){ return BV; }; window.__f.BDS = BDS; }
 })();
 </script>
 </body></html>

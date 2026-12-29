@@ -1338,6 +1338,49 @@ async function lookSuite(browser) {
       } finally { W.quota = false; await page.evaluate(() => { document.querySelectorAll('.sheet:not([hidden])').forEach(x => { x.hidden = true; }); }); }
     });
     await test('no page errors (new look)', async () => { ok(!T.errors.length, T.errors.join('\n')); });
+    await test('Design boards (30 Dec 2026): Home row -> a new board -> a photo on an open canvas: move, zoom, bigger, mark; saved on the relay; the other phone\'s change arrives; read again from the relay; Finalize makes the sample card', async () => {
+      await page.evaluate(() => { document.querySelectorAll('.dash,.sheet').forEach(d => { d.hidden = true; }); }); if (!(await page.locator('#card').isHidden())) await page.evaluate(() => history.back());
+      await page.click('#tabs button[data-t="home"]'); await until(() => page.locator('#hbd button').count(), 8000, 'the Design boards row on Home');
+      ok(/Design boards/.test(await page.textContent('#hbd')) && /ডিজাইন বোর্ড/.test(await page.textContent('#hbd')), 'row with Bengali: ' + await page.textContent('#hbd'));
+      await page.click('#hbd button'); await until(() => page.locator('#bds').isVisible(), 4000, 'the list of boards'); ok(/No board yet/.test(await page.textContent('#bdsbody')), 'empty list says so');
+      await page.click('#bdsnew'); await until(() => page.locator('#bd').isVisible(), 4000, 'the board opens'); ok(await page.locator('#bdempty').isVisible(), 'an empty board explains itself');
+      const id = await page.evaluate(() => window.__f.bd().id), png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAYAAAC56t6BAAAAEklEQVR4nGP8z8Dwn4GBgYEJxgAAHgQCA1zhkgAAAAAASUVORK5CYII=', 'base64');
+      await page.setInputFiles('#bdfp', { name: 'dress.png', mimeType: 'image/png', buffer: png });
+      await until(() => page.locator('#bdw .bi').count().then(n => n === 1), 6000, 'the photo is on the board');
+      const it0 = await page.evaluate(() => { const b = window.__f.bd().items[0]; return { x: b.x, y: b.y, w: b.w, h: b.h, r: b.r }; }); ok(Math.abs(it0.r - 1.5) < .01 && Math.abs(it0.h / it0.w - 1.5) < .02, 'placed in its own shape (2 x 3): ' + JSON.stringify(it0));
+      const data = () => { const row = JSON.parse(T.relay.P.FAC_BOARDS || '[]').filter(b => b.id === id)[0]; if (!row) return null; let t = ''; for (let i = 0; i < row.k; i++) t += T.relay.P['FBD_' + id + '_' + i]; const d = JSON.parse(t); d.row = row; return d; };
+      await until(() => { const d = data(); return d && d.items.length === 1 && /^F/.test(d.items[0].f || '') && !d.items[0].l; }, 12000, 'the board is on the relay and the photo is a Slack file: ' + JSON.stringify(data()));
+      const fid = data().items[0].f; ok(W.slack.files[fid] && !Object.values(W.slack.ch).some(c => c.msgs.some(m => (m.files || []).some(f => f.id === fid))), 'the file was posted in no channel');
+      const box = async sel => page.locator(sel).first().boundingBox(), b1 = await box('#bdw .bi'), s0 = await page.evaluate(() => window.__f.bv().s);
+      await page.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2); await page.mouse.down(); await page.mouse.move(b1.x + b1.width / 2 + 30, b1.y + b1.height / 2 + 10, { steps: 4 }); await page.mouse.move(b1.x + b1.width / 2 + 60, b1.y + b1.height / 2 + 20, { steps: 4 }); await page.mouse.up();
+      const it1 = await page.evaluate(() => { const b = window.__f.bd().items[0]; return { x: b.x, y: b.y, w: b.w }; }); ok(Math.abs((it1.x - it0.x) - 60 / s0) < 2 && Math.abs((it1.y - it0.y) - 20 / s0) < 2, 'one finger on the photo moves it: ' + JSON.stringify([it0, it1, s0]));
+      ok(await page.locator('#bdw .bi.sel .bh').count() === 1 && await page.locator('#bdsel').isVisible(), 'the moved photo is chosen: corner handle and its small bar');
+      const hb = await box('#bdw .bi .bh'); await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down(); await page.mouse.move(hb.x + hb.width / 2 + 20, hb.y + hb.height / 2, { steps: 3 }); await page.mouse.move(hb.x + hb.width / 2 + 40, hb.y + hb.height / 2, { steps: 3 }); await page.mouse.up();
+      const it2 = await page.evaluate(() => { const b = window.__f.bd().items[0]; return { w: b.w, h: b.h }; }); ok(it2.w > it1.w + 30 / s0 && Math.abs(it2.h / it2.w - 1.5) < .02, 'the corner makes it bigger, same shape: ' + JSON.stringify(it2));
+      const cvb = await box('#bdcv'); await page.mouse.move(cvb.x + 30, cvb.y + 30); await page.mouse.wheel(0, -300); const s1 = await page.evaluate(() => window.__f.bv().s); ok(s1 > s0 * 1.1, 'zoom in: ' + s0 + ' -> ' + s1);
+      for (let w = 0; w < 6; w++) await page.mouse.wheel(0, 300); const s2 = await page.evaluate(() => window.__f.bv().s); ok(s2 < s0, 'zoom far out: ' + s2); ok(/Zoom \d+%/.test(await page.textContent('#bdhud')), 'the zoom is written: ' + await page.textContent('#bdhud'));
+      await page.click('#bdtools button[data-t="fit"]'); const b2 = await box('#bdw .bi'); ok(b2.x >= cvb.x && b2.y >= cvb.y && b2.x + b2.width <= cvb.x + cvb.width + 1 && b2.y + b2.height <= cvb.y + cvb.height + 1, 'Fit all brings it back into view');
+      await page.click('#bdtools button[data-t="mark"]'); await page.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 3); ok(await page.locator('#bdm .bpin').count() === 1, 'first touch = mark 1');
+      await page.mouse.click(cvb.x + 12, cvb.y + 12); ok(await page.locator('#bdm .bpin').count() === 2 && await page.locator('#bdm line').count() === 1 && (await page.locator('#bdm .bpin').allTextContents()).join('') === '11', 'second touch = the same number, joined by a line');
+      await until(() => { const d = data(); return d && d.marks.length === 1 && d.marks[0].p.length === 2 && d.marks[0].p[0].i === d.items[0].i && d.items[0].w === Math.round(it2.w); }, 8000, 'move, size and mark are saved: ' + JSON.stringify(data()));
+      await until(async () => /saved ✓/.test(await page.textContent('#bdhud')), 6000, 'the board says saved');
+      const put = await page.evaluate(async id => { const f = window.__f, g = await f.call({ op: 'board', act: 'get', id }), d = JSON.parse(g.data); d.items.push({ i: 'zz1', t: 'img', u: 'facthumbs/none.jpg', x: 900, y: 0, w: 100, h: 133, r: 1.33, nm: 'other' }); return f.call({ op: 'board', act: 'put', id, v: g.v, name: d.n, data: JSON.stringify(d), q: 2, m: 1 }); }, id); ok(put && put.ok, 'the other phone saved: ' + JSON.stringify(put));
+      await until(() => page.locator('#bdw .bi').count().then(n => n === 2), 10000, 'the other phone\'s photo shows by itself (doorbell)');
+      const old = await page.evaluate(async id => window.__f.call({ op: 'board', act: 'put', id, v: 1, name: 'x', data: '{"items":[]}' }), id); ok(old && !old.ok && old.stale && old.data, 'a save from an old copy is refused and gets the newest board back');
+      await page.click('#bdx'); await until(() => page.locator('#bd').isHidden(), 3000, 'back to the list'); ok(/2 on the board · 1 marks/.test(await page.textContent('#bdsbody')), 'the list counts: ' + await page.textContent('#bdsbody'));
+      await page.evaluate(id => new Promise(ok => { localStorage.removeItem('sj_fac_bd_' + id); localStorage.removeItem('sj_fac_bdv_' + id); const r = indexedDB.deleteDatabase('sj-fac-board'); r.onsuccess = r.onerror = r.onblocked = () => ok(); }), id);
+      await page.reload(); await page.waitForFunction(() => window.__f && window.__f.D.cards && window.__f.D.cards.length, null, { timeout: 15000 });
+      await until(() => page.locator('#hbd button').count(), 8000, 'Home again'); await until(async () => /1 open/.test(await page.textContent('#hbd')), 8000, 'Home counts the open board: ' + await page.textContent('#hbd'));
+      await page.click('#hbd button'); await page.click('#bdsbody .bdrow'); await until(() => page.locator('#bdw .bi').count().then(n => n === 2), 8000, 'a phone that holds nothing reads the board from the relay');
+      await until(() => page.evaluate(() => { const el = document.querySelector('#bdw .bi'), im = el && el.querySelector('img'); return !!(im && /^blob:/.test(im.src) && !el.querySelector('.bmsg')); }), 12000, 'and the photo itself through the relay from Slack (the fake Slack keeps no real bytes, so only that it arrived)');
+      await page.click('#bdtools button[data-t="fin"]'); await until(() => page.locator('#bdfin').isVisible(), 3000, 'Finalize opens'); await until(() => page.evaluate(() => /^blob:/.test(document.getElementById('bdfinpic').src)), 6000, 'the board as one picture');
+      await page.fill('#bdfinname', 'SJ-BOARD sample'); await page.fill('#bdfinl input', 'sleeves in net rose'); const nC = Object.keys(W.trello.cards).length; await page.click('#bdfingo');
+      await until(() => Object.values(W.trello.cards).some(c => c.name === 'SJ-BOARD sample'), 12000, 'the sample card is made'); ok(Object.keys(W.trello.cards).length === nC + 1, 'one card');
+      await until(() => W.slack.ch.C09T1BGHC6L.msgs.some(m => (m.files || []).length === 1 && /SJ-BOARD sample/.test(m.text) ), 10000, 'posted in #samples-discuss with the board picture');
+      ok(/1 · sleeves in net rose/.test(Object.values(W.trello.cards).filter(c => c.name === 'SJ-BOARD sample')[0].desc || ''), 'the line of mark 1 is on the card: ' + Object.values(W.trello.cards).filter(c => c.name === 'SJ-BOARD sample')[0].desc);
+      await until(() => { const d = data(); return d && d.done === 1 && d.row.d === 1; }, 8000, 'the board is kept as agreed');
+      ok(!T.errors.length, 'no errors: ' + T.errors.join(' | '));
+    });
   } finally { await T.close(); }
 }
 
