@@ -93,6 +93,17 @@ async function slack(env, method, args, get) {
   try { return await r.json(); } catch (e) { return { ok: false, error: 'Slack answered ' + r.status }; }
 }
 
+// 30 Dec 2026 (Abbas: "the calls are not working at the moment. I tried the live session"): a relay server for the live design board, for two phones that cannot be
+// joined directly (mobile data). Cloudflare's own TURN service: the worker's secrets TURN_KEY_ID + TURN_KEY_TOKEN (Cloudflare dashboard -> Realtime -> TURN Server ->
+// create a key) buy a 2-hour pass per call; the key itself never leaves the worker. Without the two secrets the answer is noturn and the phones try directly as before.
+async function turn(env) {
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_TOKEN) return { ok: false, noturn: true, error: 'the worker has no TURN_KEY_ID / TURN_KEY_TOKEN secret' };
+  const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(env.TURN_KEY_ID) + '/credentials/generate-ice-servers', { method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 7200 }) });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  const list = j && Array.isArray(j.iceServers) ? j.iceServers : j && j.iceServers ? [j.iceServers] : [];
+  const ice = list.map(s => ({ urls: [].concat(s.urls || []).filter(u => typeof u === 'string' && !/:53(\?|$)/.test(u)), username: s.username, credential: s.credential })).filter(s => s.urls.length);
+  return ice.length ? { ok: true, ice } : { ok: false, error: 'Cloudflare TURN answered ' + r.status };
+}
 async function proven(key) {                                    // key = sha256("sjfast|" + factory password), checked once by the relay
   if (!/^[0-9a-f]{64}$/.test(key || '')) return false;
   const until = OKKEYS.get(key); if (until && until > Date.now()) return true;
@@ -260,7 +271,8 @@ export default {
       if (q.op === 'thread') return json(await thread(env, q));
       if (q.op === 'dm') return json(await dm(env, q));
       if (q.op === 'post') return json(await post(env, q, ctx));
-      if (q.op === 'hello') return json({ ok: true, sj: 'fast', slack: !!env.SLACK_TOKEN, trello: !!env.TRELLO_TOKEN, push: true });
+      if (q.op === 'hello') return json({ ok: true, sj: 'fast', slack: !!env.SLACK_TOKEN, trello: !!env.TRELLO_TOKEN, push: true, turn: !!(env.TURN_KEY_ID && env.TURN_KEY_TOKEN) });
+      if (q.op === 'turn') return json(await turn(env));
       if (q.op === 'vapidnew') return json(await vapidNew());
       if (q.op === 'push') return json(await wpush(q));
       return json({ ok: false, error: 'unknown op' }, 400);

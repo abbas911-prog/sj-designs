@@ -253,6 +253,8 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 .bi.sel{outline:calc(3px*var(--inv)) solid var(--gold)}.bi .bh{position:absolute;right:0;bottom:0;width:26px;height:26px;border-radius:13px;background:var(--gold);border:3px solid #fff;transform:translate(50%,50%) scale(var(--inv))}
 .bi .bplay{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:22px;background:rgba(0,0,0,.6);color:#fff;text-align:center;line-height:44px;font-size:19px;transform:scale(var(--inv));pointer-events:none}.bi.playing .bplay{display:none}
 .bi .bmsg{position:absolute;left:4%;right:4%;top:40%;text-align:center;font-size:calc(12px*var(--inv));color:var(--mute);pointer-events:none}
+#bdd{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:8000}#bdd polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#bdpen{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--bg);overflow-x:auto}#bdpen[hidden]{display:none}#bdpen button{flex:0 0 auto;border:0;border-radius:10px;padding:7px 10px;background:#fff;box-shadow:var(--sh);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink)}#bdpen button.on{outline:3px solid var(--gold)}#bdpen button[data-c]{width:34px;height:34px;padding:0;border-radius:17px;border:2px solid #fff}#bdpen button[data-w] i{display:inline-block;width:22px;border-radius:9px;background:var(--ink);vertical-align:middle}
 #bdm{position:absolute;left:0;top:0;z-index:9000}#bdm svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}#bdm line{stroke:#c0243f;stroke-width:3;stroke-dasharray:7 6;vector-effect:non-scaling-stroke}
 .bpin{position:absolute;width:30px;height:30px;margin:-15px;border-radius:15px;background:#c0243f;color:#fff;font-weight:700;font-size:14px;text-align:center;line-height:26px;border:2px solid #fff;box-sizing:border-box;transform:scale(var(--inv))}.bpin.sel{background:var(--gold)}.bpin.half{box-shadow:0 0 0 4px rgba(192,36,63,.3)}
 .bnote{position:absolute;transform-origin:0 0;transform:scale(var(--inv)) translate(18px,10px);background:#c0243f;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -344,8 +346,9 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 <div id="bdbar" hidden></div><audio id="bdaud" autoplay playsinline></audio>
 <div id="bdcv"><div id="bdw"></div><div id="bdhud"></div><div id="bdempty" hidden>An empty board.<br>Add a photo or a video from the row below, then move it, pinch it bigger, zoom in.<br>খালি বোর্ড · নিচ থেকে ছবি বা ভিডিও যোগ করুন</div></div>
 <div id="bdsel" hidden></div><div id="bdshelf"></div>
-<div id="bdtools"><button data-t="move" class="on">✋ Move<small>সরান</small></button><button data-t="mark">👆 Mark<small>চিহ্ন</small></button><button data-t="undo">↩ Undo<small>ফেরত</small></button><button data-t="fit">⤢ Fit all<small>সব দেখুন</small></button><button data-t="fin" class="go">Finalize<small>চূড়ান্ত</small></button></div>
-<input type="file" id="bdfp" accept="image/*" multiple hidden><input type="file" id="bdfv" accept="video/*" hidden>
+<div id="bdpen" hidden></div>
+<div id="bdtools"><button data-t="move" class="on">✋ Move<small>সরান</small></button><button data-t="draw">✏️ Draw<small>আঁকুন</small></button><button data-t="mark">👆 Mark<small>চিহ্ন</small></button><button data-t="undo">↩ Undo<small>ফেরত</small></button><button data-t="fit">⤢ Fit all<small>সব দেখুন</small></button><button data-t="fin" class="go">Finalize<small>চূড়ান্ত</small></button></div>
+<input type="file" id="bdfp" accept="image/*,video/*" multiple hidden><input type="file" id="bdfc" accept="image/*" capture="environment" hidden><input type="file" id="bdfv" accept="video/*" capture="environment" hidden>
 <div id="bdpick" class="bdov" hidden><div class="oh"><button id="bdpickx">‹</button><b>Photo from a card · কার্ড থেকে</b></div><div class="ob"><input id="bdpickq" placeholder="Design number or words · নম্বর লিখুন" autocomplete="off"><div id="bdpickl"></div></div></div>
 <div id="bdfin" class="bdov" hidden><div class="oh"><button id="bdfinx">‹</button><b>Finalize · চূড়ান্ত</b></div><div class="ob"><img id="bdfinpic" alt=""><input id="bdfinname" maxlength="60" placeholder="Name of the sample · স্যাম্পলের নাম"><div id="bdfinl"></div><button class="big" id="bdfingo">Make the sample card · SAMPLES</button><button class="big l" id="bdfinkeep">Keep the board, decide later · পরে</button></div></div></div>
 <div id="gsh" class="dash" hidden><div class="dh"><button id="gshx">‹</button><h2>📗 Sheets<small id="gshsub">শিট · live from Google Sheets</small></h2><button id="gshrf" title="refresh">↻</button></div>
@@ -371,7 +374,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-30b';
+var VER = '2026-12-30c';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -2150,6 +2153,7 @@ window.__f = { facLoad: facLoad, GSH: GSH, gshLoad: gshLoad, hotAdd: hotAdd, pin
 // a sample card through the old op sample with the board as its picture. Kept on the phone (sj_fac_bd_<id>, the files in IndexedDB sj-fac-board) and on the
 // relay (op board, RV_NEED.board): the board is saved whole 1.2 s after a change, the doorbell (c=board:<id>) makes the other phone read it again, two phones
 // saving at once are joined by element (bdJoin). The view (zoom, place) is each phone's own for now; the live session (same view, pointer, voice) comes next.
+var BPVU = {}, BPEN = { c: '#c0243f', w: 4, er: 0 }, BINK = null, BLD = {};
 var BDS = { list: [], at: 0, busy: false }, BD = null, BV = { x: 0, y: 0, s: 1 }, BEL = {}, BURL = {}, BSEL = '', BSELM = '', BMODE = 'move', BPT = {}, BG = null, BUNDO = [], BPAIR = '', BIDB = null, BTM = 0;
 try { BDS.list = JSON.parse(ls('sj_fac_bds') || '[]') || []; } catch(e){}
 function bdRid(){ return Math.random().toString(36).slice(2, 10); }
@@ -2175,11 +2179,11 @@ function bdsDraw(){ var el = $('bdsbody'), h = '';
 function bdNew(){ var d = new Date(), id = bdRid(); var b = { id: id, n: 'Board ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()] + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), items: [], shelf: [], marks: [], v: 0, by: WHO, dirty: 1 };
   ls('sj_fac_bd_' + id, JSON.stringify(b)); bdsNote(bdRow(b)); bdOpen(id); }
 function bdRow(b){ var im = (b.items || []).concat(b.shelf || []).filter(function(x){ return x.t !== 'vid' && (x.f || x.u); })[0]; return { id: b.id, n: b.n, q: (b.items || []).length, m: (b.marks || []).length, d: b.done ? 1 : 0, c: im ? (im.f || im.u) : '', at: Date.now(), by: b.by || WHO, v: b.v || 0 }; }
-function bdText(b){ return JSON.stringify({ n: b.n, by: b.by || '', items: b.items, shelf: b.shelf, marks: b.marks, done: b.done ? 1 : 0, card: b.card || '' }); }
-function bdLocal(b){ ls('sj_fac_bd_' + b.id, JSON.stringify({ id: b.id, n: b.n, by: b.by || '', items: b.items, shelf: b.shelf, marks: b.marks, done: b.done ? 1 : 0, card: b.card || '', v: b.v || 0, dirty: b.dirty ? 1 : 0 })); bdsNote(bdRow(b)); }
-function bdTake(b, s){ b.n = s.n || b.n; b.by = s.by || b.by; b.items = Array.isArray(s.items) ? s.items : []; b.shelf = Array.isArray(s.shelf) ? s.shelf : []; b.marks = Array.isArray(s.marks) ? s.marks : []; b.done = s.done ? 1 : 0; b.card = s.card || ''; }
+function bdText(b){ return JSON.stringify({ n: b.n, by: b.by || '', items: b.items, shelf: b.shelf, marks: b.marks, draw: b.draw || [], done: b.done ? 1 : 0, card: b.card || '' }); }
+function bdLocal(b){ ls('sj_fac_bd_' + b.id, JSON.stringify({ id: b.id, n: b.n, by: b.by || '', items: b.items, shelf: b.shelf, marks: b.marks, draw: b.draw || [], done: b.done ? 1 : 0, card: b.card || '', v: b.v || 0, dirty: b.dirty ? 1 : 0 })); bdsNote(bdRow(b)); }
+function bdTake(b, s){ b.n = s.n || b.n; b.by = s.by || b.by; b.items = Array.isArray(s.items) ? s.items : []; b.shelf = Array.isArray(s.shelf) ? s.shelf : []; b.marks = Array.isArray(s.marks) ? s.marks : []; b.draw = Array.isArray(s.draw) ? s.draw : []; b.done = s.done ? 1 : 0; b.card = s.card || ''; }
 // two phones saved at once: what THIS phone touched since its last save stays its own, the rest is the other phone's
-function bdJoin(b, s){ ['items', 'shelf', 'marks'].forEach(function(k){ var mm = {}, out = []; (b[k] || []).forEach(function(x){ mm[x.i] = x; });
+function bdJoin(b, s){ ['items', 'shelf', 'marks', 'draw'].forEach(function(k){ var mm = {}, out = []; (b[k] || []).forEach(function(x){ mm[x.i] = x; });
     (s[k] || []).forEach(function(x){ if (b._gone[x.i]) return; if (b._mine[x.i]) { if (mm[x.i]) out.push(mm[x.i]); } else out.push(x); delete mm[x.i]; });
     (b[k] || []).forEach(function(x){ if (mm[x.i] && b._mine[x.i]) out.push(x); }); b[k] = out; });
   var on = {}; b.items.forEach(function(x){ on[x.i] = 1; }); b.shelf = b.shelf.filter(function(x){ return !on[x.i]; });
@@ -2202,8 +2206,9 @@ function bdRing(c){ var p = String(c).split(':'), id = p[0]; BDS.at = 0; if (p[1
   if (BD && BD.id === id && !$('bd').hidden) { if (p[1] === 'x') { bdPull(BD); return; } if (!BD._busy && !BD.dirty) bdPull(BD); } }
 function bdOpen(id){ if (BL.st && BL.id !== id) blEnd(false); var loc = null; try { loc = JSON.parse(ls('sj_fac_bd_' + id) || 'null'); } catch(e){}
   var row = BDS.list.filter(function(x){ return x.id === id; })[0] || {}; BD = loc || { id: id, n: row.n || 'Board', items: [], shelf: [], marks: [], v: 0, by: row.by || '' };
-  BD._mine = {}; BD._gone = {}; BD._n = 0; if (BD.dirty) { (BD.items || []).concat(BD.shelf || [], BD.marks || []).forEach(function(x){ BD._mine[x.i] = 1; }); BD._mine['#n'] = 1; }
-  BEL = {}; $('bdw').innerHTML = '<div id="bdm"></div><div id="bdptr" hidden><i></i><span></span></div>'; BSEL = BSELM = BPAIR = ''; BUNDO = []; BG = null; BPT = {}; bdMode('move');
+  if (!Array.isArray(BD.draw)) BD.draw = []; BINK = null; BLD = {};
+  BD._mine = {}; BD._gone = {}; BD._n = 0; if (BD.dirty) { (BD.items || []).concat(BD.shelf || [], BD.marks || [], BD.draw).forEach(function(x){ BD._mine[x.i] = 1; }); BD._mine['#n'] = 1; }
+  BEL = {}; $('bdw').innerHTML = '<svg id="bdd" width="1" height="1"></svg><div id="bdm"></div><div id="bdptr" hidden><i></i><span></span></div>'; BSEL = BSELM = BPAIR = ''; BUNDO = []; BG = null; BPT = {}; bdMode('move');
   $('bd').hidden = false; $('bdpick').hidden = $('bdfin').hidden = true; if (!history.state || !history.state.bd) history.pushState({ bd: 1 }, '');
   var v = null; try { v = JSON.parse(ls('sj_fac_bdv_' + id) || 'null'); } catch(e){} BD._fit = !!v; if (v && v.s > 0) BV = { x: +v.x || 0, y: +v.y || 0, s: +v.s }; else bdFit();
   bdDraw(); var b = BD; bdPull(b, true).then(function(){ bdRetry(b); }); if (b.dirty) bdPush(b); }
@@ -2218,17 +2223,20 @@ function bdSrc(m, el){ var md = el.querySelector('img,video'); if (!md) return; 
   if (BURL[m.i]) { set(BURL[m.i]); return; }
   bidbGet(m.i).then(function(bl){ if (bl) { BURL[m.i] = URL.createObjectURL(bl); set(BURL[m.i]); return; }
     if (m.u) { set(m.u); return; }
+    // 30 Dec 2026 (Abbas: "when I put a picture, for him to see it live takes a lot of time"): the small copy first (straight from the other phone when live, else its own small Slack file), the original takes its place when it has come
+    if (m.t !== 'vid' && (BPVU[m.i] || m.p)) { var full = function(){ if (m.f) getMedia(m.f, 'image', true).then(function(r){ if (r && r.url) { var im = new Image(); im.onload = function(){ set(r.url); }; im.src = r.url; } }); };
+      if (BPVU[m.i]) { set(BPVU[m.i]); full(); } else { msg('loading…'); getMedia(m.p, 'image', true).then(function(r){ if (r && r.url) set(r.url); full(); }); } return; }
     if (m.f) { msg('loading…'); getMedia(m.f, m.t === 'vid' ? 'video' : 'image', true).then(function(r){ if (r && r.url) set(r.url); else msg('could not load' + (r && r.err ? ' (' + r.err + ')' : '')); }); return; }
     msg('still on ' + (m.by || 'the other') + '\u2019s phone'); }); }
 function bdDraw(){ if (!BD) return; var w = $('bdw'), seen = {};
   BD.items.forEach(function(it, z){ var el = BEL[it.i]; if (!el) { el = BEL[it.i] = document.createElement('div'); el.className = 'bi'; el.dataset.i = it.i; el.innerHTML = it.t === 'vid' ? '<video playsinline loop preload="metadata"></video><span class="bplay">▶</span>' : '<img alt="" draggable="false">'; w.appendChild(el); }
-    var k = (it.f || it.u || '') + '|' + (BURL[it.i] ? 1 : 0); if (el._k !== k) { el._k = k; bdSrc(it, el); }
+    var k = (it.f || it.u || '') + '|' + (BURL[it.i] ? 1 : 0) + '|' + (it.p || '') + (BPVU[it.i] ? 'v' : ''); if (el._k !== k) { el._k = k; bdSrc(it, el); }
     seen[it.i] = 1; el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px'; el.style.height = it.h + 'px'; el.style.zIndex = z + 1;
     var sel = BSEL === it.i; el.classList.toggle('sel', sel); var h = el.querySelector('.bh'); if (sel && !h) { h = document.createElement('span'); h.className = 'bh'; el.appendChild(h); } else if (!sel && h) h.remove(); });
   Object.keys(BEL).forEach(function(i){ if (!seen[i]) { BEL[i].remove(); delete BEL[i]; } });
   if (BSEL && !seen[BSEL]) BSEL = '';
   $('bdname').firstChild.nodeValue = BD.n; $('bdsub').textContent = (BD.done ? 'Agreed ✓ · ' : '') + 'tap the name to change it · নাম বদলাতে চাপুন';
-  $('bdempty').hidden = !!(BD.items.length || BD.shelf.length); bdView(); bdMarks(); bdShelf(); bdSelBar(); blBar(); }
+  $('bdempty').hidden = !!(BD.items.length || BD.shelf.length || (BD.draw || []).length); bdView(); bdMarks(); bdInk(); bdShelf(); bdSelBar(); blBar(); }
 function bdPt(p){ if (!p) return null; if (p.i) { var it = bdItem(p.i); return it ? { x: it.x + p.u * it.w, y: it.y + p.v * it.h } : null; } return { x: p.x, y: p.y }; }
 function bdMarks(){ var el = $('bdm'); if (!el || !BD) return; var ln = '', h = '';
   BD.marks.forEach(function(m){ var a = bdPt(m.p[0]), b = bdPt(m.p[1]); if (a && b) ln += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>';
@@ -2236,20 +2244,51 @@ function bdMarks(){ var el = $('bdm'); if (!el || !BD) return; var ln = '', h = 
     var t = b || a; if (t && m.tx) h += '<span class="bnote" style="left:' + t.x + 'px;top:' + t.y + 'px">' + m.n + ' · ' + esc(m.tx) + '</span>'; });
   el.innerHTML = '<svg width="1" height="1">' + ln + '</svg>' + h; }
 function bdShelf(){ var el = $('bdshelf'); el.innerHTML = BD.shelf.map(function(m){ return '<button data-s="' + m.i + '"><i>' + (m.t === 'vid' ? '<video muted playsinline preload="metadata"></video>' : '<img alt="">') + '</i>' + esc((m.nm || (m.t === 'vid' ? 'Video' : 'Photo')).slice(0, 11)) + '</button>'; }).join('')
-    + '<button data-a="photo"><i>📷</i>Photo · ছবি</button><button data-a="video"><i>🎥</i>Video · ভিডিও</button><button data-a="card"><i>＋</i>From card</button>';
+    + '<button data-a="cam"><i>📷</i>Camera · ক্যামেরা</button><button data-a="photo"><i>🖼</i>Gallery · গ্যালারি</button><button data-a="video"><i>🎥</i>Record · ভিডিও</button><button data-a="card"><i>＋</i>From card</button>';
   BD.shelf.forEach(function(m){ var b = el.querySelector('[data-s="' + m.i + '"] i'); if (b) bdSrc(m, b); }); }
 function bdSelBar(){ var el = $('bdsel'), it = BSEL ? bdItem(BSEL) : null, mk = BSELM ? BD.marks.filter(function(m){ return m.i === BSELM; })[0] : null;
   if (it) el.innerHTML = '<button data-x="front">⬆ To the front · সামনে</button><button data-x="shelf">⬇ To the shelf · তাকে</button><button data-x="del" class="r">✕ Take off · সরান</button>';
   else if (mk) el.innerHTML = '<button data-x="note">✎ ' + (mk.tx ? 'Change the note' : 'Write a note') + ' · নোট</button><button data-x="mdel" class="r">✕ Remove mark ' + mk.n + '</button>';
   el.hidden = !(it || mk); }
-function bdMode(m){ BMODE = m; BPAIR = ''; Array.prototype.forEach.call($('bdtools').querySelectorAll('button'), function(b){ if (b.dataset.t === 'move' || b.dataset.t === 'mark') b.classList.toggle('on', b.dataset.t === m); }); if (BD) bdMarks(); }
+function bdMode(m){ BMODE = m; BPAIR = ''; Array.prototype.forEach.call($('bdtools').querySelectorAll('button'), function(b){ if (b.dataset.t === 'move' || b.dataset.t === 'mark' || b.dataset.t === 'draw') b.classList.toggle('on', b.dataset.t === m); }); bdPenBar(); if (BD) bdMarks(); }
 function bdBox(){ var r = $('bdcv').getBoundingClientRect(); return r; }
+// ---- DRAW (30 Dec 2026, Abbas: "I should also have a pencil down below. I need to draw on the freeform as well. I can draw on the picture, outside the picture ...
+// he might put a pencil and mark, this part you will give this fabric"). A line = { i, c colour, w width, a = the photo it was started on (then its points are
+// thousandths of that photo, so the line moves and grows with it) or none (points on the board), p = [x, y, x, y ...] }. Kept in BD.draw, saved and joined like
+// the marks; while it is drawn its points go over the live line (k d), so the other phone sees the pencil move.
+function bdInkPts(d){ var it = d.a ? bdItem(d.a) : null, o = []; if (d.a && !it) return o; for (var i = 0; i + 1 < d.p.length; i += 2) o.push(it ? [it.x + d.p[i] / 1000 * it.w, it.y + d.p[i + 1] / 1000 * it.h] : [d.p[i], d.p[i + 1]]); return o; }
+function bdInkW(d){ var it = d.a ? bdItem(d.a) : null; return it ? d.w / 1000 * it.w : d.w; }
+function bdInk(){ var el = $('bdd'); if (!el || !BD) return; var h = '', one = function(d){ var q = bdInkPts(d); if (!q.length) return; if (q.length === 1) q.push([q[0][0] + .01, q[0][1]]); h += '<polyline data-d="' + esc(d.i) + '" points="' + q.map(function(a){ return Math.round(a[0] * 10) / 10 + ',' + Math.round(a[1] * 10) / 10; }).join(' ') + '" stroke="' + esc(d.c) + '" stroke-width="' + Math.max(.2, Math.round(bdInkW(d) * 100) / 100) + '"/>'; };
+  (BD.draw || []).forEach(one); if (BINK) one(BINK); Object.keys(BLD).forEach(function(k){ one(BLD[k]); }); el.innerHTML = h; }
+function bdInkPt(p, d){ var wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s, it = d.a ? bdItem(d.a) : null; return it ? [Math.round((wx - it.x) / it.w * 1000), Math.round((wy - it.y) / it.h * 1000)] : [Math.round(wx * 10) / 10, Math.round(wy * 10) / 10]; }
+function bdInkStart(p, it){ var w = BPEN.w / BV.s; BINK = { i: bdRid(), c: BPEN.c, w: it ? Math.max(1, Math.round(w / it.w * 1000 * 10) / 10) : Math.round(w * 100) / 100, p: [], by: WHO }; if (it) BINK.a = it.i; var q = bdInkPt(p, BINK); BINK.p.push(q[0], q[1]); BINK._l = p; BINK._s = 0; bdInk(); bdInkLive(); }
+function bdInkMove(p){ var d = BINK; if (!d) return; if (Math.hypot(p.x - d._l.x, p.y - d._l.y) < 2.5 || d.p.length > 1200) return; d._l = p; var q = bdInkPt(p, d); d.p.push(q[0], q[1]); bdInk(); bdInkLive(); }
+function bdInkLive(){ var d = BINK; if (!d || BL.st !== 'live') return; var now = Date.now(); if (d._s && now - d._t < 60) return; d._t = now; blSend({ k: 'd', i: d.i, c: d.c, w: d.w, a: d.a || '', p: d.p.slice(d._s), n: d._s }); d._s = d.p.length; }
+// fewer points for the same line (Douglas-Peucker), so a board holds many lines
+function bdThin(P, tol){ if (P.length <= 2) return P; var keep = [], n = P.length; for (var i = 0; i < n; i++) keep.push(0); keep[0] = keep[n - 1] = 1; var st = [[0, n - 1]];
+  while (st.length) { var s = st.pop(), a = P[s[0]], b = P[s[1]], mx = 0, mi = -1, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1e-9; for (var j = s[0] + 1; j < s[1]; j++) { var dd = Math.abs((P[j][0] - a[0]) * dy - (P[j][1] - a[1]) * dx) / L; if (dd > mx) { mx = dd; mi = j; } } if (mi > 0 && mx > tol) { keep[mi] = 1; st.push([s[0], mi], [mi, s[1]]); } }
+  return P.filter(function(x, k){ return keep[k]; }); }
+function bdInkEnd(){ var d = BINK; BINK = null; if (!d || !BD) return; var P = []; for (var i = 0; i + 1 < d.p.length; i += 2) P.push([d.p[i], d.p[i + 1]]); var it = d.a ? bdItem(d.a) : null, tol = it ? 1.3 / BV.s / it.w * 1000 : 1.3 / BV.s; P = bdThin(P, tol); while (P.length > 150) P = P.filter(function(x, k){ return k % 2 === 0 || k === P.length - 1; });
+  var out = { i: d.i, c: d.c, w: d.w, p: [], by: WHO }; if (d.a) out.a = d.a; P.forEach(function(q){ out.p.push(it ? q[0] : Math.round(q[0]), it ? q[1] : Math.round(q[1])); });
+  bdUndoPush(); BD.draw = (BD.draw || []).concat([out]);
+  if (bdText(BD).length > 23500) { BD.draw.pop(); BUNDO.pop(); blSend({ k: 'dx' }); bdInk(); toast('⚠ This board is full of drawing · rub some lines out first · বোর্ড ভরে গেছে'); return; }
+  bdTouch([out.i]); bdInk(); }
+function bdErase(p){ var g = BG; if (!BD || !g) return; var wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s, r = 14 / BV.s, hit = [];
+  (BD.draw || []).forEach(function(d){ var q = bdInkPts(d), w = bdInkW(d) / 2 + r; for (var i = 0; i < q.length; i++) { var a = q[i], b = q[Math.min(i + 1, q.length - 1)], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((wx - a[0]) * dx + (wy - a[1]) * dy) / L2)) : 0; if (Math.hypot(wx - (a[0] + t * dx), wy - (a[1] + t * dy)) <= w) { hit.push(d.i); break; } } });
+  if (!hit.length) return; if (!g.un) { bdUndoPush(); g.un = 1; } BD.draw = BD.draw.filter(function(d){ return hit.indexOf(d.i) < 0; }); hit.forEach(function(i){ g.gone.push(i); }); bdInk(); }
+function bdPenBar(){ var el = $('bdpen'); if (!el) return; el.hidden = BMODE !== 'draw'; if (el.hidden) return;
+  el.innerHTML = ['#c0243f', '#111111', '#ffffff', '#1f6fd6', '#f2c230'].map(function(c){ return '<button data-c="' + c + '" style="background:' + c + '" class="' + (!BPEN.er && BPEN.c === c ? 'on' : '') + '" aria-label="colour"></button>'; }).join('')
+    + [[4, 'Thin'], [10, 'Thick']].map(function(w){ return '<button data-w="' + w[0] + '" class="' + (BPEN.w === w[0] ? 'on' : '') + '"><i style="height:' + (w[0] === 4 ? 3 : 8) + 'px"></i> ' + w[1] + '</button>'; }).join('')
+    + '<button data-e="1" class="' + (BPEN.er ? 'on' : '') + '">🧽 Rub out · মুছুন</button><button data-x="1">✕ All lines</button>'; }
+$('bdpen').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return; if (b.dataset.c) { BPEN.c = b.dataset.c; BPEN.er = 0; } else if (b.dataset.w) BPEN.w = +b.dataset.w; else if (b.dataset.e) BPEN.er = BPEN.er ? 0 : 1;
+  else if (b.dataset.x) { var ds = BD.draw || []; if (!ds.length) { toast('No lines on this board'); return; } if (!confirm('Rub out all ' + ds.length + ' drawn lines on this board?\nসব আঁকা মুছে ফেলবেন?')) return; bdUndoPush(); BD.draw = []; bdTouch([], ds.map(function(d){ return d.i; })); bdInk(); }
+  bdPenBar(); };
 function bdFit(){ var r = bdBox(), its = BD ? BD.items : []; if (!its.length || !r.width) { BV = { x: 20, y: 20, s: 1 }; if (BD) bdView(); return; }
   var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; its.forEach(function(t){ x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x + t.w); y1 = Math.max(y1, t.y + t.h); });
   var s = Math.min(4, Math.min((r.width - 40) / (x1 - x0), (r.height - 40) / (y1 - y0))); BV = { s: s, x: (r.width - (x1 - x0) * s) / 2 - x0 * s, y: (r.height - (y1 - y0) * s) / 2 - y0 * s }; bdView(); }
-function bdUndoPush(){ BUNDO.push(JSON.stringify({ items: BD.items, shelf: BD.shelf, marks: BD.marks })); if (BUNDO.length > 30) BUNDO.shift(); }
-function bdUndo(){ var t = BUNDO.pop(); if (!t) { toast('Nothing to undo · কিছু নেই'); return; } var o = JSON.parse(t), was = {}, now = {}; BD.items.concat(BD.shelf, BD.marks).forEach(function(x){ was[x.i] = 1; });
-  BD.items = o.items; BD.shelf = o.shelf; BD.marks = o.marks; BD.items.concat(BD.shelf, BD.marks).forEach(function(x){ now[x.i] = 1; }); BSEL = BSELM = BPAIR = '';
+function bdUndoPush(){ BUNDO.push(JSON.stringify({ items: BD.items, shelf: BD.shelf, marks: BD.marks, draw: BD.draw || [] })); if (BUNDO.length > 30) BUNDO.shift(); }
+function bdUndo(){ var t = BUNDO.pop(); if (!t) { toast('Nothing to undo · কিছু নেই'); return; } var o = JSON.parse(t), was = {}, now = {}; BD.items.concat(BD.shelf, BD.marks, BD.draw || []).forEach(function(x){ was[x.i] = 1; });
+  BD.items = o.items; BD.shelf = o.shelf; BD.marks = o.marks; BD.draw = o.draw || []; BD.items.concat(BD.shelf, BD.marks, BD.draw).forEach(function(x){ now[x.i] = 1; }); BSEL = BSELM = BPAIR = '';
   bdTouch(Object.keys(now), Object.keys(was).filter(function(i){ return !now[i]; })); bdDraw(); }
 function bdPlace(m){ var r = bdBox(), cx = (r.width / 2 - BV.x) / BV.s, cy = (r.height / 2 - BV.y) / BV.s, w = Math.max(40, r.width / BV.s * .42), h = w * (m.r || 1.33), k = BD.items.length % 5 * 16 / BV.s;
   var it = { i: m.i, t: m.t, nm: m.nm || '', r: m.r || 1.33, by: m.by || WHO, x: Math.round(cx - w / 2 + k), y: Math.round(cy - h / 2 + k), w: Math.round(w), h: Math.round(h) }; if (m.f) it.f = m.f; if (m.u) it.u = m.u; if (m.l) it.l = 1; BD.items.push(it); return it; }
@@ -2258,10 +2297,16 @@ function bdAspect(u, t){ return new Promise(function(ok){ var done = false, tm =
     else { var im = new Image(); im.onload = function(){ fin(im.naturalWidth, im.naturalHeight); }; im.onerror = function(){ fin(0, 0); }; im.src = u; } }); }
 async function bdAdd(files){ var b = BD; if (!b || !files || !files.length) return; bdUndoPush(); var ids = [];
   for (var i = 0; i < files.length && i < 10; i++) { var f = files[i], id = bdRid(), t = /^video/.test(f.type) ? 'vid' : 'img'; BURL[id] = URL.createObjectURL(f); bidbPut(id, f);
-    var r = await bdAspect(BURL[id], t); if (BD !== b) return; bdPlace({ i: id, t: t, nm: String(f.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 30), r: r, by: WHO, l: 1 }); ids.push(id); bdUp(b, id, f); }
+    var r = await bdAspect(BURL[id], t); if (BD !== b) return; bdPlace({ i: id, t: t, nm: String(f.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 30), r: r, by: WHO, l: 1 }); ids.push(id);
+    if (t === 'img') (function(id, f){ bdThumb(BURL[id]).then(function(d){ if (d && BL.st === 'live' && BL.id === b.id) blSend({ k: 'pv', i: id, d: d }); bdUp(b, id, f, d); }); })(id, f); else bdUp(b, id, f); }
   BSEL = ids[ids.length - 1] || ''; BSELM = ''; bdTouch(ids); bdDraw(); }
 // the file itself: original, straight to Slack (never compressed), then finished there without a channel -> its Slack id goes on the board for the other phones
-async function bdUp(b, id, blob){ if (!rvOk('board')) return; try { var nm = String(blob.name || '').replace(/[^\w.\-]/g, '_') || (/^video/.test(blob.type) ? 'board.mp4' : 'board.jpg');
+function bdThumb(u){ return new Promise(function(ok){ var im = new Image(), tm = setTimeout(function(){ ok(''); }, 8000); im.onload = function(){ clearTimeout(tm); try { var k = Math.min(1, 1100 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .72)); } catch(e){ ok(''); } }; im.onerror = function(){ clearTimeout(tm); ok(''); }; im.src = u; }); }
+function bdDataBlob(d){ var p = String(d).split(','), bin = atob(p[1] || ''), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); }
+// pv = the small copy of a photo (a data URL): for a big photo it goes to Slack FIRST (seconds), so the other phone has something to show while the original (never compressed) is still on its way
+async function bdUp(b, id, blob, pv){ if (!rvOk('board')) return; try { var nm = String(blob.name || '').replace(/[^\w.\-]/g, '_') || (/^video/.test(blob.type) ? 'board.mp4' : 'board.jpg');
+    if (pv && blob.size > 250000) { try { var pf = await slackDirect([{ name: 'small_' + nm.replace(/\.[a-z0-9]+$/i, '') + '.jpg', blob: bdDataBlob(pv) }], null, ''), pj = await call({ op: 'board', act: 'files', id: b.id, fids: pf }), m0 = b.items.concat(b.shelf).filter(function(x){ return x.i === id; })[0];
+        if (pj && pj.ok && m0 && !m0.f) { m0.p = pf[0]; b._mine[id] = 1; b.dirty = 1; b._n++; bdLocal(b); clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, 100); if (BL.st === 'live' && BL.id === b.id) blSend({ k: 'b', d: bdText(b) }); } } catch(e){} }
     var fids = await slackDirect([{ name: nm, blob: blob }], null, ''); var j = await call({ op: 'board', act: 'files', id: b.id, fids: fids }); if (!j || !j.ok) throw new Error((j && j.error) || 'no answer');
     var m = b.items.concat(b.shelf).filter(function(x){ return x.i === id; })[0]; if (!m) return; m.f = fids[0]; delete m.l; b._mine[id] = 1; b.dirty = 1; b._n++; bdLocal(b); clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, 300);
   } catch(e){ if (BD === b && !b._upw) { b._upw = 1; toast('⚠ A photo is on this phone only for now (' + (e.message || e) + ') · it is tried again when the board opens'); } } }
@@ -2270,10 +2315,13 @@ function bdRetry(b){ b.items.concat(b.shelf).forEach(function(m){ if (m.l && !m.
 function bdXY(e){ var r = bdBox(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function bdTwo(){ var k = Object.keys(BPT), a = BPT[k[0]], b = BPT[k[1]]; return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 $('bdcv').addEventListener('pointerdown', function(e){ if (!BD) return; try { $('bdcv').setPointerCapture(e.pointerId); } catch(x){} var p = bdXY(e); BPT[e.pointerId] = p; var n = Object.keys(BPT).length, el = e.target.closest ? e.target.closest('.bi') : null, pin = e.target.closest ? e.target.closest('.bpin') : null, hd = e.target.closest ? e.target.closest('.bh') : null, it = el ? bdItem(el.dataset.i) : null;
-  if (n === 1) BG = { k: hd && it ? 'size' : it && BMODE === 'move' && !pin ? 'item' : 'pan', it: it, pin: pin ? pin.dataset.m : '', sx: p.x, sy: p.y, ox: it ? it.x : 0, oy: it ? it.y : 0, ow: it ? it.w : 0, vx: BV.x, vy: BV.y, mv: 0, t: Date.now(), un: 0 };
-  else if (n === 2) { var t = bdTwo(), si = BSEL ? bdItem(BSEL) : null, on = si && BMODE === 'move' && ((BG && BG.it === si) || it === si); if (BG && BG.k === 'item' && BG.mv && BG.it) { BG.it.x = BG.ox; BG.it.y = BG.oy; }
+  if (n === 1 && BMODE === 'draw') { BG = { k: BPEN.er ? 'erase' : 'draw', sx: p.x, sy: p.y, mv: 0, un: 0, gone: [] }; if (BG.k === 'draw') bdInkStart(p, it); else bdErase(p); }
+  else if (n === 1) BG = { k: hd && it ? 'size' : it && BMODE === 'move' && !pin ? 'item' : 'pan', it: it, pin: pin ? pin.dataset.m : '', sx: p.x, sy: p.y, ox: it ? it.x : 0, oy: it ? it.y : 0, ow: it ? it.w : 0, vx: BV.x, vy: BV.y, mv: 0, t: Date.now(), un: 0 };
+  else if (n === 2) { if (BG && BG.k === 'draw') { BINK = null; blSend({ k: 'dx' }); bdInk(); } if (BG && BG.k === 'erase' && BG.gone.length) bdTouch([], BG.gone);
+    var t = bdTwo(), si = BSEL ? bdItem(BSEL) : null, on = si && BMODE === 'move' && ((BG && BG.it === si) || it === si); if (BG && BG.k === 'item' && BG.mv && BG.it) { BG.it.x = BG.ox; BG.it.y = BG.oy; }
     BG = { k: on ? 'isize' : 'zoom', it: on ? si : null, d0: t.d, cx: t.x, cy: t.y, s0: BV.s, vx: BV.x, vy: BV.y, ow: si ? si.w : 0, ox: si ? si.x : 0, oy: si ? si.y : 0, mv: 1, un: 0 }; if (on) { bdUndoPush(); BG.un = 1; } } });
 $('bdcv').addEventListener('pointermove', function(e){ if (!BD || !BG || !BPT[e.pointerId]) return; var p = bdXY(e); BPT[e.pointerId] = p; var g = BG, dx = p.x - g.sx, dy = p.y - g.sy;
+  if (g.k === 'draw') { bdInkMove(p); return; } if (g.k === 'erase') { bdErase(p); return; }
   if (g.k === 'zoom' || g.k === 'isize') { if (Object.keys(BPT).length < 2) return; var t = bdTwo(), f = t.d / g.d0;
     if (g.k === 'zoom') { var s = Math.min(16, Math.max(.04, g.s0 * f)), wx = (g.cx - g.vx) / g.s0, wy = (g.cy - g.vy) / g.s0; BV = { s: s, x: t.x - wx * s, y: t.y - wy * s }; bdView(); }
     else { var w = Math.max(24, g.ow * f), h = w * g.it.r, cxx = g.ox + g.ow / 2, cyy = g.oy + g.ow * g.it.r / 2; g.it.w = w; g.it.h = h; g.it.x = cxx - w / 2; g.it.y = cyy - h / 2; bdDraw(); blMove(g.it); } return; }
@@ -2284,6 +2332,7 @@ $('bdcv').addEventListener('pointermove', function(e){ if (!BD || !BG || !BPT[e.
 function bdUpEv(e){ if (!BD || !BPT[e.pointerId]) return; var p = BPT[e.pointerId]; delete BPT[e.pointerId]; var g = BG, left = Object.keys(BPT).length; if (!g) return;
   if (left) { if (g.k === 'zoom' || g.k === 'isize') { if (g.k === 'isize') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); } var q = BPT[Object.keys(BPT)[0]]; BG = { k: 'pan', sx: q.x, sy: q.y, vx: BV.x, vy: BV.y, mv: 1 }; } return; }
   BG = null;
+  if (g.k === 'draw') { bdInkEnd(); return; } if (g.k === 'erase') { if (g.gone.length) { bdTouch([], g.gone); bdDraw(); } return; }
   if (g.k === 'isize') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); bdDraw(); return; }
   if (g.mv) { if (g.k === 'item' || g.k === 'size') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); bdDraw(); } else ls('sj_fac_bdv_' + BD.id, JSON.stringify(BV)); return; }
   if (e.type === 'pointercancel') return; bdTap(g, p); }
@@ -2304,14 +2353,15 @@ $('bdsel').onclick = function(e){ var b = e.target.closest('button'); if (!b || 
   if (x === 'mdel' && mk) { bdUndoPush(); BD.marks = BD.marks.filter(function(m){ return m !== mk; }); BSELM = ''; if (BPAIR === mk.i) BPAIR = ''; bdTouch([], [mk.i]); bdDraw(); return; }
   if (!it) return; bdUndoPush();
   if (x === 'front') { BD.items = BD.items.filter(function(q){ return q !== it; }).concat([it]); bdTouch(BD.items.map(function(q){ return q.i; })); }
-  else { var gm = BD.marks.filter(function(m){ return m.p.some(function(q){ return q.i === it.i; }); }).map(function(m){ return m.i; }); BD.marks = BD.marks.filter(function(m){ return gm.indexOf(m.i) < 0; }); BD.items = BD.items.filter(function(q){ return q !== it; }); BSEL = '';
+  else { var gm = BD.marks.filter(function(m){ return m.p.some(function(q){ return q.i === it.i; }); }).map(function(m){ return m.i; }); (BD.draw || []).forEach(function(d){ if (d.a === it.i) gm.push(d.i); }); BD.draw = (BD.draw || []).filter(function(d){ return d.a !== it.i; });
+    BD.marks = BD.marks.filter(function(m){ return gm.indexOf(m.i) < 0; }); BD.items = BD.items.filter(function(q){ return q !== it; }); BSEL = '';
     if (x === 'shelf') { var s = { i: it.i, t: it.t, nm: it.nm, r: it.r, by: it.by }; if (it.f) s.f = it.f; if (it.u) s.u = it.u; if (it.l) s.l = 1; BD.shelf.push(s); bdTouch([it.i], gm); } else bdTouch([], [it.i].concat(gm)); }
   bdDraw(); };
 $('bdshelf').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return;
-  if (b.dataset.a === 'photo') { $('bdfp').value = ''; $('bdfp').click(); return; } if (b.dataset.a === 'video') { $('bdfv').value = ''; $('bdfv').click(); return; } if (b.dataset.a === 'card') { $('bdpick').hidden = false; $('bdpickq').value = ''; bdPickDraw(); return; }
+  if (b.dataset.a === 'cam') { $('bdfc').value = ''; $('bdfc').click(); return; } if (b.dataset.a === 'photo') { $('bdfp').value = ''; $('bdfp').click(); return; } if (b.dataset.a === 'video') { $('bdfv').value = ''; $('bdfv').click(); return; } if (b.dataset.a === 'card') { $('bdpick').hidden = false; $('bdpickq').value = ''; bdPickDraw(); return; }
   var m = BD.shelf.filter(function(x){ return x.i === b.dataset.s; })[0]; if (!m) return; bdUndoPush(); BD.shelf = BD.shelf.filter(function(x){ return x !== m; }); var it = bdPlace(m); BSEL = it.i; BSELM = ''; bdTouch([it.i]); bdDraw(); };
-$('bdfp').onchange = function(){ bdAdd(Array.prototype.slice.call(this.files || [])); }; $('bdfv').onchange = function(){ bdAdd(Array.prototype.slice.call(this.files || [])); };
-$('bdtools').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return; var t = b.dataset.t; if (t === 'move' || t === 'mark') { bdMode(t); if (t === 'mark' && !BDS.hint) { BDS.hint = 1; toast('Touch a place · touch a second one to join them · জায়গায় চাপ দিন'); } } else if (t === 'undo') bdUndo(); else if (t === 'fit') bdFit(); else if (t === 'fin') bdFin(); };
+$('bdfp').onchange = $('bdfc').onchange = function(){ bdAdd(Array.prototype.slice.call(this.files || [])); }; $('bdfv').onchange = function(){ bdAdd(Array.prototype.slice.call(this.files || [])); };
+$('bdtools').onclick = function(e){ var b = e.target.closest('button'); if (!b || !BD) return; var t = b.dataset.t; if (t === 'draw') { bdMode('draw'); BSEL = BSELM = ''; bdDraw(); if (!BDS.hintd) { BDS.hintd = 1; toast('Draw with one finger, on a photo or beside it · two fingers still zoom · এক আঙুলে আঁকুন'); } } else if (t === 'move' || t === 'mark') { bdMode(t); if (t === 'mark' && !BDS.hint) { BDS.hint = 1; toast('Touch a place · touch a second one to join them · জায়গায় চাপ দিন'); } } else if (t === 'undo') bdUndo(); else if (t === 'fit') bdFit(); else if (t === 'fin') bdFin(); };
 $('bdx').onclick = function(){ bdClose(); }; $('bdsx').onclick = function(){ bdsHide(); }; $('bdsnew').onclick = function(){ bdNew(); };
 $('bdsbody').onclick = function(e){ var b = e.target.closest('.bdrow'); if (b) bdOpen(b.dataset.b); };
 $('bdname').onclick = function(){ if (!BD) return; var t = prompt('Name of this board · বোর্ডের নাম', BD.n); if (t === null || !String(t).trim()) return; BD.n = String(t).trim().slice(0, 60); bdTouch(['#n']); bdDraw(); };
@@ -2328,6 +2378,7 @@ async function bdSnap(){ var its = BD.items; if (!its.length) return null; var x
   var pad = 30, s = Math.min(3, 1800 / Math.max(x1 - x0, y1 - y0)), cv = document.createElement('canvas'); cv.width = Math.round((x1 - x0) * s + pad * 2); cv.height = Math.round((y1 - y0) * s + pad * 2); var c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
   function X(x){ return (x - x0) * s + pad; } function Y(y){ return (y - y0) * s + pad; }
   its.forEach(function(t){ var el = BEL[t.i], md = el ? el.querySelector('img,video') : null; try { if (md && (md.naturalWidth || md.videoWidth)) { var mw = md.naturalWidth || md.videoWidth, mh = md.naturalHeight || md.videoHeight, ar = t.w / t.h, sw = Math.min(mw, mh * ar), sh = sw / ar; c.drawImage(md, (mw - sw) / 2, (mh - sh) / 2, sw, sh, X(t.x), Y(t.y), t.w * s, t.h * s); } else { c.fillStyle = '#eee6d8'; c.fillRect(X(t.x), Y(t.y), t.w * s, t.h * s); } } catch(e){} });
+  (BD.draw || []).forEach(function(d){ var q = bdInkPts(d); if (!q.length) return; c.strokeStyle = d.c; c.lineWidth = Math.max(1.5, bdInkW(d) * s); c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(q[0][0]), Y(q[0][1])); q.forEach(function(a){ c.lineTo(X(a[0]), Y(a[1])); }); if (q.length === 1) c.lineTo(X(q[0][0]) + .1, Y(q[0][1])); c.stroke(); });
   var R = Math.max(18, Math.round(Math.max(cv.width, cv.height) / 38)); BD.marks.forEach(function(m){ var a = bdPt(m.p[0]), b = bdPt(m.p[1]); if (a && b) { c.strokeStyle = '#c0243f'; c.lineWidth = Math.max(3, R / 5); c.setLineDash([R * .6, R * .5]); c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(b.x), Y(b.y)); c.stroke(); c.setLineDash([]); }
     [a, b].forEach(function(q){ if (!q) return; c.beginPath(); c.arc(X(q.x), Y(q.y), R, 0, 6.3); c.fillStyle = '#c0243f'; c.fill(); c.lineWidth = Math.max(2, R / 7); c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.font = 'bold ' + Math.round(R * 1.1) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(m.n), X(q.x), Y(q.y) + 1); }); });
   return new Promise(function(ok){ try { cv.toBlob(function(b){ ok(b); }, 'image/jpeg', .9); } catch(e){ ok(null); } }); }
@@ -2360,20 +2411,28 @@ async function blCalls(){ if (!PW || !rvOk('board') || Date.now() - BL.at < 4000
 function blRingHide(){ BL.ring = null; $('bdring').hidden = true; }
 async function blPull(){ if (!BL.st || !BL.id || BL.pb) return; BL.pb = 1; var id = BL.id, ms = await blGet(id); BL.pb = 0; if (BL.id !== id) return;
   for (var i = 0; i < ms.length; i++) { var o = ms[i]; if (o.s !== BL.s) continue;
-    if (o.k === 'later' && BL.st === 'calling') { toast((o._w || 'He') + ': in 10 minutes · ১০ মিনিট পরে'); blEnd(true); return; }
+    if (o.k === 'later' && BL.st === 'calling') { toast((o._w || 'He') + ': in 10 minutes · ১০ মিনিট পরে'); blSig('call0', { k: 'stop', id: BL.id }); blEnd(true); return; }   // the call is over for every phone: one opened a minute later must not ring
     if (o.k === 'offer' && BL.st === 'calling' && o._age < 120000) { await blAnswer(o.sdp, o._w); }
-    else if (o.k === 'answer' && BL.st === 'offered' && BL.pc) { try { await BL.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }); BL.st = 'joining'; blBar(); } catch(e){ blFail('the answer could not be read'); return; } }
+    else if (o.k === 'answer' && BL.st === 'offered' && BL.pc) { try { await BL.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }); BL.st = 'joining'; BL.step = 'join'; blBar(); } catch(e){ blFail('the answer could not be read'); return; } }
     else if (o.k === 'bye' && BL.st) { blEnd(true, (o._w || 'He') + ' ended the live session'); return; } } }
 function blPoll(on){ clearInterval(BL.poll); BL.poll = 0; if (on) BL.poll = setInterval(blPull, 2500); }
 async function blMic(){ try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); } catch(e){ toast('⚠ The microphone is not allowed on this phone - the board goes live without your voice · মাইক্রোফোন বন্ধ'); return null; } }
 function blIce(pc){ return new Promise(function(ok){ if (pc.iceGatheringState === 'complete') return ok(); var tm = setTimeout(ok, 3000); pc.addEventListener('icegatheringstatechange', function(){ if (pc.iceGatheringState === 'complete') { clearTimeout(tm); ok(); } }); }); }
-function blPc(){ if (!window.RTCPeerConnection) return null; var pc = BL.pc = new RTCPeerConnection({ iceServers: BL_ICE });
+function blPc(){ if (!window.RTCPeerConnection) return null; var pc = BL.pc = new RTCPeerConnection({ iceServers: BL.ice || BL_ICE });
   if (BL.ms) BL.ms.getTracks().forEach(function(t){ pc.addTrack(t, BL.ms); }); else try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch(e){}
   pc.ontrack = function(e){ var a = $('bdaud'); a.srcObject = e.streams[0] || new MediaStream([e.track]); var p = a.play(); if (p && p.catch) p.catch(function(){}); };
   pc.onconnectionstatechange = function(){ if (BL.pc !== pc) return; var s = pc.connectionState; if (s === 'connected') blLive(); else if (s === 'failed') { if (BL.st === 'live') blEnd(true, 'The live line dropped · লাইন কেটে গেছে'); else blFail(); } };
   clearTimeout(BL.to); BL.to = setTimeout(function(){ if (BL.pc === pc && BL.st !== 'live') blFail(); }, 40000); return pc; }
-function blDc(dc){ BL.dc = dc; dc.onopen = function(){ blSend({ k: 'hi', who: WHO }); if (BL.st === 'live') blHello(); }; dc.onmessage = function(e){ var o = null; try { o = JSON.parse(e.data); } catch(x){} if (o) blMsg(o); }; }
-function blSend(o){ var dc = BL.dc; if (!dc || dc.readyState !== 'open') return false; var t = JSON.stringify(o); if (t.length > 15000) return false; try { dc.send(t); return true; } catch(e){ return false; } }
+function blDc(dc){ BL.dc = dc; BL.parts = {}; dc.onopen = function(){ blSend({ k: 'hi', who: WHO }); if (BL.st === 'live') blHello(); };
+  dc.onmessage = function(e){ var o = null; try { o = JSON.parse(e.data); } catch(x){} if (!o) return;
+    if (o.k === 'c') { var q = BL.parts[o.id] = BL.parts[o.id] || { n: 0, d: [] }; if (q.d[o.n] == null) { q.d[o.n] = String(o.d || ''); q.n++; } if (q.n < o.of) return; delete BL.parts[o.id]; o = null; try { o = JSON.parse(q.d.join('')); } catch(x){} if (!o) return; }
+    blMsg(o); }; }
+// a message longer than one letter of the line (a full board, the small copy of a photo) goes in pieces of 12,000 and is put together on the other phone
+function blSend(o){ var dc = BL.dc; if (!dc || dc.readyState !== 'open') return false; var t = JSON.stringify(o); try { if (t.length <= 15000) { dc.send(t); return true; } if (t.length > 900000) return false; var id = bdRid(), of = Math.ceil(t.length / 12000); for (var i = 0; i < of; i++) dc.send(JSON.stringify({ k: 'c', id: id, n: i, of: of, d: t.substr(i * 12000, 12000) })); return true; } catch(e){ return false; } }
+// 30 Dec 2026 (Abbas: "the calls are not working at the moment. I tried the live session"): two phones on mobile data often cannot be joined directly. When the fast lane's worker
+// holds a Cloudflare TURN key (its secrets TURN_KEY_ID / TURN_KEY_TOKEN) it hands out a relay server for the call (op turn); without one the call is tried directly as before.
+async function blTurn(){ BL.ice = BL_ICE; BL.turn = 0; if (BL.tc && Date.now() - BL.tc.at < 3600000) { BL.ice = BL.tc.ice; BL.turn = 1; return; } if (!fastOn()) return;
+  try { var j = await Promise.race([fast({ op: 'turn' }), new Promise(function(ok){ setTimeout(function(){ ok(null); }, 4000); })]); if (j && j.ok && Array.isArray(j.ice) && j.ice.length) { BL.tc = { at: Date.now(), ice: BL_ICE.concat(j.ice) }; BL.ice = BL.tc.ice; BL.turn = 1; } } catch(e){} }
 function blHello(){ if (BD && BD.id === BL.id) { blSend({ k: 'b', d: bdText(BD) }); blView(true); } }
 async function blStart(){ if (!BD) return; if (BL.st) { toast('A live session is already on'); return; } if (!rvOk('board')) { toast('Live needs the relay code ' + RV_NEED.board + ' deployed first'); return; } if (!window.RTCPeerConnection) { toast('✗ This browser cannot go live'); return; }
   var b = BD; BL.st = 'calling'; BL.id = b.id; BL.peer = ''; BL.s = bdRid(); blBar(); if (b.dirty) bdPush(b);
@@ -2384,16 +2443,18 @@ async function blStart(){ if (!BD) return; if (BL.st) { toast('A live session is
 async function blOk(){ var r = BL.ring; if (!r) return; blRingHide(); if (!window.RTCPeerConnection) { toast('✗ This browser cannot go live'); return; }
   BL.st = 'offered'; BL.id = r.id; BL.peer = r.who; BL.s = r.s; BL.ms = await blMic();
   document.querySelectorAll('.sheet:not([hidden])').forEach(function(x){ x.hidden = true; }); if (!BD || BD.id !== r.id || $('bd').hidden) { BDS.at = 0; bdOpen(r.id); } blBar();
+  await blTurn(); if (BL.st !== 'offered') return; BL.step = 'offer';
   var pc = blPc(); blDc(pc.createDataChannel('b')); try { await pc.setLocalDescription(await pc.createOffer()); await blIce(pc); } catch(e){ blFail('this phone could not start the line'); return; }
-  if (BL.pc !== pc) return; await blSig(r.id, { k: 'offer', s: BL.s, sdp: pc.localDescription.sdp }); blPoll(true); }
+  if (BL.pc !== pc) return; await blSig(r.id, { k: 'offer', s: BL.s, sdp: pc.localDescription.sdp }); BL.step = 'sent'; blPoll(true); }
 function blLater(){ var r = BL.ring; if (!r) return; blRingHide(); blSig(r.id, { k: 'later', s: r.s }); }
-async function blAnswer(sdp, who){ BL.st = 'joining'; BL.peer = who || ''; blBar(); var pc = blPc(); pc.ondatachannel = function(e){ blDc(e.channel); };
+async function blAnswer(sdp, who){ BL.st = 'joining'; BL.peer = who || ''; blBar(); await blTurn(); if (BL.st !== 'joining') return; BL.step = 'join'; var pc = blPc(); pc.ondatachannel = function(e){ blDc(e.channel); };
   try { await pc.setRemoteDescription({ type: 'offer', sdp: sdp }); await pc.setLocalDescription(await pc.createAnswer()); await blIce(pc); } catch(e){ blFail('the offer could not be read'); return; }
   if (BL.pc !== pc) return; await blSig(BL.id, { k: 'answer', s: BL.s, sdp: pc.localDescription.sdp }); }
 function blLive(){ if (BL.st === 'live') return; BL.st = 'live'; BL.t0 = Date.now(); blPoll(false); clearTimeout(BL.to); clearInterval(BL.tm); BL.tm = setInterval(blBar, 1000); blBar();
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ BL.wl = w; }).catch(function(){}); } catch(e){}
   if (BL.dc && BL.dc.readyState === 'open') blHello(); toast('● LIVE · both see the same board now · লাইভ'); }
-function blFail(why){ blEnd(false, '✗ ' + (why || 'The two phones could not be joined directly on these networks') + '. The board still works - use a normal call for the voice · সরাসরি সংযোগ হয়নি'); }
+function blFail(why){ if (!why) why = BL.step === 'sent' ? 'His OK went out, but the calling phone did not answer it (is the board still open there?)' : BL.turn ? 'The two phones could not be joined, even through the relay server' : 'The two phones could not be joined directly on these networks, and no relay server is set up yet';
+  blEnd(false, '✗ ' + why + '. The board still works - use a normal call for the voice · সরাসরি সংযোগ হয়নি'); }
 function blStop(){ clearInterval(BL.tm); clearTimeout(BL.to); blPoll(false); try { if (BL.dc) BL.dc.close(); } catch(e){} try { if (BL.pc) { BL.pc.onconnectionstatechange = null; BL.pc.close(); } } catch(e){} try { if (BL.ms) BL.ms.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} try { if (BL.wl) BL.wl.release(); } catch(e){}
   try { $('bdaud').srcObject = null; } catch(e){} BL.pc = BL.dc = BL.ms = BL.wl = null; BL.st = ''; BL.muted = BL.pm = false; var p = $('bdptr'); if (p) p.hidden = true; blBar(); }
 function blEnd(quiet, msg){ if (!BL.st) return; var id = BL.id, st = BL.st; if (!quiet) { if (!blSend({ k: 'bye' }) || st !== 'live') { if (st === 'calling') blSig('call0', { k: 'stop', id: id }); else blSig(id, { k: 'bye', s: BL.s }); } } blStop(); BL.id = ''; if (msg) toast(msg); }
@@ -2403,19 +2464,22 @@ function blBar(){ var el = $('bdbar'); if (!el) return; var st = BL.st; if (!st 
   if (el._h !== h) { el._h = h; el.innerHTML = h; } }
 function blView(force){ if (BL.st !== 'live' || BL.rem) return; var now = Date.now(); if (!force && now - BL.lv < 70) { clearTimeout(BL.vq); BL.vq = setTimeout(function(){ blView(true); }, 80); return; } BL.lv = now; var r = bdBox(); if (!r.width) return; blSend({ k: 'v', cx: (r.width / 2 - BV.x) / BV.s, cy: (r.height / 2 - BV.y) / BV.s, zw: r.width / BV.s }); }
 function blMove(it){ if (BL.st !== 'live') return; var now = Date.now(); if (now - BL.lm < 50) return; BL.lm = now; blSend({ k: 'm', i: it.i, x: it.x, y: it.y, w: it.w, h: it.h }); }
-function bdPos(it){ var el = BEL[it.i]; if (!el) return; el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px'; el.style.height = it.h + 'px'; bdMarks(); }
+function bdPos(it){ var el = BEL[it.i]; if (!el) return; el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px'; el.style.height = it.h + 'px'; bdMarks(); bdInk(); }
 function blMsg(o){ if (o.k === 'hi') { BL.peer = o.who || BL.peer; blBar(); return; } if (o.k === 'bye') { blEnd(true, (BL.peer || 'He') + ' ended the live session · শেষ'); return; } if (o.k === 'mute') { BL.pm = !!o.on; blBar(); return; }
+  if (o.k === 'pv') { if (/^data:image\/jpeg;base64,/.test(String(o.d || '')) && o.i && !BURL[o.i]) { try { BPVU[o.i] = URL.createObjectURL(bdDataBlob(o.d)); } catch(e){} if (BD && BD.id === BL.id && !$('bd').hidden) bdDraw(); } return; }
   if (!BD || BD.id !== BL.id || $('bd').hidden) return;
   if (o.k === 'b') { var s = null; try { s = JSON.parse(o.d); } catch(e){} if (!s) return; if (BG && BG.mv) { BL.pend = s; return; } blTake(s); }
   else if (o.k === 'm') { var it = bdItem(o.i); if (it && !(BG && BG.it === it)) { it.x = +o.x; it.y = +o.y; it.w = +o.w; it.h = +o.h; bdPos(it); } }
   else if (o.k === 'v') { if (BG || !(o.zw > 0)) return; var r = bdBox(); if (!r.width) return; var sc = Math.min(16, Math.max(.04, r.width / o.zw)); BV = { s: sc, x: r.width / 2 - o.cx * sc, y: r.height / 2 - o.cy * sc }; BL.rem = 1; bdView(); BL.rem = 0; }
+  else if (o.k === 'd') { var d = BLD[o.i]; if (!d) { if (o.n) return; d = BLD[o.i] = { i: String(o.i), c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : '#c0243f', w: +o.w || 3, p: [] }; if (o.a) d.a = String(o.a); } if (o.n === d.p.length && Array.isArray(o.p) && d.p.length < 2600) o.p.forEach(function(v){ d.p.push(+v || 0); }); bdInk(); }
+  else if (o.k === 'dx') { BLD = {}; bdInk(); }
   else if (o.k === 'p') { var p = $('bdptr'); if (!p) return; p.style.left = (+o.x) + 'px'; p.style.top = (+o.y) + 'px'; p.lastChild.textContent = (BL.peer || 'He') + ' is pointing here'; p.hidden = false; clearTimeout(BL.pt); BL.pt = setTimeout(function(){ p.hidden = true; }, 2200); } }
-function blTake(s){ var b = BD; if (b.dirty) bdJoin(b, s); else bdTake(b, s); bdLocal(b); BL.rem = 1; bdDraw(); BL.rem = 0; }
+function blTake(s){ var b = BD; BLD = {}; if (b.dirty) bdJoin(b, s); else bdTake(b, s); bdLocal(b); BL.rem = 1; bdDraw(); BL.rem = 0; }
 $('bdbar').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.dataset.l === 'end') blEnd(false); else if (b.dataset.l === 'mute') { BL.muted = !BL.muted; try { if (BL.ms) BL.ms.getAudioTracks().forEach(function(t){ t.enabled = !BL.muted; }); } catch(x){} blSend({ k: 'mute', on: BL.muted ? 1 : 0 }); blBar(); } };
 $('bdlv').onclick = function(){ if (BL.st) blEnd(false); else blStart(); }; $('bdringok').onclick = function(){ blOk(); }; $('bdringlt').onclick = function(){ blLater(); };
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) blCalls(); }); setTimeout(blCalls, 6000);
 $('bdcv').addEventListener('pointerup', function(){ if (!BG && BL.pend && BD && BD.id === BL.id) { var s = BL.pend; BL.pend = null; blTake(s); } });
-if (window.__f) { window.__f.bl = function(){ return BL; }; window.__f.bd = function(){ return BD; }; window.__f.bv = function(){ return BV; }; window.__f.BDS = BDS; }
+if (window.__f) { window.__f.bl = function(){ return BL; }; window.__f.bd = function(){ return BD; }; window.__f.bv = function(){ return BV; }; window.__f.bpv = function(){ return BPVU; }; window.__f.BDS = BDS; }
 })();
 </script>
 </body></html>

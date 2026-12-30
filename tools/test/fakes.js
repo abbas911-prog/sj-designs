@@ -52,7 +52,7 @@ function handle(W, method, url, body, headers) {
   if (u.hostname === 'files.slack.com') {
     const m = u.pathname.match(/^\/(dl|thumb|upload)\/(\w+)/); if (!m) return { status: 404, body: Buffer.from('no'), type: 'text/plain' };
     if (m[1] === 'upload') { if (W.uploadLose > 0) { W.uploadLose--; W.uploadLost = (W.uploadLost || 0) + 1; return { status: 200, body: Buffer.from('OK'), type: 'text/plain' }; }   // the answer looks fine but the bytes never arrived (20 Nov 2026)
-      if (W.uploadRefuse) return { status: 413, body: Buffer.from('<html>Request Entity Too Large</html>'), type: 'text/html' }; const f = W.slack.files[m[2]]; if (f) { f.uploaded = Buffer.isBuffer(body) ? body.length : typeof body === 'string' ? body.length : f.size; f.size = f.want || f.size; } return { status: 200, body: Buffer.from('OK'), type: 'text/plain' }; }
+      if (W.uploadRefuse) return { status: 413, body: Buffer.from('<html>Request Entity Too Large</html>'), type: 'text/html' }; const f = W.slack.files[m[2]]; if (f) { f.uploaded = Buffer.isBuffer(body) ? body.length : typeof body === 'string' ? body.length : f.size; f.size = f.want || f.size; if (Buffer.isBuffer(body) && body.length < 3e6) { let by = body; if (by.slice(0, 2).toString() === '--') { const h = by.indexOf('\r\n\r\n'), e = by.lastIndexOf('\r\n--'); if (h > 0 && e > h) by = by.slice(h + 4, e); } f.bytes = by; } } return { status: 200, body: Buffer.from('OK'), type: 'text/plain' }; }
     const f = W.slack.files[m[2]]; if (!f) return { status: 404, body: Buffer.from('no'), type: 'text/plain' };
     return { status: 200, body: f.bytes || Buffer.alloc(f.size || 10, 7), type: f.mimetype };
   }
