@@ -254,7 +254,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 .bi .bplay{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:22px;background:rgba(0,0,0,.6);color:#fff;text-align:center;line-height:44px;font-size:19px;transform:scale(var(--inv));pointer-events:none}.bi.playing .bplay{display:none}
 .bi .bmsg{position:absolute;left:4%;right:4%;top:40%;text-align:center;font-size:calc(12px*var(--inv));color:var(--mute);pointer-events:none}
 #bdd{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:8000}#bdd polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#bdpen{display:flex;gap:6px;align-items:center;padding:6px 10px;background:var(--bg);overflow-x:auto}#bdpen[hidden]{display:none}#bdpen button{flex:0 0 auto;border:0;border-radius:10px;padding:7px 10px;background:#fff;box-shadow:var(--sh);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink)}#bdpen button.on{outline:3px solid var(--gold)}#bdpen button[data-c]{width:34px;height:34px;padding:0;border-radius:17px;border:2px solid #fff}#bdpen button[data-w] i{display:inline-block;width:22px;border-radius:9px;background:var(--ink);vertical-align:middle}
+#bdpen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;align-content:center;box-sizing:border-box;padding:6px 10px 0;background:var(--bg)}#bdpen[hidden]{display:none}#bdpen button{flex:0 0 auto;border:0;border-radius:10px;padding:7px 9px;background:#fff;box-shadow:var(--sh);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink)}#bdpen button.on{outline:3px solid var(--gold)}#bdpen button[data-c]{width:34px;height:34px;padding:0;border-radius:17px;border:2px solid #fff}#bdpen button[data-w] i{display:inline-block;width:22px;border-radius:9px;background:var(--ink);vertical-align:middle}
 #bdm{position:absolute;left:0;top:0;z-index:9000}#bdm svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}#bdm line{stroke:#c0243f;stroke-width:3;stroke-dasharray:7 6;vector-effect:non-scaling-stroke}
 .bpin{position:absolute;width:30px;height:30px;margin:-15px;border-radius:15px;background:#c0243f;color:#fff;font-weight:700;font-size:14px;text-align:center;line-height:26px;border:2px solid #fff;box-sizing:border-box;transform:scale(var(--inv))}.bpin.sel{background:var(--gold)}.bpin.half{box-shadow:0 0 0 4px rgba(192,36,63,.3)}
 .bnote{position:absolute;transform-origin:0 0;transform:scale(var(--inv)) translate(18px,10px);background:#c0243f;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -374,7 +374,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-30c';
+var VER = '2026-12-30d';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -2153,6 +2153,7 @@ window.__f = { facLoad: facLoad, GSH: GSH, gshLoad: gshLoad, hotAdd: hotAdd, pin
 // a sample card through the old op sample with the board as its picture. Kept on the phone (sj_fac_bd_<id>, the files in IndexedDB sj-fac-board) and on the
 // relay (op board, RV_NEED.board): the board is saved whole 1.2 s after a change, the doorbell (c=board:<id>) makes the other phone read it again, two phones
 // saving at once are joined by element (bdJoin). The view (zoom, place) is each phone's own for now; the live session (same view, pointer, voice) comes next.
+var BZ = (function(){ try { var m = location.hash.match(/bz=([01])/); if (m) localStorage.setItem('sj_fac_bz', m[1]); return localStorage.getItem('sj_fac_bz') === '1'; } catch (e) { return false; } })();   // factory.html#bz=1 on one phone = the board is zoomed by layout (CSS zoom), not by a scaled layer; #bz=0 back
 var BPVU = {}, BPEN = { c: '#c0243f', w: 4, er: 0 }, BINK = null, BLD = {};
 var BDS = { list: [], at: 0, busy: false }, BD = null, BV = { x: 0, y: 0, s: 1 }, BEL = {}, BURL = {}, BSEL = '', BSELM = '', BMODE = 'move', BPT = {}, BG = null, BUNDO = [], BPAIR = '', BIDB = null, BTM = 0;
 try { BDS.list = JSON.parse(ls('sj_fac_bds') || '[]') || []; } catch(e){}
@@ -2216,7 +2217,7 @@ function bdClose(){ var b = BD; if (BL.st && b && BL.id === b.id) blEnd(false); 
   $('bd').hidden = true; if (!$('bds').hidden) bdsDraw(); else if (TAB === 'home') homeDraw(); }
 function bdBack(){ if (!$('bdpick').hidden) { $('bdpick').hidden = true; history.pushState({ bd: 1 }, ''); return; } if (!$('bdfin').hidden) { $('bdfin').hidden = true; history.pushState({ bd: 1 }, ''); return; } bdClose(); }
 function bdItem(i){ return BD ? BD.items.filter(function(x){ return x.i === i; })[0] : null; }
-function bdView(){ var w = $('bdw'); w.style.transform = 'translate(' + BV.x + 'px,' + BV.y + 'px) scale(' + BV.s + ')'; w.style.setProperty('--inv', String(1 / BV.s)); $('bdcv').style.backgroundPosition = BV.x + 'px ' + BV.y + 'px'; bdHud(); blView(); }
+function bdView(){ var w = $('bdw'); if (BZ) { w.style.zoom = BV.s; w.style.transform = 'translate(' + BV.x / BV.s + 'px,' + BV.y / BV.s + 'px)'; } else w.style.transform = 'translate(' + BV.x + 'px,' + BV.y + 'px) scale(' + BV.s + ')'; w.style.setProperty('--inv', String(1 / BV.s)); $('bdcv').style.backgroundPosition = BV.x + 'px ' + BV.y + 'px'; bdHud(); blView(); }
 function bdHud(){ if (!BD) return; var b = BD; $('bdhud').textContent = 'Zoom ' + Math.round(BV.s * 100) + '%' + (!rvOk('board') ? ' · on this phone only' : b._busy ? ' · saving…' : b.dirty ? (b._err ? ' · not saved yet (' + b._err + ')' : ' · saving…') : ' · saved ✓'); }
 function bdSrc(m, el){ var md = el.querySelector('img,video'); if (!md) return; function set(u){ if (md.getAttribute('src') !== u) md.src = u; var g = el.querySelector('.bmsg'); if (g) g.remove(); }
   function msg(t){ var g = el.querySelector('.bmsg'); if (!g && el.classList.contains('bi')) { g = document.createElement('span'); g.className = 'bmsg'; el.appendChild(g); } if (g) g.textContent = t; }
@@ -2276,7 +2277,8 @@ function bdInkEnd(){ var d = BINK; BINK = null; if (!d || !BD) return; var P = [
 function bdErase(p){ var g = BG; if (!BD || !g) return; var wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s, r = 14 / BV.s, hit = [];
   (BD.draw || []).forEach(function(d){ var q = bdInkPts(d), w = bdInkW(d) / 2 + r; for (var i = 0; i < q.length; i++) { var a = q[i], b = q[Math.min(i + 1, q.length - 1)], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((wx - a[0]) * dx + (wy - a[1]) * dy) / L2)) : 0; if (Math.hypot(wx - (a[0] + t * dx), wy - (a[1] + t * dy)) <= w) { hit.push(d.i); break; } } });
   if (!hit.length) return; if (!g.un) { bdUndoPush(); g.un = 1; } BD.draw = BD.draw.filter(function(d){ return hit.indexOf(d.i) < 0; }); hit.forEach(function(i){ g.gone.push(i); }); bdInk(); }
-function bdPenBar(){ var el = $('bdpen'); if (!el) return; el.hidden = BMODE !== 'draw'; if (el.hidden) return;
+function bdPenBar(){ var el = $('bdpen'); if (!el) return; var sh = $('bdshelf'), on = BMODE === 'draw';   // 30 Dec 2026d (his recording: the photo went blurred on the iPhone the moment the pen bar came): the bar takes the place of the photo row at the same height and does not scroll, so the board keeps its size
+  if (on && el.hidden) { var hh = sh.offsetHeight; if (hh) el.style.minHeight = hh + 'px'; } sh.hidden = on; el.hidden = !on; if (el.hidden) return;
   el.innerHTML = ['#c0243f', '#111111', '#ffffff', '#1f6fd6', '#f2c230'].map(function(c){ return '<button data-c="' + c + '" style="background:' + c + '" class="' + (!BPEN.er && BPEN.c === c ? 'on' : '') + '" aria-label="colour"></button>'; }).join('')
     + [[4, 'Thin'], [10, 'Thick']].map(function(w){ return '<button data-w="' + w[0] + '" class="' + (BPEN.w === w[0] ? 'on' : '') + '"><i style="height:' + (w[0] === 4 ? 3 : 8) + 'px"></i> ' + w[1] + '</button>'; }).join('')
     + '<button data-e="1" class="' + (BPEN.er ? 'on' : '') + '">🧽 Rub out · মুছুন</button><button data-x="1">✕ All lines</button>'; }
