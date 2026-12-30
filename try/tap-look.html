@@ -269,15 +269,16 @@ body.nav .bar{bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom
 .top .wab{position:static;padding:0;width:42px;background:#1FAF57;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}body:not(.acc) .top .wab{display:flex}
 .pw.von{padding-top:0;background:none!important}.pw.von>.med{width:100%!important;max-width:none!important;margin:0!important}.pw.von .med>:not(.vbox),.pw.von>.tr,.pw.von>.hnt{display:none}
 .vp{right:auto;left:auto;inset-inline-end:10px;bottom:11px;font:700 14px var(--body),var(--ar)}.vln{left:auto;right:auto;inset-inline:14px 132px}
-.ag{text-align:start}.ag b{font:800 16px var(--body),var(--ar)}.ag small{font-size:13px;font-weight:600}</style>
+.ag{text-align:start}.ag b{font:800 16px var(--body),var(--ar)}.ag small{font-size:13px;font-weight:600}
+.find input{padding:11px 16px;padding-inline-end:50px}.find button{right:auto;inset-inline-end:4px}</style>
 
 <div class="wrap" id="wrap">
-  <div class="top"><div class="tn"><h1 id="who"></h1><small id="newl"></small></div><button type="button" class="ic" id="lgb"></button><a class="ic wab" id="wab" target="_blank" rel="noopener" aria-label="Ask us on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9L4 21l4.1-1.6c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.500S17.500 3 12 3z"/></svg></a><button type="button" class="ic" id="fib" aria-label="Search · بحث"></button></div>
+  <div class="top"><div class="tn"><h1 id="who"></h1><small id="newl"></small></div><button type="button" class="ic" id="lgb"></button><a class="ic wab" id="wab" target="_blank" rel="noopener" aria-label="Ask us on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9L4 21l4.1-1.6c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.500S17.500 3 12 3z"/></svg></a></div>
 
   <div id="acct" hidden></div>
 
   <div id="oldn" class="miss" hidden></div>
-  <form id="qf" class="find" hidden><input id="q" inputmode="numeric" autocomplete="off" placeholder="ابحث برقم التصميم · Design number" aria-label="Search a design number"><button type="submit" id="qb" aria-label="Search · بحث"></button></form>
+  <form id="qf" class="find"><input id="q" inputmode="numeric" autocomplete="off" placeholder="ابحث برقم التصميم · Design number" aria-label="Search a design number"><button type="submit" id="qb" aria-label="Search · بحث"></button></form>
   <div id="qres"></div>
 
   <div id="secFind" hidden><h2><span>You searched</span><small dir="rtl" lang="ar">بحثت عنه</small></h2><div id="finds"></div></div>
@@ -745,7 +746,7 @@ if (d || GONE.indexOf(no) >= 0) { el.innerHTML = '<div class="miss"><b>SJ-' + es
 if (live && ALL) {
 el.innerHTML = auto ? '' : '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is not available right now', 'غير متوفر حالياً') + '. <button type="button" data-mto="' + esc(no) + '">Order it · اطلبه</button> <a href="' + wa('السلام عليكم، أريد طلب التصميم SJ-' + no + '\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; return; }
 el.innerHTML = '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is not on your page yet.', 'ليس في صفحتك بعد.') + ' <button type="button" data-seek="' + esc(no) + '">See it and order · شاهده واطلب</button> <a href="' + wa('السلام عليكم، هل التصميم SJ-' + no + ' متوفر؟\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; }
-$('qf').addEventListener('submit', function (e) { e.preventDefault(); $('qf').hidden = false; clearTimeout(findNo.t); $('q').blur(); findNo(false); });
+$('qf').addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(findNo.t); $('q').blur(); findNo(false); });
 $('q').addEventListener('input', function () { clearTimeout(findNo.t); findNo.t = setTimeout(function () { findNo(true); }, 600); });
 
 function view(ph) { var box = $('viewIn'), c = ph.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('.badge,.sh'), function (x) { x.remove(); }); box.className = 'vin'; box.innerHTML = ''; box.appendChild(c); $('view').hidden = false; }
@@ -807,7 +808,6 @@ if (ds.tile) { open[ds.kind] = open[ds.kind] === ds.tile ? '' : ds.tile; drawAll
 if (ds.goto) { d = byNo(ds.goto); if (d.s === 'still') open.still = d.no; if (d.s === 'bought') open.again = d.no; drawAll(); var el = $('card' + d.no); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
 if (b.id === 'go') return confirmOrder();
 if (b.id === 'lgb') { LG = LG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem(LK, LG); } catch (e) {} return lang(1); }
-if (b.id === 'fib') { p = $('qf'); p.hidden = !p.hidden; $('qres').innerHTML = ''; if (!p.hidden) $('q').focus(); return; }
 
 if (ds.copy !== undefined) { var t = $('omsg').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied · تم النسخ'); }, function () { var r = document.createRange(); r.selectNodeContents($('omsg')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Copy it from here.'); }); return; }
 if (ds.sent !== undefined) { setTimeout(shut, 400); return; }
@@ -900,7 +900,7 @@ $('acct').addEventListener('click', function (e) { if (!ACS) return; if (e.targe
 $('tabs').addEventListener('click', function (e) { var x = e.target.closest('button[data-tab]'); if (x) tab(x.getAttribute('data-tab')); });
 $('acct').addEventListener('submit', function (e) { e.preventDefault(); var v = $('acp').value.replace(/[٠-٩]/g, function (c) { return AR_D.indexOf(c); }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/\D/g, '');
 if (v.length !== 4) { $('acm').innerHTML = '' + t_('Type 4 numbers', 'اكتب ٤ أرقام') + ''; return; } $('acm').textContent = '…'; acTry(v); }); }
-$('qb').innerHTML = $('fib').innerHTML = IC.find;
+$('qb').innerHTML = IC.find;
 $('wai').href = $('wab').href = wa('السلام عليكم، عندي سؤال\n— ' + DATA.n);
 var RAW = {};
 function lang(again) { var b = document.body; b.classList.toggle('ar', LG === 'ar'); b.classList.toggle('en', LG !== 'ar'); ['wrap', 'bar', 'sheet', 'tabs'].forEach(function (k) { $(k).dir = LG === 'ar' ? 'rtl' : 'ltr'; });
