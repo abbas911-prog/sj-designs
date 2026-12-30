@@ -26,7 +26,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .miss b{color:var(--ink)}
 h2{font-family:var(--body);font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 h2 small{font-size:14px;letter-spacing:0;text-transform:none;font-weight:400}
+.rowx{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.rowx::-webkit-scrollbar{display:none}
+.ag{flex:none;width:150px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0;text-align:left;overflow:hidden}
+.ag.on{border-color:var(--act);box-shadow:0 0 0 1px var(--act)}
+.ag span.pic{display:block;height:96px;background-size:cover;background-position:center 30%}
+.ag b{display:block;padding:8px 10px 0;font-family:var(--display);font-weight:500;font-size:17px}
+.ag small{display:block;padding:1px 10px 9px;color:var(--muted);font-size:12px}
 #cards,#finds,#stillOpen,#againOpen{display:flex;flex-direction:column;gap:18px}
+#stillOpen:not(:empty),#againOpen:not(:empty){margin-top:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .ph{position:relative;background:var(--chip)}
 .ph img{display:block;width:100%;height:auto;min-height:120px}
@@ -79,6 +87,7 @@ h2 small{font-size:17px;color:var(--ink)}
 .bar{border-top:0;box-shadow:0 -6px 22px rgba(70,20,28,.14)}
 .bar .sum .a{font-size:15.5px;font-weight:600;color:var(--ink);text-align:left}
 .bar .sum .e{font-size:12.5px}
+.ag{border-radius:14px}
 .two button,.two a,.sheet input.nt{border-radius:999px}
 .sh{position:absolute;top:8px;right:8px;z-index:3;display:flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:6px 11px 6px 9px;background:rgba(255,255,255,.92);color:var(--ink);font-weight:600;font-size:12px;box-shadow:0 1px 6px rgba(0,0,0,.22)}
 .sh svg{width:15px;height:15px;flex:none}
@@ -227,7 +236,6 @@ body.acc #last{display:none!important}
 .top{display:flex;align-items:center;gap:9px}.top .tn{flex:1;min-width:0}.top h1{font:800 18px/1.25 var(--body),var(--ar)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}.top small{display:block;font-size:13px;color:var(--muted);font-weight:600}
 .ic{flex:none;min-width:42px;height:42px;padding:0 9px;border:0;border-radius:99px;background:var(--card);box-shadow:0 1px 6px rgba(70,20,28,.16);display:flex;align-items:center;justify-content:center;font:700 14px var(--body),var(--ar)}.ic svg{width:20px;height:20px}
 .find{margin:2px 0 12px}
-#still,#again{display:flex;flex-direction:column;gap:18px}
 .pw{position:relative}.pw .med{overflow:hidden}
 .tg{position:absolute;inset-inline-start:0;top:11px;z-index:4;pointer-events:none;background:var(--act);color:#fff;padding:6px 13px 7px 12px;border-start-end-radius:14px;border-end-end-radius:14px;font:700 14px/1.05 var(--body),var(--ar);box-shadow:0 3px 12px rgba(0,0,0,.3)}.tg b{font-size:30px;font-weight:800;letter-spacing:-.5px}.tg small{display:block;font-size:12.5px;font-weight:600;margin-top:1px}
 .tr{position:absolute;inset-inline-end:10px;top:11px;z-index:4;display:flex;gap:7px}
@@ -260,7 +268,8 @@ body.nav .bar{bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom
 .wrap[dir="rtl"] .act th,.wrap[dir="rtl"] .act td{text-align:left}.wrap[dir="rtl"] .act th:first-child,.wrap[dir="rtl"] .act td:first-child{text-align:right}.act td{font-size:14px}.act td small{font-size:12.5px}.act th{font-size:12px;letter-spacing:0;text-transform:none}.acb small{font-size:14px;letter-spacing:0;text-transform:none}
 .top .wab{position:static;padding:0;width:42px;background:#1FAF57;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}body:not(.acc) .top .wab{display:flex}
 .pw.von{padding-top:0;background:none!important}.pw.von>.med{width:100%!important;max-width:none!important;margin:0!important}.pw.von .med>:not(.vbox),.pw.von>.tr,.pw.von>.hnt{display:none}
-.vp{right:auto;left:auto;inset-inline-end:10px;bottom:11px;font:700 14px var(--body),var(--ar)}.vln{left:auto;right:auto;inset-inline:14px 132px}</style>
+.vp{right:auto;left:auto;inset-inline-end:10px;bottom:11px;font:700 14px var(--body),var(--ar)}.vln{left:auto;right:auto;inset-inline:14px 132px}
+.ag{text-align:start}.ag b{font:800 16px var(--body),var(--ar)}.ag small{font-size:13px;font-weight:600}</style>
 
 <div class="wrap" id="wrap">
   <div class="top"><div class="tn"><h1 id="who"></h1><small id="newl"></small></div><button type="button" class="ic" id="lgb"></button><a class="ic wab" id="wab" target="_blank" rel="noopener" aria-label="Ask us on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9L4 21l4.1-1.6c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.500S17.500 3 12 3z"/></svg></a><button type="button" class="ic" id="fib" aria-label="Search · بحث"></button></div>
@@ -273,8 +282,8 @@ body.nav .bar{bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom
 
   <div id="secFind" hidden><h2><span>You searched</span><small dir="rtl" lang="ar">بحثت عنه</small></h2><div id="finds"></div></div>
   <div id="secNew" hidden><h2 id="hNew"><span>New for you</span><small dir="rtl" lang="ar">جديد لك</small></h2><div id="cards"></div></div>
-  <div id="secStill" hidden><h2><span>Still available</span><small dir="rtl" lang="ar">ما زال متوفراً</small></h2><div id="still"></div></div>
-  <div id="secAgain" hidden><h2><span>You bought before</span><small dir="rtl" lang="ar">اشتريتها من قبل · متوفرة</small></h2><div id="again"></div></div>
+  <div id="secStill" hidden><h2><span>Still available</span><small dir="rtl" lang="ar">ما زال متوفراً</small></h2><div class="rowx" id="still"></div><div id="stillOpen"></div></div>
+  <div id="secAgain" hidden><h2><span>You bought before</span><small dir="rtl" lang="ar">اشتريتها من قبل · متوفرة</small></h2><div class="rowx" id="again"></div><div id="againOpen"></div></div>
   <div id="none" class="miss" hidden>Nothing here yet. We will add new designs for you soon. <span dir="rtl" lang="ar">سنضيف لك التصاميم الجديدة قريباً</span></div>
   <div id="last" class="last" hidden></div>
   <div class="foot" id="foot"></div>
@@ -296,7 +305,7 @@ body.nav .bar{bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom
 var DATA = /*DATA*/null;
 (function () {
 if (!DATA) { document.getElementById('wrap').innerHTML = '<div class="head"><h1>SJ Trading</h1><p>This link is not ready yet. Please message us on WhatsApp.</p><p dir="rtl" lang="ar">الرابط غير جاهز · يرجى التواصل معنا عبر واتساب</p></div>'; document.getElementById('bar').hidden = true; return; }
-var D = DATA.d || [], GONE = DATA.x || [], KEY = 'sjc2:' + (DATA.k || DATA.n), cart = {}, pick = {}, ALL = null, FOUND = [];
+var D = DATA.d || [], GONE = DATA.x || [], KEY = 'sjc2:' + (DATA.k || DATA.n), cart = {}, pick = {}, open = { still: '', again: '' }, ALL = null, FOUND = [];
 var AR_D = '٠١٢٣٤٥٦٧٨٩';
 var LG = 'en', LK = 'sjlg', ARX = /[\u0600-\u06FF]/, LTX = /[A-Za-z]/;
 try { LG = localStorage.getItem(LK) || (/^ar/i.test(navigator.language || '') ? 'ar' : 'en'); } catch (e) {}
@@ -397,13 +406,14 @@ var I = '<div class="inf"><div><b>' + t_('1 set = ' + u + ' pieces' + (d.p ? ' =
 return h + '<div class="rows" id="rw' + d.no + '">' + (C ? '' : allBtn(d)) + '</div>' + moreBtn(d) + '</article>'; }
 function qLine(d, L) { try { if (d.m !== 'C' || !d.q || !d.q.length) return ''; var v = L[L.length - 1]; if (typeof v === 'number') return '';
 return '<div class="qln" style="padding:0 14px 6px;text-align:center;font-size:13px;line-height:1.6;opacity:.8">' + (tail(v)[0] ? face(v) + ' = ' : '') + pcsOf(d, v) + ' ' + t_('pcs, by colour: ', 'قطعة حسب اللون: ') + d.q.map(function (x) { return '<b>' + (+x[0]) + '</b> × ' + (+x[1]); }).join(' · ') + '</div>'; } catch (e) { return ''; } }
+function tileHtml(d, kind) { return '<button type="button" class="ag' + (open[kind] === d.no ? ' on' : '') + '" data-tile="' + d.no + '" data-kind="' + kind + '"><span class="pic" style="background-image:url(' + first(d) + ')"></span><b>' + t_('No. ', 'رقم ') + '<bdi>' + esc(d.no) + '</bdi></b><small>' + (d.p ? d.p + ' ' + t_('AED', 'درهم') + ' · ' : '') + (kind === 'again' ? t_('Order again', 'اطلب مرة أخرى') : t_('Open', 'افتح')) + '</small></button>'; }
 function sec(kind) { return D.filter(function (d) { return d.s === kind && has(d); }); }
 function drawAll() {
 var N = sec('new'), S = sec('still'), B = sec('bought'), F = sec('find');
 $('secFind').hidden = !F.length; $('finds').innerHTML = F.map(function (d) { return cardHtml(d); }).join('');
 $('secNew').hidden = !N.length; $('hNew').hidden = !(S.length + B.length + F.length); $('cards').innerHTML = N.map(function (d, i) { return cardHtml(d, i < 2); }).join('');
-$('secStill').hidden = !S.length; $('still').innerHTML = S.map(function (d) { return cardHtml(d); }).join('');
-$('secAgain').hidden = !B.length; $('again').innerHTML = B.map(function (d) { return cardHtml(d); }).join('');
+$('secStill').hidden = !S.length; $('still').innerHTML = S.map(function (d) { return tileHtml(d, 'still'); }).join(''); $('stillOpen').innerHTML = open.still && byNo(open.still) ? cardHtml(byNo(open.still)) : '';
+$('secAgain').hidden = !B.length; $('again').innerHTML = B.map(function (d) { return tileHtml(d, 'again'); }).join(''); $('againOpen').innerHTML = open.again && byNo(open.again) ? cardHtml(byNo(open.again)) : '';
 $('none').hidden = !!(N.length + S.length + B.length + F.length);
 drawBar(); hint();
 }
@@ -793,7 +803,8 @@ if (ds.attx !== undefined && ORD) { if (ds.attx === 'v') { if (ORD.vurl) URL.rev
 if (ds.mosend !== undefined) return mtoConfirm();
 if (ds.moback !== undefined) { ORD = null; if (MO) mtoDraw(); else shut(); return; }
 if (ds.moadd && MO) { p = ds.moadd.split(':'); var mk = p[0] + ':' + p[1]; MO.q[mk] = Math.max(0, Math.min(20, (MO.q[mk] || 0) + (p[2] ? -1 : 1))); return mtoDraw(); }
-if (ds.goto) { var el = $('card' + ds.goto); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+if (ds.tile) { open[ds.kind] = open[ds.kind] === ds.tile ? '' : ds.tile; drawAll(); var c = $('card' + ds.tile); if (c && open[ds.kind]) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+if (ds.goto) { d = byNo(ds.goto); if (d.s === 'still') open.still = d.no; if (d.s === 'bought') open.again = d.no; drawAll(); var el = $('card' + d.no); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
 if (b.id === 'go') return confirmOrder();
 if (b.id === 'lgb') { LG = LG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem(LK, LG); } catch (e) {} return lang(1); }
 if (b.id === 'fib') { p = $('qf'); p.hidden = !p.hidden; $('qres').innerHTML = ''; if (!p.hidden) $('q').focus(); return; }
