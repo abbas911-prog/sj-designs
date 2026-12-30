@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try-out · the customer page</title><meta name="robots" content="noindex">
+<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#F5EFEC;color:#241616}#w{padding:22vh 22px 40px;text-align:center;font-size:15px}#w b{display:block;font-size:11px;letter-spacing:.28em;color:#B08D3C;margin-bottom:14px}</style>
+</head><body><div id="w"><b>SJ TRADING · DUBAI</b><span id="m">Loading…</span></div>
+<script>
+// 31 Dec 2026: a TRY-OUT of the customer page (price big on the photo, the dress is tapped on the photo, one language). It shows a link page's designs
+// in the new look (tap-look.html); no open is counted (nv=1) and what is chosen here stays apart from the real page. This file holds no data.
+(function () {
+  var m = document.getElementById('m'), p = (/[?&]p=([A-Za-z0-9-]+)/.exec(location.search) || [])[1] || 'my-muhammad-oman-j6ae';
+  fetch('../' + p + '.html', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
+    var R = (/var R = "([^"]+)"/.exec(t) || [])[1], c = (/, c = "([^"]+)"/.exec(t) || [])[1]; if (!R || !c) throw 0;
+    return Promise.all([fetch(R + '?op=cget&nv=1&pg=' + encodeURIComponent(c)).then(function (r) { return r.json(); }), fetch('tap-look.html?v=' + Date.now()).then(function (r) { return r.text(); })]);
+  }).then(function (a) {
+    var s = (a[0] && a[0].page) || '', i = s.indexOf('var DATA = '), j = i < 0 ? -1 : s.indexOf('\n', i); if (j < 0) throw 0;
+    var D = JSON.parse(s.slice(i + 11, j).replace(/;\s*$/, '')); D.k = (D.k || D.n) + ':try';
+    var data = JSON.stringify(D).replace(/</g, '\\u003c');
+    document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' +
+      '<div style="font:600 11.5px/1.4 system-ui,sans-serif;background:#241616;color:#F5EFEC;padding:5px 12px;text-align:center">TRY-OUT · customers do not have this yet</div>' +
+      a[1].replace('/*DATA*/null', function () { return data; }) + '</body></html>'); document.close();
+  }).catch(function () { m.textContent = 'The try-out could not be loaded. Please open it again.'; });
+})();
+</script></body></html>
