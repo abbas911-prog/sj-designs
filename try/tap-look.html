@@ -735,7 +735,7 @@ if (d || GONE.indexOf(no) >= 0) { el.innerHTML = '<div class="miss"><b>SJ-' + es
 if (live && ALL) {
 el.innerHTML = auto ? '' : '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is not available right now', 'غير متوفر حالياً') + '. <button type="button" data-mto="' + esc(no) + '">Order it · اطلبه</button> <a href="' + wa('السلام عليكم، أريد طلب التصميم SJ-' + no + '\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; return; }
 el.innerHTML = '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is not on your page yet.', 'ليس في صفحتك بعد.') + ' <button type="button" data-seek="' + esc(no) + '">See it and order · شاهده واطلب</button> <a href="' + wa('السلام عليكم، هل التصميم SJ-' + no + ' متوفر؟\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; }
-$('qf').addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(findNo.t); $('q').blur(); findNo(false); });
+$('qf').addEventListener('submit', function (e) { e.preventDefault(); $('qf').hidden = false; clearTimeout(findNo.t); $('q').blur(); findNo(false); });
 $('q').addEventListener('input', function () { clearTimeout(findNo.t); findNo.t = setTimeout(function () { findNo(true); }, 600); });
 
 function view(ph) { var box = $('viewIn'), c = ph.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll('.badge,.sh'), function (x) { x.remove(); }); box.className = 'vin'; box.innerHTML = ''; box.appendChild(c); $('view').hidden = false; }

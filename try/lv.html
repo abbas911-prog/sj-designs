@@ -4,7 +4,7 @@
 <style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#F5EFEC;color:#241616}#w{padding:22vh 22px 40px;text-align:center;font-size:15px;line-height:1.6}#w b{display:block;font-size:11px;letter-spacing:.28em;color:#B08D3C;margin-bottom:14px}</style>
 </head><body><div id="w"><b>SJ TRADING · DUBAI</b><span id="m">Loading the preview…</span></div>
 <script>
-// 26 Dec 2026: a PREVIEW of the customer page's new look (way C) with a customer's REAL page data, before the look itself is sent to the relay.
+// 26 Dec 2026: a PREVIEW of the customer page's look with a customer's REAL page data, before the look itself is sent to the relay.
 // lv.html?p=my-abbas-0qdk  reads that link page for its code, asks the relay for his page WITHOUT counting an open (nv=1), and shows his
 // designs in the new look (lv-look.html = the look exactly as it will be sent). This file holds no data and no code of any page.
 (function () {
@@ -38,7 +38,7 @@ setTimeout(function () {
     if (C && nums.some(function (c) { return (d.z || []).indexOf(c) >= 0; })) bad.push('a finished colour has a number');
     if (/finished|sold out|نفد/i.test(a.innerText)) bad.push('names a finished colour');
     if (a.querySelectorAll('.med').length !== d.ph.length) bad.push('photos');
-    [].forEach.call(a.querySelectorAll('.med'), function (m) { var mr = m.getBoundingClientRect(), un = m.nextElementSibling, zs = m.querySelectorAll('.tz[data-tap]'), bs = un ? un.querySelectorAll('.nm button[data-tap]') : [], rows = {}, ci = [];
+    [].forEach.call(a.querySelectorAll('.med'), function (m) { var mr = m.getBoundingClientRect(), un = m.parentNode.nextElementSibling, zs = m.querySelectorAll('.tz[data-tap]'), bs = un ? un.querySelectorAll('.nm button[data-tap]') : [], rows = {}, ci = [];
       [].forEach.call(bs, function (b, i) { var r = b.querySelector('i').getBoundingClientRect(), cx = (r.left + r.right) / 2; ci.push(r);
         if (!C && zs[i]) { var z = zs[i].getBoundingClientRect(); if (cx < z.left - 1 || cx > z.right + 1) bad.push('number ' + b.querySelector('i').textContent + ' not under its dress'); }
         var s = b.querySelector('span'), e = b.querySelector('small'); if (!s) return; var a1 = ext(s), a2 = ext(e), k = Math.round(a1.top / 8); (rows[k] = rows[k] || []).push([Math.min(a1.left, a2.left), Math.max(a1.right, a2.right)]); });
@@ -55,7 +55,7 @@ setTimeout(function () {
   } catch (e) { out.push('check stopped: ' + e.message); }
   window.scrollTo(0, 0);
   var v = DATA.d.filter(function (d) { return d.v; }).length, r = document.getElementById('lvr');
-  r.textContent = (out.length ? 'CHECK ' + out.length + ' to look at: ' + out.join(' | ') : 'CHECK ok') + ' · ' + n + ' of ' + DATA.d.length + ' designs looked at · ' + document.querySelectorAll('#vids .vt').length + ' of ' + v + ' videos in the row';
+  r.textContent = (out.length ? 'CHECK ' + out.length + ' to look at: ' + out.join(' | ') : 'CHECK ok') + ' · ' + n + ' of ' + DATA.d.length + ' designs looked at · ' + document.querySelectorAll('.tr [data-vid]').length + ' of ' + v + ' videos have their play button · ' + document.querySelectorAll('.tg').length + ' of ' + DATA.d.filter(function (d) { return d.p; }).length + ' prices shown';
   if (out.length) r.style.color = '#ffb4a8';
   r.textContent += ' · ' + window.name;
   if (/[?&]q=1/.test(location.search)) document.body.innerHTML = '<p id="lvq">' + DATA.n.replace(/[<&]/g, '') + ' · ' + r.textContent + ' · quantities of ' + new Date(DATA.at).toISOString().slice(0, 16) + 'Z</p>';      // q=1: only the result of the check, for checking many pages
