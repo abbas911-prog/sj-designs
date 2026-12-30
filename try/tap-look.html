@@ -97,7 +97,7 @@ h2 small{font-size:17px;color:var(--ink)}
 .tabs button small{display:block;font-size:13px;font-weight:700;margin-top:1px}.tabs button small:empty{display:none}   body.acc .wab{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 .tabs button[aria-selected="true"]{background:var(--act);border-color:var(--act);color:var(--act-ink)}
 body.acc #oldn,body.acc #qf,body.acc #qres,body.acc #secFind,body.acc #secNew,body.acc #secStill,body.acc #secAgain,body.acc #none,body.acc #foot,body.acc #bar,body.acc #secVid{display:none!important}
-.ords{display:grid;gap:12px}   .tabs.three button{border-radius:16px;font-size:13.5px;padding:8px 4px}.tabs.three button span{display:block;margin:1px 0 0}
+.ords{display:grid;gap:12px}
 .ord{background:var(--card);border-radius:18px;box-shadow:0 8px 26px rgba(70,20,28,.12);padding:14px;display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start}
 .ord img,.ord .noim{width:88px;height:116px;object-fit:cover;border-radius:10px;background:var(--chip);display:block}
 .ord b{font-family:var(--display);font-weight:500;font-size:19px;display:block}
@@ -175,7 +175,6 @@ body:not(.acc) .wab{display:none}
 .last p[lang="ar"]{font-size:14px}
 .last button.re{display:block;width:100%;margin-top:10px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 10px;font-weight:700;font-size:13.5px}
 body.acc #last{display:none!important}
-/* 26 Dec 2026: way C. A small head, the videos in a row on top; on a design the number and the price stand first and the dress itself is the button */
 .wrap{padding-bottom:104px}
 .bar{padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px))}
 .ok{padding:12px 27px}
@@ -236,13 +235,12 @@ body.acc #last{display:none!important}
 .fpt span,.fpt small{display:block;font:600 13.5px/1.15 var(--ar);color:#2F6B4F}.fpt small{font:600 10.5px var(--body)}.fpt .lo span,.fpt .lo small{color:var(--low)}
 .fpt .mn{position:absolute;left:-2px;top:-5px;width:24px;height:24px;border-radius:50%;border:0;background:#fff;color:var(--act);font:700 17px/22px var(--body);padding:0;box-shadow:0 1px 5px rgba(0,0,0,.3);z-index:2}
 .fpb{display:flex;gap:9px;margin-top:13px}.fpb button{flex:1;border-radius:99px;padding:12px 8px;font-weight:700;border:1.5px solid var(--line);background:var(--card)}.fpb .p{background:var(--act);border-color:var(--act);color:#fff}.fpb .p:disabled{opacity:.45}
-/* 31 Dec 2026: the price big on the photo, the dress is tapped on the photo, one language at a time */
 .en [lang="ar"]:not([data-raw]){display:none!important}
-.ar h2>span,.ar .tabs button{font-family:var(--ar)}.ar h2>span:not([lang]){display:none}
+.ar h2>span{font-family:var(--ar)}.ar h2>span:not([lang]){display:none}
 .wrap[dir="rtl"],.bar[dir="rtl"],.sheet[dir="rtl"]{font-family:var(--body),var(--ar)}
 .top{display:flex;align-items:center;gap:9px}.top .tn{flex:1;min-width:0}.top h1{font:800 18px/1.25 var(--body),var(--ar)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}.top small{display:block;font-size:13px;color:var(--muted);font-weight:600}
 .ic{flex:none;min-width:42px;height:42px;padding:0 9px;border:0;border-radius:99px;background:var(--card);box-shadow:0 1px 6px rgba(70,20,28,.16);display:flex;align-items:center;justify-content:center;font:700 14px var(--body),var(--ar)}.ic svg{width:20px;height:20px}
-body:not(.acc) .tabs{display:none}.find{margin:2px 0 12px}
+.find{margin:2px 0 12px}
 #still,#again{display:flex;flex-direction:column;gap:18px}
 .pw{position:relative}.pw .med{overflow:hidden}
 .tg{position:absolute;inset-inline-start:0;top:11px;z-index:4;pointer-events:none;background:var(--act);color:#fff;padding:6px 13px 7px 12px;border-start-end-radius:14px;border-end-end-radius:14px;font:700 14px/1.05 var(--body),var(--ar);box-shadow:0 3px 12px rgba(0,0,0,.3)}.tg b{font-size:30px;font-weight:800;letter-spacing:-.5px}.tg small{display:block;font-size:12.5px;font-weight:600;margin-top:1px}
@@ -266,14 +264,19 @@ body:not(.has) .bar{display:none}body:not(.has) .wrap{padding-bottom:40px}
 .wsend{display:block;width:100%;border:0;border-radius:16px;background:#1A9E4D;color:#fff;font:800 18.5px var(--body),var(--ar);padding:17px 10px}.wsend:disabled{opacity:.5}.wsend.ag2{background:var(--chip);color:var(--ink);font-size:15px;padding:12px}
 .ex{margin-top:14px}.ex summary{font-weight:700;font-size:15px;color:var(--act);padding:8px 2px;cursor:pointer}
 .last{margin-top:22px}.sheet h3{font:800 23px var(--body),var(--ar)}
-.ar .tabs button{font-size:0}.ar .tabs button span{font-size:15px;margin:0!important}.ar .tabs button small{font-size:13px}.ar .acg p:not([lang]):not(.acm),.ar .fsw small{display:none}
+.ar .acg p:not([lang]):not(.acm),.ar .fsw small{display:none}
 .card>.un~.pw{border-top:6px solid var(--bg)}
 .pw.up{padding-top:36px;background-size:100% 1100px;background-position:0 0;background-repeat:no-repeat}.pw.up .med{background:none}.card .tg{top:8px}.card .tr{top:9px}.inf b{font-size:clamp(14px,3.9vw,15.5px)}
-</style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:21;margin:0;gap:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))}
+.tabs button{position:relative;flex:1;max-width:160px;border:0;border-radius:14px;background:none;min-height:54px;padding:4px 2px;font:700 13px/1.2 var(--body),var(--ar);color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center}.tabs button span{font:inherit;margin:2px 0 0}.tabs button small{font-size:11px;font-weight:700;margin:0}.tabs svg{width:23px;height:23px;flex:none}
+.tabs button[aria-selected="true"]{background:var(--chip);color:var(--act)}.tabs em{position:absolute;top:2px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;background:var(--act);color:#fff;font:800 11px/18px var(--body);text-align:center}
+body.nav .bar{bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:9px}body.nav:not(.has) .wrap{padding-bottom:100px}body.nav.has .wrap{padding-bottom:170px}body.nav .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.wrap[dir="rtl"] .act th,.wrap[dir="rtl"] .act td{text-align:left}.wrap[dir="rtl"] .act th:first-child,.wrap[dir="rtl"] .act td:first-child{text-align:right}.act td{font-size:14px}.act td small{font-size:12.5px}.act th{font-size:12px;letter-spacing:0;text-transform:none}.acb small{font-size:14px;letter-spacing:0;text-transform:none}
+.top .wab{position:static;padding:0;width:42px;background:#1FAF57;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18)}body:not(.acc) .top .wab{display:flex}</style>
 
 <div class="wrap" id="wrap">
-  <div class="top"><div class="tn"><h1 id="who"></h1><small id="newl"></small></div><button type="button" class="ic" id="lgb"></button><button type="button" class="ic" id="fib" aria-label="Search · بحث"></button><button type="button" class="ic" id="acb" hidden aria-label="My account · حسابي"></button></div>
-  <div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-tab="cat" aria-selected="true">Catalogue<span dir="rtl" lang="ar">الكتالوج</span></button><button type="button" role="tab" data-tab="acc" aria-selected="false">My account<span dir="rtl" lang="ar">حسابي</span><small id="acbal"></small></button><button type="button" role="tab" data-tab="ord" aria-selected="false" id="ordt" hidden>My orders<span dir="rtl" lang="ar">طلباتي</span><small id="ordn"></small></button></div>
+  <div class="top"><div class="tn"><h1 id="who"></h1><small id="newl"></small></div><button type="button" class="ic" id="lgb"></button><a class="ic wab" id="wab" target="_blank" rel="noopener" aria-label="Ask us on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9L4 21l4.1-1.6c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.500S17.500 3 12 3z"/></svg></a><button type="button" class="ic" id="fib" aria-label="Search · بحث"></button></div>
+
   <div id="acct" hidden></div>
 
   <div id="oldn" class="miss" hidden></div>
@@ -289,13 +292,14 @@ body:not(.has) .bar{display:none}body:not(.has) .wrap{padding-bottom:40px}
   <div class="foot" id="foot"></div>
 </div>
 
+<div class="tabs" id="tabs" role="tablist" hidden><button type="button" role="tab" data-tab="cat" aria-selected="true"></button><button type="button" role="tab" data-tab="ord" aria-selected="false" id="ordt"></button><button type="button" role="tab" data-tab="acc" aria-selected="false"></button></div>
 <div class="bar" id="bar"><div class="in">
   <div class="sum" id="sum"></div>
   <a class="wai" id="wai" hidden target="_blank" rel="noopener" aria-label="Ask us on WhatsApp · اسألنا"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9L4 21l4.1-1.6c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.500S17.500 3 12 3z"/></svg></a>
   <button type="button" class="ok" id="go" disabled>OK</button>
 </div></div>
 
-<a class="wab" id="wab" target="_blank" rel="noopener" aria-label="Ask us on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.3 1.1 4.4 2.9 5.9L4 21l4.1-1.6c1.2.4 2.5.6 3.9.6 5.5 0 10-3.8 10-8.500S17.500 3 12 3z"/></svg><span dir="rtl" lang="ar">اسألنا</span></a>
+
 <div class="fd" id="fd" hidden><div class="fw" id="fw"></div><div class="ft"><span id="fct"></span><button type="button" id="fsn" aria-label="Sound"></button><button type="button" id="fx" aria-label="Close">✕</button></div><div class="fsw" id="fsw"><span dir="rtl" lang="ar">اسحب للأعلى</span><small>Swipe up</small></div></div>
 <div class="view" id="view" hidden><button type="button" class="vx" data-vclose aria-label="Close">✕</button><div class="vin" id="viewIn"></div><div class="vh"><span dir="rtl" lang="ar">اضغط على الصورة للتكبير</span> · Tap the picture to zoom</div></div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -493,13 +497,13 @@ $('qres').innerHTML = '';
 setTimeout(function () { var el = $('card' + no) || $('secFind'); if (el && !$('secFind').hidden) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400);   // after the phone's keyboard has gone
 }
 if (ALL) return show();
-sheet(head('SJ-' + esc(b)) + '<p>Looking for the photos… <span dir="rtl" lang="ar">جاري البحث عن الصور</span></p>', true);
+sheet(head('SJ-' + esc(b)) + '<p>' + t_('Looking for the photos…', 'جاري البحث عن الصور') + '</p>', true);
 getAll(show);
 }
 var MO = null;
 function mto(no, more) {
 if (!more) { MO = { no: no, cards: null, q: {}, note: '', err: '', more: 0, at: 0, busy: true };
-sheet(head('SJ-' + esc(no)) + '<p>Looking for the photos… <span dir="rtl" lang="ar">جاري البحث عن الصور</span></p>', true); }
+sheet(head('SJ-' + esc(no)) + '<p>' + t_('Looking for the photos…', 'جاري البحث عن الصور') + '</p>', true); }
 else { MO.busy = true; mtoDraw(); }
 var at = more ? MO.at : 0;
 function got(r) { if (!MO || MO.no !== no) return; MO.busy = false;
@@ -525,23 +529,23 @@ return L.join('\n');
 function mtoDraw() {
 var sh = $('sheet'), top = sh.scrollTop, h = head('SJ-' + esc(MO.no)), C = MO.cards || [];
 if (MO.err || !C.length) {
-h += '<p>' + (MO.err === 'preview' ? 'On the live page the photos of this design come up here.' : MO.err === 'busy' ? 'Too many searches for now. Please ask us on WhatsApp. <span dir="rtl" lang="ar">يرجى التواصل معنا عبر واتساب</span>' : 'We could not find photos of this design right now. <span dir="rtl" lang="ar">لم نجد صور هذا التصميم الآن</span>') + '</p>' +
+h += '<p>' + (MO.err === 'preview' ? 'On the live page the photos of this design come up here.' : MO.err === 'busy' ? '' + t_('Too many searches for now. Please ask us on WhatsApp.', 'يرجى التواصل معنا عبر واتساب') + '' : '' + t_('We could not find photos of this design right now.', 'لم نجد صور هذا التصميم الآن') + '') + '</p>' +
 '<div class="two"><a class="p" href="' + wa('السلام عليكم، أريد طلب تصنيع التصميم SJ-' + MO.no + '\n— ' + DATA.n) + '" target="_blank" rel="noopener" data-sent>WhatsApp · اسألنا</a></div>';
 sh.innerHTML = h; return; }
-h += MO.from ? '<p>These colours are made to order. Tap the ones you want: each tap adds one set (M · L · XL · XXL). <span dir="rtl" lang="ar">هذه الألوان تُصنع حسب الطلب · اضغط على اللون الذي تريده · كل ضغطة = طقم واحد</span></p>'
-: '<p>Tap the colours you want: each tap adds one set (M · L · XL · XXL). <span dir="rtl" lang="ar">اضغط على الألوان التي تريدها · كل ضغطة = طقم واحد</span></p>';
+h += MO.from ? '<p>' + t_('These colours are made to order. Tap the ones you want: each tap adds one set (M · L · XL · XXL).', 'هذه الألوان تُصنع حسب الطلب · اضغط على اللون الذي تريده · كل ضغطة = طقم واحد') + '</p>'
+: '<p>' + t_('Tap the colours you want: each tap adds one set (M · L · XL · XXL).', 'اضغط على الألوان التي تريدها · كل ضغطة = طقم واحد') + '</p>';
 C.forEach(function (cd, ci) {
 if (cd.st) h += '<span class="st' + (cd.st === 'r' ? ' in">In stock · متوفر' : cd.mk ? '">Made to order · يُصنع حسب الطلب' : MO.from ? '">Made before · can be made again · صُنع سابقاً، يمكن تصنيعه' : '">Finished · can be made again · منتهٍ، يمكن تصنيعه') + '</span>';
 (cd.ph || []).forEach(function (p) { h += '<div class="ph"><img src="' + p.src + '" alt="SJ-' + esc(MO.no) + '"></div>';
 if (p.nums && p.nums.length) h += '<div class="nums" style="grid-template-columns:repeat(' + p.nums.length + ',1fr)">' + p.nums.map(function (c) { var q = MO.q[ci + ':' + c] || 0; if (p.only && p.only.indexOf(c) < 0) return '<i></i>'; return '<button type="button" data-moadd="' + ci + ':' + c + '"' + (q ? ' class="on"' : '') + ' aria-label="Colour ' + c + ', add one set">' + c + (q ? ' ×' + q : '') + '</button>'; }).join('') + '</div>'; });
-mtoRows(ci).forEach(function (r) { h += '<div class="mrow"><span>Colour ' + r[0] + ' · <span dir="rtl" lang="ar">لون ' + r[0] + '</span> · ' + r[1] * 4 + ' pcs</span><span class="step"><button type="button" data-moadd="' + ci + ':' + r[0] + ':-1" aria-label="One set less">−</button><output>' + r[1] + '</output><button type="button" data-moadd="' + ci + ':' + r[0] + '" aria-label="One set more">+</button></span></div>'; }); });
-if (MO.from && MO.busy && !MO.at) h += '<p class="note">Looking for the ones made before… <span dir="rtl" lang="ar">جاري البحث عن الألوان السابقة</span></p>';
+mtoRows(ci).forEach(function (r) { h += '<div class="mrow"><span>' + t_('Colour ', 'لون ') + r[0] + ' · ' + t_(r[1] * 4 + ' pieces', arPcs(r[1] * 4)) + '</span><span class="step"><button type="button" data-moadd="' + ci + ':' + r[0] + ':-1" aria-label="One set less">−</button><output>' + r[1] + '</output><button type="button" data-moadd="' + ci + ':' + r[0] + '" aria-label="One set more">+</button></span></div>'; }); });
+if (MO.from && MO.busy && !MO.at) h += '<p class="note">' + t_('Looking for the ones made before…', 'جاري البحث عن الألوان السابقة') + '</p>';
 if (MO.more) h += '<div class="two"><button type="button" data-momore' + (MO.busy ? ' disabled' : '') + '>' + (MO.busy ? 'Loading… · جاري التحميل' : 'Show ' + MO.more + ' more · عرض ' + arD(MO.more) + ' أخرى') + '</button></div>';
 var pcsN = 0; Object.keys(MO.q).forEach(function (k) { pcsN += (MO.q[k] || 0) * 4; });
 h += '<input class="nt" id="monote" maxlength="200" placeholder="Other sizes or a note · مقاسات أخرى أو ملاحظة" value="' + esc(MO.note) + '">' +
 (pcsN ? '<div class="tot">Total: ' + pcsN + ' pcs<span dir="rtl" lang="ar">المجموع: ' + arPcs(pcsN) + '</span></div>' : '') +
 '<div class="two"><a href="' + wa('السلام عليكم، عندي سؤال عن التصميم SJ-' + MO.no + '\n— ' + DATA.n) + '" target="_blank" rel="noopener">اسألنا · Ask us</a><button type="button" class="p" data-mosend' + (pcsN ? '' : ' disabled') + '>إرسال الطلب · Send order</button></div>' +
-'<p class="note">We tell you on WhatsApp what is ready, what must be made, and when. <span dir="rtl" lang="ar">نخبرك عبر واتساب بالمتوفر وما يحتاج تصنيعاً ومتى</span></p>';
+'<p class="note">' + t_('We tell you on WhatsApp what is ready, what must be made, and when.', 'نخبرك عبر واتساب بالمتوفر وما يحتاج تصنيعاً ومتى') + '</p>';
 sh.innerHTML = h; sh.scrollTop = top;
 }
 document.addEventListener('input', function (e) { if (e.target && e.target.id === 'monote' && MO) MO.note = e.target.value.trim(); });
@@ -638,7 +642,7 @@ function fname() { return DATA.n.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$
 function voiceBtn(en, ar, rec) { var b = $('ovoice'); if (!b) return; b.className = rec ? 'rec' : ''; b.innerHTML = en + '<span dir="rtl" lang="ar">' + ar + '</span>'; }
 function attDraw() { var el = $('oatt'); if (!el || !ORD) return; var h = '';
 if (ORD.voice) h += '<div class="ati"><audio controls preload="metadata" src="' + ORD.vurl + '"></audio><button type="button" data-attx="v" aria-label="Remove the voice note">✕</button></div>';
-(ORD.pics || []).forEach(function (p, i) { h += '<div class="ati"><img src="' + p.url + '" alt=""><span class="t">Photo ' + (i + 1) + ' · <span dir="rtl" lang="ar">صورة</span></span><button type="button" data-attx="' + i + '" aria-label="Remove the photo">✕</button></div>'; });
+(ORD.pics || []).forEach(function (p, i) { h += '<div class="ati"><img src="' + p.url + '" alt=""><span class="t">' + t_('Photo ', 'صورة ') + (i + 1) + '</span><button type="button" data-attx="' + i + '" aria-label="Remove the photo">✕</button></div>'; });
 el.innerHTML = h; if (!REC) voiceBtn(ORD.voice ? 'Record again' : 'Voice note', ORD.voice ? 'سجّل مرة أخرى' : 'رسالة صوتية', false); }
 function recStop() { if (REC) { try { REC.mr.stop(); } catch (e) {} } }
 function recStart() {
@@ -736,36 +740,36 @@ function sendOrder() {                                    // everything here run
 if (!ORD || !ORD.ready) return; var f;
 try { f = orderPdf(); } catch (e) { toast('Please use the text message below · استخدم الرسالة النصية'); return; }
 function saved() { try { var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.target = '_self'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
-var n = $('onotice'); if (n) n.innerHTML = '<b>Your order PDF is saved on your phone.</b> Open WhatsApp and attach it to our chat. <span dir="rtl" lang="ar">تم حفظ ملف الطلب PDF على هاتفك · افتح واتساب وأرفقه في محادثتنا</span> <a href="' + wa('طلب جديد — ' + DATA.n + ' (PDF)') + '" target="_blank" rel="noopener">Open WhatsApp · افتح واتساب</a>'; }
+var n = $('onotice'); if (n) n.innerHTML = '' + t_('<b>Your order PDF is saved on your phone.</b> Open WhatsApp and attach it to our chat.', 'تم حفظ ملف الطلب PDF على هاتفك · افتح واتساب وأرفقه في محادثتنا') + ' <a href="' + wa('طلب جديد — ' + DATA.n + ' (PDF)') + '" target="_blank" rel="noopener">Open WhatsApp · افتح واتساب</a>'; }
 var V = ORD.voice, can = false, both = false; try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); both = !!(can && V && !ORD.solo && navigator.canShare({ files: [f, V] })); } catch (e) {}
 function after() { var n = $('onotice'); if (!V || !n) return;
-n.innerHTML = (both ? '<b>Your order and your voice note went to WhatsApp together.</b> If the voice note is not in the chat, send it here. <span dir="rtl" lang="ar">إذا لم تصل الرسالة الصوتية أرسلها من هنا</span>' : '<b>Your order is sent. Now send your voice note.</b> <span dir="rtl" lang="ar">تم إرسال الطلب · أرسل الآن رسالتك الصوتية</span>') +
+n.innerHTML = (both ? '' + t_('<b>Your order and your voice note went to WhatsApp together.</b> If the voice note is not in the chat, send it here.', 'إذا لم تصل الرسالة الصوتية أرسلها من هنا') + '' : '' + t_('<b>Your order is sent. Now send your voice note.</b>', 'تم إرسال الطلب · أرسل الآن رسالتك الصوتية') + '') +
 '<button type="button" id="ovsend">Send the voice note · أرسل الرسالة الصوتية</button>'; }
 if (!can) { saved(); if (V) dl(V); return; }
 var pr; try { pr = navigator.share({ files: both ? [f, V] : [f] }); } catch (e) { return saved(); }
 pr.then(function () { toast('Thank you. We confirm on WhatsApp · شكراً، سنؤكد عبر واتساب'); after(); sentMark(); }, function (e) { if (e && e.name === 'AbortError') return;
 if (both && ORD && !ORD.solo) { ORD.solo = 1; var n = $('onotice');      // this phone does not take the two files together: the PDF alone on his next tap, the voice note after it
-if (n) n.innerHTML = '<b>Please tap Send order once more.</b> Your voice note goes right after it. <span dir="rtl" lang="ar">اضغط «إرسال الطلب» مرة أخرى · ثم أرسل رسالتك الصوتية</span>'; return; }
+if (n) n.innerHTML = '' + t_('<b>Please tap Send order once more.</b> Your voice note goes right after it.', 'اضغط «إرسال الطلب» مرة أخرى · ثم أرسل رسالتك الصوتية') + ''; return; }
 saved(); });
 }
 document.addEventListener('change', function (e) { if (e.target && e.target.id === 'ofile') addPics(e.target.files); });
 document.addEventListener('input', function (e) { if (e.target && e.target.id === 'onote' && ORD) { var v = e.target.value.trim(), a = $('otext'); if (ORD.mto) { if (MO) { MO.note = v; if (a) a.href = wa(mtoText()); } return; } try { localStorage.setItem(NKEY, v); } catch (x) {} if (a) a.href = wa(orderText(v)); } });
 
 function findNo(auto, tried) { var no = $('q').value.replace(/[٠-٩]/g, function (c) { return AR_D.indexOf(c); }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/[^\d-]/g, ''), d = byNo(no), el = $('qres');
-if (!no) { el.innerHTML = auto ? '' : '<div class="miss">Type the design number, for example 54758 · <span dir="rtl" lang="ar">اكتب رقم التصميم بالأرقام</span></div>'; return; }
+if (!no) { el.innerHTML = auto ? '' : '<div class="miss">' + t_('Type the design number, for example 54758', 'اكتب رقم التصميم بالأرقام') + '</div>'; return; }
 if (auto && no.replace(/-.*$/, '').length < 4) { el.innerHTML = ''; return; }
 var b = no.split('-')[0], live = !!DATA.all && !!window.fetch && !(window.google && google.script && google.script.run);
 function suf(x) { return +String(x.no).split('-')[1] || 0; }
 function hit(x, own) { var cs = colours(x).filter(function (c) { return (x.z || []).indexOf(c) < 0; }), p = own ? x.p : lpOf(x.no);
-return '<div class="hit"><span class="pic" style="background-image:url(' + first(x) + ')"></span><div><b>SJ-' + esc(x.no) + '</b><p>Available · <span dir="rtl" lang="ar">متوفر</span> · colours ' + cs.join(', ') + (p ? ' · <b>' + p + ' AED</b>' : '') + '</p><button type="button" data-' + (own ? 'goto' : 'seek') + '="' + esc(x.no) + '">Show it · اعرضه</button></div></div>'; }
+return '<div class="hit"><span class="pic" style="background-image:url(' + first(x) + ')"></span><div><b>SJ-' + esc(x.no) + '</b><p>' + t_('Available', 'متوفر') + ' · colours ' + cs.join(', ') + (p ? ' · <b>' + p + ' AED</b>' : '') + '</p><button type="button" data-' + (own ? 'goto' : 'seek') + '="' + esc(x.no) + '">Show it · اعرضه</button></div></div>'; }
 var R = D.filter(function (x) { return String(x.no).split('-')[0] === b && has(x); }).sort(function (x, y) { return suf(x) - suf(y); }).map(function (x) { return hit(x, true); })
 .concat(live && ALL ? (ALL[b] || []).filter(has).filter(function (x) { return !byNo(x.no); }).sort(function (x, y) { return suf(x) - suf(y); }).map(function (x) { return hit(x, false); }) : []);
-if (live && !ALL && !tried) { el.innerHTML = R.join('') + '<div class="miss">Looking… <span dir="rtl" lang="ar">جاري البحث</span></div>'; getAll(function () { findNo(auto, true); }); return; }
+if (live && !ALL && !tried) { el.innerHTML = R.join('') + '<div class="miss">' + t_('Looking…', 'جاري البحث') + '</div>'; getAll(function () { findNo(auto, true); }); return; }
 if (R.length) { el.innerHTML = R.join(''); return; }
-if (d || GONE.indexOf(no) >= 0) { el.innerHTML = '<div class="miss"><b>SJ-' + esc(no) + '</b> is sold out · <span dir="rtl" lang="ar">نفد</span>. <button type="button" data-mto="' + esc(no) + '">Order it to be made · اطلب تصنيعه</button></div>'; return; }
+if (d || GONE.indexOf(no) >= 0) { el.innerHTML = '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is sold out', 'نفد') + '. <button type="button" data-mto="' + esc(no) + '">Order it to be made · اطلب تصنيعه</button></div>'; return; }
 if (live && ALL) {
-el.innerHTML = auto ? '' : '<div class="miss"><b>SJ-' + esc(no) + '</b> is not available right now · <span dir="rtl" lang="ar">غير متوفر حالياً</span>. <button type="button" data-mto="' + esc(no) + '">Order it · اطلبه</button> <a href="' + wa('السلام عليكم، أريد طلب التصميم SJ-' + no + '\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; return; }
-el.innerHTML = '<div class="miss"><b>SJ-' + esc(no) + '</b> is not on your page yet. <button type="button" data-seek="' + esc(no) + '">See it and order · شاهده واطلب</button> <a href="' + wa('السلام عليكم، هل التصميم SJ-' + no + ' متوفر؟\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; }
+el.innerHTML = auto ? '' : '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is not available right now', 'غير متوفر حالياً') + '. <button type="button" data-mto="' + esc(no) + '">Order it · اطلبه</button> <a href="' + wa('السلام عليكم، أريد طلب التصميم SJ-' + no + '\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; return; }
+el.innerHTML = '<div class="miss"><b>SJ-' + esc(no) + '</b> ' + t_('is not on your page yet.', 'ليس في صفحتك بعد.') + ' <button type="button" data-seek="' + esc(no) + '">See it and order · شاهده واطلب</button> <a href="' + wa('السلام عليكم، هل التصميم SJ-' + no + ' متوفر؟\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask us · اسألنا</a></div>'; }
 $('qf').addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(findNo.t); $('q').blur(); findNo(false); });
 $('q').addEventListener('input', function () { clearTimeout(findNo.t); findNo.t = setTimeout(function () { findNo(true); }, 600); });
 
@@ -830,7 +834,7 @@ if (ds.goto) { var el = $('card' + ds.goto); if (el) el.scrollIntoView({ behavio
 if (b.id === 'go') return confirmOrder();
 if (b.id === 'lgb') { LG = LG === 'ar' ? 'en' : 'ar'; try { localStorage.setItem(LK, LG); } catch (e) {} return lang(1); }
 if (b.id === 'fib') { p = $('qf'); p.hidden = !p.hidden; $('qres').innerHTML = ''; if (!p.hidden) $('q').focus(); return; }
-if (b.id === 'acb') return tab(document.body.classList.contains('acc') ? 'cat' : 'acc');
+
 if (ds.copy !== undefined) { var t = $('omsg').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Copied · تم النسخ'); }, function () { var r = document.createRange(); r.selectNodeContents($('omsg')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Copy it from here.'); }); return; }
 if (ds.sent !== undefined) { setTimeout(shut, 400); return; }
 });
@@ -844,30 +848,30 @@ return crypto.subtle.importKey('raw', new TextEncoder().encode(pin + '|' + DATA.
 .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(AC.i) }, k, b64(AC.c)); })
 .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); }); }
 function money(n) { n = Math.round(n * 100) / 100; var p = String(Math.abs(n)).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (n < 0 ? '-' : '') + p.join('.'); }
-function dshort(d) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); return m ? (+m[3]) + ' ' + MON[+m[2] - 1] : ''; }
+function dshort(d, p) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); return !m ? '' : LG === 'ar' && !p ? (+m[3]) + '/' + (+m[2]) : (+m[3]) + ' ' + MON[+m[2] - 1]; }
 function acRow(d, what, sale, recv, bal, i) { return '<tr' + (i != null ? ' data-bill="' + i + '"' : '') + '><td>' + d + (what ? '<small>' + what + '</small>' : '') + '</td><td>' + sale + '</td><td class="rv">' + recv + '</td><td>' + money(bal) + '</td></tr>'; }
 var VIEW = 'acc', OST = [['Order received', 'تم استلام الطلب'], ['Cutting', 'القصّ'], ['Sewing', 'الخياطة'], ['Hand work', 'التطريز اليدوي'], ['Checking', 'الفحص والكيّ'], ['Ready', 'جاهز']];
 function ordDraw() { var L = ACS.or || [];
-if (!L.length) return '<div class="acg"><p dir="rtl" lang="ar">لا توجد طلبات قيد التصنيع الآن.</p><p>No order is being made right now.</p></div>';
+if (!L.length) return '<div class="acg"><p>' + t_('No order is being made right now.', 'لا توجد طلبات قيد التصنيع الآن.') + '</p></div>';
 return '<div class="ords">' + L.map(function (o) { var s = OST[o.k] || OST[0], done = o.k >= 5, bars = '';
 for (var i = 0; i < 6; i++) bars += '<i' + (i <= o.k ? ' class="on"' : '') + '></i>';
-var meta = [o.c ? o.c + (o.c === 1 ? ' colour' : ' colours') : '', o.p ? o.p + ' pcs' : '', o.d ? 'ordered ' + dshort(o.d) : ''].filter(Boolean).join(' · ');
+var meta = [o.c ? t_(o.c + (o.c === 1 ? ' colour' : ' colours'), o.c === 1 ? 'لون واحد' : o.c === 2 ? 'لونان' : o.c + (o.c <= 10 ? ' ألوان' : ' لوناً')) : '', o.p ? t_(o.p + ' pieces', arPcs(o.p)) : '', o.d ? t_('ordered ', 'طُلب ') + dshort(o.d) : ''].filter(Boolean).join(' · ');
 return '<div class="ord' + (done ? ' done' : '') + '">' + (o.i ? '<img src="' + o.i + '" alt="SJ-' + esc(o.no) + '">' : '<div class="noim"></div>') +
-'<div><b dir="ltr">SJ-' + esc(o.no) + '</b><div class="om">' + meta + '</div><div class="os">' + s[0] + '<span dir="rtl" lang="ar">' + s[1] + '</span></div><div class="steps" aria-hidden="true">' + bars + '</div></div></div>'; }).join('') + '</div>' +
-'<p class="ordn">Each order moves here as our factory works on it · <span dir="rtl" lang="ar">يتحدّث الطلب هنا مع كل مرحلة في المصنع</span></p>' +
-'<a class="ordq" href="' + wa('السلام عليكم، عندي سؤال عن طلبي\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask about my order · <span dir="rtl" lang="ar">اسأل عن طلبي</span></a>'; }
+'<div><b dir="ltr">SJ-' + esc(o.no) + '</b><div class="om">' + meta + '</div><div class="os">' + t_(s[0], s[1]) + '</div><div class="steps" aria-hidden="true">' + bars + '</div></div></div>'; }).join('') + '</div>' +
+'<p class="ordn">' + t_('Each order moves here as our factory works on it', 'يتحدّث الطلب هنا مع كل مرحلة في المصنع') + '</p>' +
+'<a class="ordq" href="' + wa('السلام عليكم، عندي سؤال عن طلبي\n— ' + DATA.n) + '" target="_blank" rel="noopener">' + t_('Ask about my order', 'اسأل عن طلبي') + '</a>'; }
 function acDraw() { var el = $('acct');
 if (ACS && VIEW === 'ord') { el.innerHTML = ordDraw(); return; }
-if (!ACS) { el.innerHTML = '<div class="acg"><p dir="rtl" lang="ar">حسابك خاص. اكتب أرقامك الأربعة.</p><p>Your account is private. Type your 4 numbers.</p><form id="acf"><input id="acp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Your 4 numbers"><button type="submit">Open · افتح</button></form><p class="acm" id="acm"></p></div>'; return; }
-var run = +ACS.o || 0, rows = run ? acRow(dshort(ACS.od), 'Opening balance · <span dir="rtl" lang="ar">رصيد سابق</span>', '', '', run) : '';
-(ACS.e || []).forEach(function (e, i) { run += e[3] - e[4] + e[5]; var w = e[2] === 'inv' ? 'فاتورة' : e[2] === 'rv' ? 'سند قبض' : 'تسوية';
-rows += acRow(dshort(e[0]), esc(e[1]) + ' · <span dir="rtl" lang="ar">' + w + '</span>', e[3] ? money(e[3]) : (e[5] ? money(e[5]) : ''), e[4] ? money(e[4]) : '', run, i); });
+if (!ACS) { el.innerHTML = '<div class="acg"><p>' + t_('Your account is private. Type your 4 numbers.', 'حسابك خاص. اكتب أرقامك الأربعة.') + '</p><form id="acf"><input id="acp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Your 4 numbers"><button type="submit">Open · افتح</button></form><p class="acm" id="acm"></p></div>'; return; }
+var run = +ACS.o || 0, rows = run ? acRow(dshort(ACS.od), '' + t_('Opening balance', 'رصيد سابق') + '', '', '', run) : '';
+(ACS.e || []).forEach(function (e, i) { run += e[3] - e[4] + e[5]; var w = e[2] === 'inv' ? t_('Bill', 'فاتورة') : e[2] === 'rv' ? t_('Payment', 'سند قبض') : t_('Adjustment', 'تسوية');
+rows += acRow(dshort(e[0]), w + ' ' + esc(e[1]), e[3] ? money(e[3]) : (e[5] ? money(e[5]) : ''), e[4] ? money(e[4]) : '', run, i); });
 var at = new Date(DATA.at || Date.now());
-el.innerHTML = '<div class="acs"><div class="acb"><small>Your balance</small><strong>' + money(+ACS.b || 0) + ' AED</strong><span dir="rtl" lang="ar">الرصيد المستحق</span></div>' +
-'<div class="act"><table><thead><tr><th>Date</th><th>Sale</th><th>Received</th><th>Balance</th></tr></thead><tbody>' + rows + acRow('Today · <span dir="rtl" lang="ar">اليوم</span>', '', '', '', +ACS.b || 0) + '</tbody></table></div></div>' +
-'<p class="acn">From our books, ' + at.getDate() + ' ' + MON[at.getMonth()] + ' · <span dir="rtl" lang="ar">من دفاترنا</span></p>' +
-'<div class="acts"><button type="button" data-acpdf>Statement as PDF<span dir="rtl" lang="ar">كشف الحساب PDF</span></button>' +
-'<a href="' + wa('السلام عليكم، عندي سؤال عن كشف الحساب\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask about a bill<span dir="rtl" lang="ar">اسأل عن فاتورة</span></a></div>'; }
+el.innerHTML = '<div class="acs"><div class="acb"><small>' + t_('Your balance', 'الرصيد المستحق') + '</small><strong>' + money(+ACS.b || 0) + ' ' + t_('AED', 'درهم') + '</strong></div>' +
+'<div class="act"><table><thead><tr><th>' + t_('Date</th><th>Sale</th><th>Paid</th><th>Balance', 'التاريخ</th><th>فاتورة</th><th>دفعة</th><th>الرصيد') + '</th></tr></thead><tbody>' + rows + acRow('' + t_('Today', 'اليوم') + '', '', '', '', +ACS.b || 0) + '</tbody></table></div></div>' +
+'<p class="acn">' + t_('From our books, ' + at.getDate() + ' ' + MON[at.getMonth()], 'من دفاترنا، ' + at.getDate() + '/' + (at.getMonth() + 1)) + '</p>' +
+'<div class="acts"><button type="button" data-acpdf>' + t_('Statement as PDF', 'كشف الحساب PDF') + '</button>' +
+'<a href="' + wa('السلام عليكم، عندي سؤال عن كشف الحساب\n— ' + DATA.n) + '" target="_blank" rel="noopener">' + t_('Ask about a bill', 'اسأل عن فاتورة') + '</a></div>'; }
 function acPages() { var PW = 1240, PH = 1754, M = 70, pages = [], g, y, at = new Date(DATA.at || Date.now()), day = at.getDate() + ' ' + MON[at.getMonth()] + ' ' + at.getFullYear();
 var CX = [M + 20, M + 190, 800, 980, PW - M - 20];
 function T(t, x, yy, font, col, al, rtl) { g.font = font; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; g.direction = rtl ? 'rtl' : 'ltr'; g.fillText(t, x, yy); g.direction = 'ltr'; }
@@ -883,8 +887,8 @@ function row(d, what, ar, sale, recv, bal, bold) { if (y > PH - 150) page(false)
 T(d, CX[0], y, fn, '#241616'); T(what, CX[1], y, fn, '#241616'); if (ar) { g.font = fn; var w = g.measureText(what ? what + '  ' : '').width; T(ar, CX[1] + w, y, '27px Arial', '#7A6663', 'left', true); }
 T(sale, CX[2], y, fn, '#241616', 'right'); T(recv, CX[3], y, fn, '#2F6B4F', 'right'); T(money(bal), CX[4], y, fn, '#241616', 'right'); y += 22; line(y); y += 50; }
 page(true); var run = +ACS.o || 0;
-if (run) row(dshort(ACS.od), 'Opening balance', 'رصيد سابق', '', '', run);
-(ACS.e || []).forEach(function (e) { run += e[3] - e[4] + e[5]; row(dshort(e[0]), String(e[1]), e[2] === 'inv' ? 'فاتورة' : e[2] === 'rv' ? 'سند قبض' : 'تسوية', e[3] ? money(e[3]) : (e[5] ? money(e[5]) : ''), e[4] ? money(e[4]) : '', run); });
+if (run) row(dshort(ACS.od, 1), 'Opening balance', 'رصيد سابق', '', '', run);
+(ACS.e || []).forEach(function (e) { run += e[3] - e[4] + e[5]; row(dshort(e[0], 1), String(e[1]), e[2] === 'inv' ? 'فاتورة' : e[2] === 'rv' ? 'سند قبض' : 'تسوية', e[3] ? money(e[3]) : (e[5] ? money(e[5]) : ''), e[4] ? money(e[4]) : '', run); });
 row('Today', '', 'اليوم', '', '', +ACS.b || 0, true);
 if (y > PH - 120) page(false);
 T('From the books of SJ Trading, Dubai, on ' + day + '. Amounts in AED.', M, y + 20, '22px Arial', '#7A6663'); T('من دفاتر إس جي للتجارة، دبي', PW - M, y + 20, '24px Arial', '#7A6663', 'right', true);
@@ -897,38 +901,40 @@ if (!can) return saved();
 var pr; try { pr = navigator.share({ files: [fl] }); } catch (e) { return saved(); }
 pr.then(function () {}, function (e) { if (!e || e.name !== 'AbortError') saved(); }); }
 function acBill(i) { var e = (ACS.e || [])[i]; if (!e) return; var v = e[6], inv = e[2] === 'inv', rv = e[2] === 'rv', amt = v ? v.t : (inv ? e[3] : rv ? e[4] : e[5]);
-var h = head(esc(e[1])) + '<p>' + dshort(e[0]) + ' · ' + (inv ? 'Invoice · <span dir="rtl" lang="ar">فاتورة</span>' : rv ? 'Receipt · <span dir="rtl" lang="ar">سند قبض</span>' : 'Adjustment · <span dir="rtl" lang="ar">تسوية</span>') + '</p>';
-if (inv && v && v.l && v.l.length) h += '<div class="bl">' + v.l.map(function (l) { return '<div class="bli"><div><b>' + esc(l[0]) + '</b><small>' + esc(l[1]) + '</small></div><div class="blq">' + l[2] + ' × ' + money(l[3]) + '</div><div class="bla">' + money(l[4]) + '</div></div>'; }).join('') +
+var h = head(esc(e[1])) + '<p>' + dshort(e[0]) + ' · ' + (inv ? '' + t_('Invoice', 'فاتورة') + '' : rv ? '' + t_('Receipt', 'سند قبض') + '' : '' + t_('Adjustment', 'تسوية') + '') + '</p>';
+if (inv && v && v.l && v.l.length) h += '<div class="bl">' + v.l.map(function (l) { return '<div class="bli"><div><b>' + esc(l[0]) + '</b><small>' + (LG === 'ar' ? esc(l[1]).replace(/All (?=\d)/, 'كل ').replace(/colours?/i, 'ألوان') : esc(l[1])) + '</small></div><div class="blq">' + l[2] + ' × ' + money(l[3]) + '</div><div class="bla">' + money(l[4]) + '</div></div>'; }).join('') +
 (v.x || []).map(function (x) { return '<div class="bli"><div><b>' + esc(x[0] || 'Other') + '</b></div><div class="blq"></div><div class="bla">' + money(x[1]) + '</div></div>'; }).join('') +
-(v.ds ? '<div class="bli"><div><b>Discount · <span dir="rtl" lang="ar">خصم</span></b></div><div class="blq"></div><div class="bla">-' + money(v.ds) + '</div></div>' : '') + '</div>';
-h += '<div class="blt"><span>' + (rv ? 'Received · <span dir="rtl" lang="ar">المبلغ المستلم</span>' : inv ? 'Total · <span dir="rtl" lang="ar">الإجمالي</span>' : 'Amount · <span dir="rtl" lang="ar">المبلغ</span>') + (rv && v && v.m ? ' · ' + esc(v.m) : '') + '</span><b>' + money(amt) + ' AED</b></div>';
-if (inv && !(v && v.l && v.l.length)) h += '<p>The lines of this bill are not on this page. Ask us and we send it to you. <span dir="rtl" lang="ar">تفاصيل هذه الفاتورة غير متوفرة هنا · اطلبها منا</span></p>';
+(v.ds ? '<div class="bli"><div>' + t_('<b>Discount', 'خصم') + '</b></div><div class="blq"></div><div class="bla">-' + money(v.ds) + '</div></div>' : '') + '</div>';
+h += '<div class="blt"><span>' + (rv ? '' + t_('Received', 'المبلغ المستلم') + '' : inv ? '' + t_('Total', 'الإجمالي') + '' : '' + t_('Amount', 'المبلغ') + '') + (rv && v && v.m ? ' · ' + esc(v.m) : '') + '</span><b>' + money(amt) + ' ' + t_('AED', 'درهم') + '</b></div>';
+if (inv && !(v && v.l && v.l.length)) h += '<p>' + t_('The lines of this bill are not on this page. Ask us and we send it to you.', 'تفاصيل هذه الفاتورة غير متوفرة هنا · اطلبها منا') + '</p>';
 h += '<div class="two"><button type="button" data-close>Close · إغلاق</button><a href="' + wa('السلام عليكم، عندي سؤال عن ' + e[1] + '\n— ' + DATA.n) + '" target="_blank" rel="noopener">Ask about it · اسأل عنها</a></div>';
 sheet(h, true); }
-function acTab() { var s = $('acbal'); if (s) s.textContent = ACS ? money(+ACS.b || 0) + ' AED' : ''; var n = $('ordn'); if (n) n.textContent = ACS && ACS.or && ACS.or.length ? ACS.or.length + (ACS.or.length === 1 ? ' order' : ' orders') : ''; }
+function acTab() { var n = ACS ? (ACS.or || []).length : +DATA.ho || 0, I = ['<path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z"/>', '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>'], T = [t_('Catalogue', 'الكتالوج'), t_('My orders', 'طلباتي'), t_('My account', 'حسابي')];
+Array.prototype.forEach.call($('tabs').children, function (b, i) { b.innerHTML = sv(I[i], 2) + (i === 1 && n ? '<em>' + n + '</em>' : '') + '<span>' + T[i] + '</span>' + (i === 2 && ACS ? '<small>' + money(+ACS.b || 0) + ' ' + t_('AED', 'درهم') + '</small>' : ''); }); }
 function acTry(pin, quiet) {
-if (!(window.crypto && crypto.subtle && window.TextEncoder)) { acDraw(); $('acm').innerHTML = 'Please open this link in Safari or Chrome · <span dir="rtl" lang="ar">افتح الرابط في المتصفح</span>'; return; }
+if (!(window.crypto && crypto.subtle && window.TextEncoder)) { acDraw(); $('acm').innerHTML = '' + t_('Please open this link in Safari or Chrome', 'افتح الرابط في المتصفح') + ''; return; }
 acOpen(pin).then(function (st) { ACS = st; try { localStorage.setItem(ACK, pin); } catch (e) {} acDraw(); acTab(); },
-function () { ACS = null; try { localStorage.removeItem(ACK); } catch (e) {} acDraw(); acTab(); if (!quiet) $('acm').innerHTML = 'These are not the right numbers · <span dir="rtl" lang="ar">الأرقام غير صحيحة</span>'; }); }
+function () { ACS = null; try { localStorage.removeItem(ACK); } catch (e) {} acDraw(); acTab(); if (!quiet) $('acm').innerHTML = '' + t_('These are not the right numbers', 'الأرقام غير صحيحة') + ''; }); }
 function tab(t) { var acc = t !== 'cat'; if (acc) VIEW = t; document.body.classList.toggle('acc', acc); $('acct').hidden = !acc;
 Array.prototype.forEach.call($('tabs').children, function (x) { x.setAttribute('aria-selected', x.getAttribute('data-tab') === t ? 'true' : 'false'); });
 if (acc) { var p = ''; if (!ACS) { try { p = localStorage.getItem(ACK) || ''; } catch (e) {} } acDraw(); if (p) acTry(p, true); }
 window.scrollTo(0, 0); }
-if (AC && AC.c) { $('acb').hidden = $('tabs').hidden = false; if (+DATA.ho > 0) { $('ordt').hidden = false; $('tabs').classList.add('three'); }
+if (AC && AC.c) { $('tabs').hidden = false; document.body.classList.add('nav');
 (function () { var p0 = ''; try { p0 = localStorage.getItem(ACK) || ''; } catch (e) {}      // his numbers are on this phone: open quietly, the amount goes on the tab
 if (p0 && window.crypto && crypto.subtle && window.TextEncoder) acOpen(p0).then(function (st) { ACS = st; acTab(); if (document.body.classList.contains('acc')) acDraw(); }, function () { try { localStorage.removeItem(ACK); } catch (e) {} }); })();
 $('acct').addEventListener('click', function (e) { if (!ACS) return; if (e.target.closest('[data-acpdf]')) return acPdf(); var tr = e.target.closest('tr[data-bill]'); if (tr) acBill(+tr.getAttribute('data-bill')); });      // inside his tap: a phone lets a page share a file only then
 $('tabs').addEventListener('click', function (e) { var x = e.target.closest('button[data-tab]'); if (x) tab(x.getAttribute('data-tab')); });
 $('acct').addEventListener('submit', function (e) { e.preventDefault(); var v = $('acp').value.replace(/[٠-٩]/g, function (c) { return AR_D.indexOf(c); }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/\D/g, '');
-if (v.length !== 4) { $('acm').innerHTML = 'Type 4 numbers · <span dir="rtl" lang="ar">اكتب ٤ أرقام</span>'; return; } $('acm').textContent = '…'; acTry(v); }); }
-$('qb').innerHTML = $('fib').innerHTML = IC.find; $('acb').innerHTML = sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', 2.2);
+if (v.length !== 4) { $('acm').innerHTML = '' + t_('Type 4 numbers', 'اكتب ٤ أرقام') + ''; return; } $('acm').textContent = '…'; acTry(v); }); }
+$('qb').innerHTML = $('fib').innerHTML = IC.find;
 $('wai').href = $('wab').href = wa('السلام عليكم، عندي سؤال\n— ' + DATA.n);
 var RAW = {};
-function lang(again) { var b = document.body; b.classList.toggle('ar', LG === 'ar'); b.classList.toggle('en', LG !== 'ar'); ['wrap', 'bar', 'sheet'].forEach(function (k) { $(k).dir = LG === 'ar' ? 'rtl' : 'ltr'; });
+function lang(again) { var b = document.body; b.classList.toggle('ar', LG === 'ar'); b.classList.toggle('en', LG !== 'ar'); ['wrap', 'bar', 'sheet', 'tabs'].forEach(function (k) { $(k).dir = LG === 'ar' ? 'rtl' : 'ltr'; });
 var nn = sec('new').length;
 $('who').textContent = (LG === 'ar' && DATA.na) || DATA.n; $('newl').textContent = nn ? t_(nn + (nn === 1 ? ' new design for you' : ' new designs for you'), nn === 1 ? 'تصميم جديد لك' : nn === 2 ? 'تصميمان جديدان لك' : nn + (nn <= 10 ? ' تصاميم جديدة لك' : ' تصميماً جديداً لك')) : t_('SJ Trading · Dubai', 'SJ Trading · دبي');
 $('lgb').textContent = LG === 'ar' ? 'EN' : 'عربي'; $('q').placeholder = t_('Design number', 'رقم التصميم');
 ['none', 'foot', 'oldn'].forEach(function (k) { var el = $(k); if (RAW[k] === undefined) RAW[k] = el.innerHTML; el.innerHTML = LG === 'ar' ? RAW[k].replace('Updated ', '') : RAW[k]; lone(el); });
+if (AC && AC.c) acTab();
 if (again) { $('qres').innerHTML = ''; shut(); drawAll(); lastDraw(); if (b.classList.contains('acc')) acDraw(); } }
 if (window.MutationObserver) ['sheet', 'acct', 'qres'].forEach(function (k) { new MutationObserver(function () { lone($(k)); }).observe($(k), { childList: true, subtree: true }); });
 document.title = DATA.n + ' · SJ Trading';

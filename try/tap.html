@@ -5,19 +5,20 @@
 </head><body><div id="w"><b>SJ TRADING · DUBAI</b><span id="m">Loading…</span></div>
 <script>
 // 31 Dec 2026: a TRY-OUT of the customer page (price big on the photo, the dress is tapped on the photo, one language). It shows a link page's designs
-// in the new look (tap-look.html); no open is counted (nv=1) and what is chosen here stays apart from the real page. This file holds no data.
+// in the new look (tap-look.html); no open is counted (nv=1) and what is chosen here stays apart from the real page. Without ?p= the name, the account and the orders are MADE UP (EX below). ?l=ar / ?l=en = the language.
 (function () {
-  var m = document.getElementById('m'), p = (/[?&]p=([A-Za-z0-9-]+)/.exec(location.search) || [])[1] || 'my-muhammad-oman-j6ae';
+  var EX = {"n": "KHALID (EXAMPLE)", "na": "خالد (مثال)", "ho": 3, "ac": {"c": "x", "s": "eA==", "i": "eA==", "n": 1}, "demo": {"o": 2000, "od": "2026-11-29", "b": 3400, "e": [["2026-12-05", "INV-1001", "inv", 4000, 0, 0, {"t": 4000, "l": [["SJ-10001", "2 colours", 20, 100, 2000], ["SJ-10002", "4 colours", 20, 100, 2000]]}], ["2026-12-12", "RV-1001", "rv", 0, 3000, 0], ["2026-12-20", "INV-1002", "inv", 2400, 0, 0, {"t": 2400, "l": [["SJ-10003", "3 colours", 24, 100, 2400]]}], ["2026-12-27", "RV-1002", "rv", 0, 2000, 0]], "or": [{"no": "10011", "k": 3, "c": 4, "p": 48, "d": "2026-12-14", "i": "https://abbas911-prog.github.io/sj-designs/thumbs/6ab28c9b1625bc5d42e059c4.jpg"}, {"no": "10012", "k": 1, "c": 4, "p": 64, "d": "2026-12-26", "i": "https://abbas911-prog.github.io/sj-designs/thumbs/6aad39f311145952bff36343.jpg"}, {"no": "10013", "k": 5, "c": 5, "p": 60, "d": "2026-12-02", "i": "https://abbas911-prog.github.io/sj-designs/thumbs/6b2250d28c63e9aa89f382bc.jpg"}]}}, l = (/[?&]l=(ar|en)/.exec(location.search) || [])[1];
+  var P = /[?&]p=/.test(location.search), m = document.getElementById('m'), p = (/[?&]p=([A-Za-z0-9-]+)/.exec(location.search) || [])[1] || 'my-muhammad-oman-j6ae';
   fetch('../' + p + '.html', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
     var R = (/var R = "([^"]+)"/.exec(t) || [])[1], c = (/, c = "([^"]+)"/.exec(t) || [])[1]; if (!R || !c) throw 0;
     return Promise.all([fetch(R + '?op=cget&nv=1&pg=' + encodeURIComponent(c)).then(function (r) { return r.json(); }), fetch('tap-look.html?v=' + Date.now()).then(function (r) { return r.text(); })]);
   }).then(function (a) {
     var s = (a[0] && a[0].page) || '', i = s.indexOf('var DATA = '), j = i < 0 ? -1 : s.indexOf('\n', i); if (j < 0) throw 0;
-    var D = JSON.parse(s.slice(i + 11, j).replace(/;\s*$/, '')); D.k = (D.k || D.n) + ':try';
+    var D = JSON.parse(s.slice(i + 11, j).replace(/;\s*$/, '')); if (!P) { for (var q in EX) D[q] = EX[q]; D.k = 'example'; } D.k = (D.k || D.n) + ':try'; if (l) { try { localStorage.setItem('sjlg:try', l); } catch (e) {} }
     var data = JSON.stringify(D).replace(/</g, '\\u003c');
     document.open(); document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>' +
-      '<div style="font:600 11.5px/1.4 system-ui,sans-serif;background:#241616;color:#F5EFEC;padding:5px 12px;text-align:center">TRY-OUT · customers do not have this yet</div>' +
-      a[1].replace('/*DATA*/null', function () { return data; }) + '</body></html>'); document.close();
+      '<div style="font:600 11.5px/1.4 system-ui,sans-serif;background:#241616;color:#F5EFEC;padding:5px 12px;text-align:center">' + (P ? 'TRY-OUT · customers do not have this yet' : 'EXAMPLE CUSTOMER · made-up name, orders and balance') + '</div>' +
+      a[1].replace("LK = 'sjlg'", "LK = 'sjlg:try'").replace('ACS = null, MON', 'ACS = DATA.demo || null, MON').replace('/*DATA*/null', function () { return data; }) + '</body></html>'); document.close();
   }).catch(function () { m.textContent = 'The try-out could not be loaded. Please open it again.'; });
 })();
 </script></body></html>
