@@ -28,6 +28,7 @@ async function boot(opts) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: opts.sw ? 'allow' : 'block' });
   const T = Object.assign(T0, { W, relay, worker, base, browser, ctx, errors: [], relayCalls: [], fastCalls: [], sse: {}, trace: [] });
   if (opts.init) await ctx.addInitScript(opts.init);
+  const wire = async (ctx, sse) => {
   await ctx.route('https://script.google.com/**', async route => { const body = route.request().postData() || '';
     let op = '', rq = {}; try { rq = JSON.parse(JSON.parse(body).req); op = rq.op; } catch (e) {}
     T.trace.push([Date.now(), 'send', op, rq.look, rq.since || rq.ts || '']);
@@ -41,13 +42,15 @@ async function boot(opts) {
     const r = await worker.fetch(new Request(rq.url(), { method: rq.method(), headers: rq.headers(), body: ['GET', 'HEAD'].includes(rq.method()) ? undefined : rq.postDataBuffer() }));
     const h = {}; r.headers.forEach((v, k) => { h[k] = v; }); await route.fulfill({ status: r.status, headers: h, body: Buffer.from(await r.arrayBuffer()) }); });
   await ctx.route('https://ntfy.sh/**', async route => { const u = new URL(route.request().url()), m = u.pathname.match(/^\/([\w-]+)\/sse$/);
-    if (m) { const topic = m[1], from = T.sse[topic] || 0, evs = W.ntfy.filter((e, i) => i >= from && e.topic === topic); T.sse[topic] = W.ntfy.length;
+    if (m) { const topic = m[1], from = sse[topic] || 0, evs = W.ntfy.filter((e, i) => i >= from && e.topic === topic); sse[topic] = W.ntfy.length;
       if (!evs.length) { await new Promise(r => setTimeout(r, 1500)); }
-      const evs2 = W.ntfy.filter((e, i) => i >= from && e.topic === topic); T.sse[topic] = W.ntfy.length;
+      const evs2 = W.ntfy.filter((e, i) => i >= from && e.topic === topic); sse[topic] = W.ntfy.length;
       await route.fulfill({ status: 200, headers: { 'Content-Type': 'text/event-stream', 'Access-Control-Allow-Origin': '*' }, body: 'retry: 300\n\n' + evs2.map(e => 'data: ' + JSON.stringify({ event: 'message', message: e.body }) + '\n\n').join('') }); return; }
     F.handle(W, route.request().method(), route.request().url(), route.request().postData() || ''); await route.fulfill({ status: 200, body: '{}', headers: { 'Access-Control-Allow-Origin': '*' } }); });
   await ctx.route('https://files.slack.com/**', async route => { if (T.uploadDown && /\/upload\//.test(route.request().url())) { await route.abort('failed'); return; } if (T.uploadSlow && /\/upload\//.test(route.request().url())) await new Promise(r => setTimeout(r, T.uploadSlow)); const rq = route.request(), r = F.handle(W, rq.method(), rq.url(), rq.postDataBuffer() || Buffer.alloc(0)); await route.fulfill({ status: r.status, body: r.body, headers: { 'Content-Type': r.type, 'Access-Control-Allow-Origin': '*' } }); });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+  };
+  await wire(ctx, T.sse);
   T.open = async function (signIn) {
     const page = await ctx.newPage(); T.page = page;
     page.on('pageerror', e => T.errors.push('page error: ' + e.message));
@@ -59,7 +62,11 @@ async function boot(opts) {
     if (opts.home !== true && await page.locator('#tabs button[data-t="cards"]').isVisible()) await page.click('#tabs button[data-t="cards"]');   // 21 Nov 2026: the app opens on Home; the tests start on Cards as before (boot({ home: true }) stays on Home)
     return page;
   };
-  T.close = async () => { await ctx.close(); if (!opts.browser) await browser.close(); srv.close(); if (W.fastSync) await W.fastSync.stop(); };
+  // a second phone (its own storage and name) on the same relay / worker / fake Slack - for things two people do together (30 Dec 2026: live design board)
+  T.other = async function (who) { const c2 = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' }); T.ctx2 = c2; await wire(c2, {});
+    const page = await c2.newPage(); page.on('pageerror', e => T.errors.push('page 2 error: ' + e.message)); page.on('dialog', d => d.accept()); await page.goto(base + 'factory.html');
+    await page.fill('#lpw', PROPS.FACTORY_PASSWORD); await page.fill('#lname', who); await page.click('#lgo'); await page.waitForFunction(() => window.__f && window.__f.D.cards && window.__f.D.cards.length, null, { timeout: 15000 }); return page; };
+  T.close = async () => { if (T.ctx2) await T.ctx2.close(); await ctx.close(); if (!opts.browser) await browser.close(); srv.close(); if (W.fastSync) await W.fastSync.stop(); };
   return T;
 }
 

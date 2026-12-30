@@ -1337,7 +1337,6 @@ async function lookSuite(browser) {
         await page.click('#nsx'); await page.click('#tabs button[data-t="home"]'); await until(async () => /daily limit is used up/.test(await page.textContent('#hneeds')), 5000, 'row on Home');
       } finally { W.quota = false; await page.evaluate(() => { document.querySelectorAll('.sheet:not([hidden])').forEach(x => { x.hidden = true; }); }); }
     });
-    await test('no page errors (new look)', async () => { ok(!T.errors.length, T.errors.join('\n')); });
     await test('Design boards (30 Dec 2026): Home row -> a new board -> a photo on an open canvas: move, zoom, bigger, mark; saved on the relay; the other phone\'s change arrives; read again from the relay; Finalize makes the sample card', async () => {
       await page.evaluate(() => { document.querySelectorAll('.dash,.sheet').forEach(d => { d.hidden = true; }); }); if (!(await page.locator('#card').isHidden())) await page.evaluate(() => history.back());
       await page.click('#tabs button[data-t="home"]'); await until(() => page.locator('#hbd button').count(), 8000, 'the Design boards row on Home');
@@ -1381,6 +1380,37 @@ async function lookSuite(browser) {
       await until(() => { const d = data(); return d && d.done === 1 && d.row.d === 1; }, 8000, 'the board is kept as agreed');
       ok(!T.errors.length, 'no errors: ' + T.errors.join(' | '));
     });
+    await test('Design board live (30 Dec 2026): Abbas calls, the other phone gets "go to the quiet room", OK joins the two phones directly; a move, the zoom, a tap and a mark show on the other phone at once; mute; end', async () => {
+      await page.evaluate(() => { document.querySelectorAll('.dash,.sheet').forEach(d => { d.hidden = true; }); }); if (!(await page.locator('#card').isHidden())) { await page.evaluate(() => history.back()); await until(() => page.locator('#card').isHidden(), 4000, 'the card closed'); } await page.click('#tabs button[data-t="home"]'); await until(() => page.locator('#hbd button').count(), 8000, 'Home'); await page.click('#hbd button'); await page.click('#bdsnew'); await until(() => page.locator('#bd').isVisible(), 4000, 'a new board');
+      const id = await page.evaluate(() => window.__f.bd().id), png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAYAAAC56t6BAAAAEklEQVR4nGP8z8Dwn4GBgYEJxgAAHgQCA1zhkgAAAAAASUVORK5CYII=', 'base64');
+      await page.setInputFiles('#bdfp', { name: 'dress.png', mimeType: 'image/png', buffer: png }); await until(async () => /saved ✓/.test(await page.textContent('#bdhud')), 12000, 'the board with its photo is saved');
+      const p2 = await T.other('Md ibrahimmiah'); ok(await p2.locator('#bdring').isHidden(), 'nothing rings before a call');
+      await page.click('#bdlv'); await until(async () => /Calling/.test(await page.textContent('#bdbar')), 4000, 'the caller sees: calling, waiting for his OK');
+      await until(() => p2.locator('#bdring').isVisible(), 12000, 'the other phone gets the call'); const rt = await p2.textContent('#bdring'); ok(/Abbas wants to finalize/.test(rt) && /Go to the quiet room first/.test(rt) && /শান্ত ঘরে/.test(rt) && /In 10 minutes/.test(rt), 'it says who, the quiet room, in Bengali too: ' + rt);
+      ok(await p2.evaluate(() => !window.__f.bl().st) && await page.evaluate(() => window.__f.bl().st) === 'calling', 'nothing is live before his OK');
+      await p2.click('#bdringok'); await until(() => p2.locator('#bd').isVisible(), 6000, 'his phone opens that board');
+      await until(async () => (await page.evaluate(() => window.__f.bl().st)) === 'live' && (await p2.evaluate(() => window.__f.bl().st)) === 'live', 30000, 'both phones are live: ' + await page.evaluate(() => window.__f.bl().st) + ' / ' + await p2.evaluate(() => window.__f.bl().st));
+      await until(async () => /LIVE with Md ibrahimmiah · \d\d:\d\d/.test(await page.textContent('#bdbar')) && /LIVE with Abbas/.test(await p2.textContent('#bdbar')), 6000, 'the bar says LIVE with whom and the time: ' + await page.textContent('#bdbar'));
+      ok(await page.evaluate(() => { const b = window.__f.bl(); return !!(b.ms && b.ms.getAudioTracks().length && b.pc.getReceivers().some(r => r.track && r.track.kind === 'audio')); }) && await p2.evaluate(() => !!document.getElementById('bdaud').srcObject), 'a voice line each way');
+      await until(() => p2.locator('#bdw .bi').count().then(n => n === 1), 6000, 'his board has the photo');
+      const same = async () => { const a = await page.evaluate(() => { const r = document.getElementById('bdcv').getBoundingClientRect(), v = window.__f.bv(); return [(r.width / 2 - v.x) / v.s, (r.height / 2 - v.y) / v.s, r.width / v.s]; }), b = await p2.evaluate(() => { const r = document.getElementById('bdcv').getBoundingClientRect(), v = window.__f.bv(); return [(r.width / 2 - v.x) / v.s, (r.height / 2 - v.y) / v.s, r.width / v.s]; }); return Math.abs(a[0] - b[0]) < 2 && Math.abs(a[1] - b[1]) < 2 && Math.abs(a[2] - b[2]) < 2; };
+      const cvb = await page.locator('#bdcv').boundingBox(); await page.mouse.move(cvb.x + 40, cvb.y + 40); await page.mouse.wheel(0, -300); await page.mouse.wheel(0, -300); const z = await page.evaluate(() => window.__f.bv().s);
+      await until(same, 5000, 'he sees the same part of the board at the same zoom'); ok(Math.abs(await p2.evaluate(() => window.__f.bv().s) - z) < .01, 'same zoom on the same screen size');
+      await page.click('#bdtools button[data-t="fit"]'); await until(same, 5000, 'Fit all on one phone = the same on the other');
+      const b1 = await page.locator('#bdw .bi').boundingBox(), x0 = await p2.evaluate(() => window.__f.bd().items[0].x); await page.mouse.move(b1.x + b1.width / 2, b1.y + b1.height / 2); await page.mouse.down(); await page.mouse.move(b1.x + b1.width / 2 + 25, b1.y + b1.height / 2, { steps: 5 });
+      await until(async () => Math.abs(await p2.evaluate(() => parseFloat(document.querySelector('#bdw .bi').style.left)) - x0) > 5, 4000, 'the photo moves on his phone WHILE it is dragged'); await page.mouse.move(b1.x + b1.width / 2 + 50, b1.y + b1.height / 2, { steps: 5 }); await page.mouse.up();
+      const x1 = await page.evaluate(() => window.__f.bd().items[0].x); await until(async () => (await p2.evaluate(() => window.__f.bd().items[0].x)) === x1, 4000, 'and ends in the same place');
+      const b2 = await p2.locator('#bdw .bi').boundingBox(); await p2.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 3);
+      await until(() => page.evaluate(() => !document.getElementById('bdptr').hidden), 4000, 'his tap shows on Abbas\'s phone'); ok(/Md ibrahimmiah is pointing here/.test(await page.textContent('#bdptr')), 'with his name: ' + await page.textContent('#bdptr'));
+      await p2.click('#bdtools button[data-t="mark"]'); await p2.mouse.click(b2.x + b2.width / 2, b2.y + b2.height / 2); await until(() => page.locator('#bdm .bpin').count().then(n => n === 1), 4000, 'his mark shows on Abbas\'s phone at once');
+      await page.click('#bdbar button[data-l="mute"]'); ok(/Muted/.test(await page.textContent('#bdbar')) && await page.evaluate(() => window.__f.bl().ms.getAudioTracks()[0].enabled === false), 'Mute switches the microphone off'); await until(async () => /his mic is off/.test(await p2.textContent('#bdbar')), 4000, 'and the other phone is told');
+      await page.click('#bdbar button[data-l="mute"]'); ok(await page.evaluate(() => window.__f.bl().ms.getAudioTracks()[0].enabled === true), 'and on again');
+      await p2.click('#bdbar button[data-l="end"]'); await until(async () => !(await page.evaluate(() => window.__f.bl().st)) && !(await p2.evaluate(() => window.__f.bl().st)), 6000, 'End on one phone ends it on both'); ok(await page.locator('#bdbar').isHidden() && await page.locator('#bd').isVisible(), 'the board stays open, the bar is gone');
+      await until(() => { const row = JSON.parse(T.relay.P.FAC_BOARDS || '[]').filter(b => b.id === id)[0]; return row && row.m === 1; }, 8000, 'what was done live is saved on the relay');
+      await page.click('#bdlv'); await until(() => p2.locator('#bdring').isVisible(), 12000, 'a second call rings again'); await p2.click('#bdringlt'); await until(async () => !(await page.evaluate(() => window.__f.bl().st)), 8000, '"In 10 minutes" ends the call on the caller\'s phone');
+      ok(!T.errors.length, 'no errors: ' + T.errors.join(' | '));
+    });
+    await test('no page errors (new look)', async () => { ok(!T.errors.length, T.errors.join('\n')); });
   } finally { await T.close(); }
 }
 
@@ -1576,7 +1606,7 @@ async function bugSuite(fast, browser) {
 
 const ONLY = process.argv[2];   // e.g. node tools/test/factory.test.js push
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });   // a made-up microphone, allowed without a question (live design board)
   if (ONLY) { try { await ({ push: pushSuite, sw: swSuite, staff: staffSuite, people: peopleSuite, look: lookSuite, bugs: async b => { await bugSuite(false, b); await bugSuite(true, b); }, bugsrelay: b => bugSuite(false, b), bugsfast: b => bugSuite(true, b), fabric: async b => { await fabricSuite(false, b); await fabricSuite(true, b); }, main: b => suite(false, b), fast: b => suite(true, b) }[ONLY])(browser); } finally { await browser.close(); } const bad = results.filter(r => !r[0]); console.log('\n' + (results.length - bad.length) + ' passed, ' + bad.length + ' failed'); process.exit(bad.length ? 1 : 0); }
   try { await suite(false, browser); await suite(true, browser); await slowSuite(false, browser); await slowSuite(true, browser); await staffSuite(browser); await peopleSuite(browser); await lookSuite(browser); await bugSuite(false, browser); await bugSuite(true, browser); await fabricSuite(false, browser); await fabricSuite(true, browser); await pushSuite(browser); await swSuite(browser); } finally { await browser.close(); }
   const bad = results.filter(r => !r[0]); console.log('\n' + (results.length - bad.length) + ' passed, ' + bad.length + ' failed');

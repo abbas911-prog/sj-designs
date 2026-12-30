@@ -264,6 +264,10 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 .bdov{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}.bdov[hidden]{display:none}.bdov .oh{display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--line)}.bdov .oh b{flex:1;font-size:17px}.bdov .oh button{border:0;background:#fff;box-shadow:var(--sh);border-radius:11px;padding:8px 12px;font:inherit}.bdov .ob{flex:1;overflow-y:auto;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
 .bdov input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:11px;padding:10px;font:inherit;background:#fff;margin-bottom:8px}.bdov .pk{display:flex;width:100%;gap:10px;align-items:center;border:0;background:#fff;border-radius:12px;padding:8px 10px;margin-bottom:6px;font:inherit;text-align:left;color:var(--ink)}.bdov .pk i{width:38px;height:50px;border-radius:7px;background:var(--gold2) center/cover;flex:none}
 .bdov .fl{display:flex;gap:8px;align-items:center;margin-bottom:6px}.bdov .fl span{width:26px;height:26px;border-radius:13px;background:#c0243f;color:#fff;font-weight:700;font-size:13px;text-align:center;line-height:26px;flex:none}.bdov .fl input{margin:0}.bdov .big{display:block;width:100%;border:0;border-radius:13px;padding:13px;font:inherit;font-weight:700;margin-top:10px;background:var(--gold);color:#fff}.bdov .big.l{background:var(--gold2);color:var(--ink)}.bdov #bdfinpic{width:100%;border-radius:12px;background:#fff;margin-bottom:10px;max-height:38vh;object-fit:contain}
+/* live on a design board (30 Dec 2026) */
+#bdbar{display:flex;align-items:center;gap:8px;background:#1f1a14;color:#fff;padding:8px 10px;font-size:13.5px}#bdbar[hidden]{display:none}#bdbar .d{width:10px;height:10px;border-radius:5px;background:#e23b4e;flex:none}#bdbar .d.w{background:#e0a83a}#bdbar span.t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bdbar button{border:0;border-radius:10px;padding:7px 10px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;flex:none}#bdbar button.off{background:#c0243f}
+#bdring{position:fixed;inset:0;z-index:60;background:rgba(31,26,20,.55);display:flex;align-items:center;justify-content:center;padding:18px}#bdring[hidden]{display:none}#bdring .bx{background:#fff;border-radius:20px;padding:22px 16px;text-align:center;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.35)}#bdring .em{font-size:42px}#bdring h3{margin:6px 0 2px;font-size:20px}#bdring small{color:var(--mute);font-size:12.5px}#bdring .q{background:var(--gold2);border-radius:12px;padding:12px;margin-top:14px;font-size:15px}#bdring button{display:block;width:100%;border:0;border-radius:13px;padding:13px;font:inherit;font-weight:700;margin-top:10px}#bdring .ok{background:var(--green);color:#fff}#bdring .lt{background:var(--gold2);color:var(--ink)}
+#bdptr{position:absolute;z-index:9500;pointer-events:none}#bdptr[hidden]{display:none}#bdptr i{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px;border-radius:27px;border:3px solid #2f7de1;box-shadow:0 0 0 3px rgba(255,255,255,.6);transform:scale(var(--inv))}#bdptr span{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--inv)) translate(-50%,34px);background:#2f7de1;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 7px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -334,8 +338,10 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 <div class="dfoot"><div class="seg" id="wkseg"><button data-d="7">7 d</button><button data-d="30" class="on">30 d</button><button data-d="90">90 d</button></div><button id="wkedit">✏️ Edit list · তালিকা</button></div></div>
 <div id="fac" class="dash" hidden><div class="dh"><button id="facx">‹</button><h2>🏭 Factory<small>কারখানা · attendance · late designs · stock · daily report</small></h2><button id="facrf" title="refresh">↻</button></div>
 <div class="dbody" id="facbody"><div class="empty">Loading… · লোড হচ্ছে</div></div></div>
+<div id="bdring" hidden><div class="bx"><div class="em">📣</div><h3 id="bdringh">Abbas wants to finalize a design with you</h3><small id="bdringn"></small><div class="q"><b>Go to the quiet room first.</b><br>আগে শান্ত ঘরে যান।<br><small>Your microphone opens when you press OK · ওকে চাপলে মাইক চালু হবে</small></div><button class="ok" id="bdringok">OK, I am in the quiet room · ঠিক আছে</button><button class="lt" id="bdringlt">In 10 minutes · ১০ মিনিট পরে</button></div></div>
 <div id="bds" class="dash" hidden><div class="dh"><button id="bdsx">‹</button><h2>🎨 Design boards<small>ডিজাইন বোর্ড · put a design here, finish it together</small></h2><button id="bdsnew" title="new board">＋</button></div><div class="dbody" id="bdsbody"></div></div>
-<div id="bd" class="dash" hidden><div class="dh"><button id="bdx">‹</button><h2 id="bdname">Board<small id="bdsub"></small></h2><button id="bddel" title="delete this board">🗑</button></div>
+<div id="bd" class="dash" hidden><div class="dh"><button id="bdx">‹</button><h2 id="bdname">Board<small id="bdsub"></small></h2><button id="bdlv" title="live with the other phone">🎙</button><button id="bddel" title="delete this board">🗑</button></div>
+<div id="bdbar" hidden></div><audio id="bdaud" autoplay playsinline></audio>
 <div id="bdcv"><div id="bdw"></div><div id="bdhud"></div><div id="bdempty" hidden>An empty board.<br>Add a photo or a video from the row below, then move it, pinch it bigger, zoom in.<br>খালি বোর্ড · নিচ থেকে ছবি বা ভিডিও যোগ করুন</div></div>
 <div id="bdsel" hidden></div><div id="bdshelf"></div>
 <div id="bdtools"><button data-t="move" class="on">✋ Move<small>সরান</small></button><button data-t="mark">👆 Mark<small>চিহ্ন</small></button><button data-t="undo">↩ Undo<small>ফেরত</small></button><button data-t="fit">⤢ Fit all<small>সব দেখুন</small></button><button data-t="fin" class="go">Finalize<small>চূড়ান্ত</small></button></div>
@@ -365,7 +371,7 @@ body.kb #tabs{display:none}body.kb .toast{bottom:14px}
 
 <script>
 (function(){
-var VER = '2026-12-30a';
+var VER = '2026-12-30b';
 var RELAY = 'https://script.google.com/macros/s/AKfycbylqzZf0KPyK_u2W52l3Jb8u9uhd4o4mYp7vOeJlmBGJeQfejwYAazjQa6ymmlIsXpVoA/exec';   // SJ memo relay (same as the order memo)
 var $ = function(id){ return document.getElementById(id); };
 function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} return null; }
@@ -2179,7 +2185,7 @@ function bdJoin(b, s){ ['items', 'shelf', 'marks'].forEach(function(k){ var mm =
   var on = {}; b.items.forEach(function(x){ on[x.i] = 1; }); b.shelf = b.shelf.filter(function(x){ return !on[x.i]; });
   if (!b._mine['#n']) b.n = s.n || b.n; if (!b._mine['#d']) { b.done = s.done ? 1 : 0; b.card = s.card || b.card || ''; } }
 function bdTouch(ids, gone){ var b = BD; if (!b) return; b.dirty = 1; b._n++; (ids || []).forEach(function(i){ b._mine[i] = 1; delete b._gone[i]; }); (gone || []).forEach(function(i){ b._gone[i] = 1; delete b._mine[i]; });
-  bdLocal(b); clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, 1200); bdHud(); }
+  bdLocal(b); clearTimeout(b._tm); b._tm = setTimeout(function(){ bdPush(b); }, 1200); bdHud(); if (BL.st === 'live' && BL.id === b.id) blSend({ k: 'b', d: bdText(b) }); }
 async function bdPush(b){ if (!b || !rvOk('board') || !b.dirty) return; if (b._busy) { b._again = 1; return; } var n = b._n, row = bdRow(b); b._busy = true; b._again = 0; clearTimeout(b._tm); bdHud();
   try { var j = await call({ op: 'board', act: 'put', id: b.id, v: b.v || 0, name: b.n, data: bdText(b), cover: row.c, q: row.q, m: row.m, done: b.done ? 1 : 0 });
     if (j && j.ok) { b.v = j.v; b._err = ''; if (b._n === n) { b.dirty = 0; b._mine = {}; b._gone = {}; } bdLocal(b); }
@@ -2191,21 +2197,21 @@ async function bdPull(b, first){ if (!b || !rvOk('board') || b._busy) return; tr
     if (j && j.ok && j.v > (b.v || 0)) { var s = null; try { s = JSON.parse(j.data); } catch(e){} if (!s) return; if (b.dirty) bdJoin(b, s); else bdTake(b, s); b.v = j.v; bdLocal(b); if (b.dirty) bdTouch(); if (BD === b && !$('bd').hidden) { if (first && !b._fit) bdFit(); bdDraw(); } }
     else if (j && j.gone) { if (b.v) { ls('sj_fac_bd_' + b.id, null); BDS.list = BDS.list.filter(function(x){ return x.id !== b.id; }); bdsKeep(); if (BD === b && !$('bd').hidden) { toast('This board was deleted · বোর্ডটি মুছে ফেলা হয়েছে'); bdClose(); } } else if (b.dirty) bdPush(b); }
   } catch(e){} }
-function bdRing(c){ var p = String(c).split(':'), id = p[0]; BDS.at = 0; if (p[1] === 's') return;
+function bdRing(c){ var p = String(c).split(':'), id = p[0]; BDS.at = 0; if (p[1] === 's') { if (id === 'call0') { BL.at = 0; blCalls(); } else if (BL.st && BL.id === id) blPull(); return; }
   if (!$('bds').hidden || TAB === 'home') bdsLoad();
   if (BD && BD.id === id && !$('bd').hidden) { if (p[1] === 'x') { bdPull(BD); return; } if (!BD._busy && !BD.dirty) bdPull(BD); } }
-function bdOpen(id){ var loc = null; try { loc = JSON.parse(ls('sj_fac_bd_' + id) || 'null'); } catch(e){}
+function bdOpen(id){ if (BL.st && BL.id !== id) blEnd(false); var loc = null; try { loc = JSON.parse(ls('sj_fac_bd_' + id) || 'null'); } catch(e){}
   var row = BDS.list.filter(function(x){ return x.id === id; })[0] || {}; BD = loc || { id: id, n: row.n || 'Board', items: [], shelf: [], marks: [], v: 0, by: row.by || '' };
   BD._mine = {}; BD._gone = {}; BD._n = 0; if (BD.dirty) { (BD.items || []).concat(BD.shelf || [], BD.marks || []).forEach(function(x){ BD._mine[x.i] = 1; }); BD._mine['#n'] = 1; }
-  BEL = {}; $('bdw').innerHTML = '<div id="bdm"></div>'; BSEL = BSELM = BPAIR = ''; BUNDO = []; BG = null; BPT = {}; bdMode('move');
+  BEL = {}; $('bdw').innerHTML = '<div id="bdm"></div><div id="bdptr" hidden><i></i><span></span></div>'; BSEL = BSELM = BPAIR = ''; BUNDO = []; BG = null; BPT = {}; bdMode('move');
   $('bd').hidden = false; $('bdpick').hidden = $('bdfin').hidden = true; if (!history.state || !history.state.bd) history.pushState({ bd: 1 }, '');
   var v = null; try { v = JSON.parse(ls('sj_fac_bdv_' + id) || 'null'); } catch(e){} BD._fit = !!v; if (v && v.s > 0) BV = { x: +v.x || 0, y: +v.y || 0, s: +v.s }; else bdFit();
   bdDraw(); var b = BD; bdPull(b, true).then(function(){ bdRetry(b); }); if (b.dirty) bdPush(b); }
-function bdClose(){ var b = BD; if (b) { ls('sj_fac_bdv_' + b.id, JSON.stringify(BV)); if (b.dirty) bdPush(b); Array.prototype.forEach.call($('bdw').querySelectorAll('video'), function(v){ try { v.pause(); } catch(e){} }); }
+function bdClose(){ var b = BD; if (BL.st && b && BL.id === b.id) blEnd(false); if (b) { ls('sj_fac_bdv_' + b.id, JSON.stringify(BV)); if (b.dirty) bdPush(b); Array.prototype.forEach.call($('bdw').querySelectorAll('video'), function(v){ try { v.pause(); } catch(e){} }); }
   $('bd').hidden = true; if (!$('bds').hidden) bdsDraw(); else if (TAB === 'home') homeDraw(); }
 function bdBack(){ if (!$('bdpick').hidden) { $('bdpick').hidden = true; history.pushState({ bd: 1 }, ''); return; } if (!$('bdfin').hidden) { $('bdfin').hidden = true; history.pushState({ bd: 1 }, ''); return; } bdClose(); }
 function bdItem(i){ return BD ? BD.items.filter(function(x){ return x.i === i; })[0] : null; }
-function bdView(){ var w = $('bdw'); w.style.transform = 'translate(' + BV.x + 'px,' + BV.y + 'px) scale(' + BV.s + ')'; w.style.setProperty('--inv', String(1 / BV.s)); $('bdcv').style.backgroundPosition = BV.x + 'px ' + BV.y + 'px'; bdHud(); }
+function bdView(){ var w = $('bdw'); w.style.transform = 'translate(' + BV.x + 'px,' + BV.y + 'px) scale(' + BV.s + ')'; w.style.setProperty('--inv', String(1 / BV.s)); $('bdcv').style.backgroundPosition = BV.x + 'px ' + BV.y + 'px'; bdHud(); blView(); }
 function bdHud(){ if (!BD) return; var b = BD; $('bdhud').textContent = 'Zoom ' + Math.round(BV.s * 100) + '%' + (!rvOk('board') ? ' · on this phone only' : b._busy ? ' · saving…' : b.dirty ? (b._err ? ' · not saved yet (' + b._err + ')' : ' · saving…') : ' · saved ✓'); }
 function bdSrc(m, el){ var md = el.querySelector('img,video'); if (!md) return; function set(u){ if (md.getAttribute('src') !== u) md.src = u; var g = el.querySelector('.bmsg'); if (g) g.remove(); }
   function msg(t){ var g = el.querySelector('.bmsg'); if (!g && el.classList.contains('bi')) { g = document.createElement('span'); g.className = 'bmsg'; el.appendChild(g); } if (g) g.textContent = t; }
@@ -2222,7 +2228,7 @@ function bdDraw(){ if (!BD) return; var w = $('bdw'), seen = {};
   Object.keys(BEL).forEach(function(i){ if (!seen[i]) { BEL[i].remove(); delete BEL[i]; } });
   if (BSEL && !seen[BSEL]) BSEL = '';
   $('bdname').firstChild.nodeValue = BD.n; $('bdsub').textContent = (BD.done ? 'Agreed ✓ · ' : '') + 'tap the name to change it · নাম বদলাতে চাপুন';
-  $('bdempty').hidden = !!(BD.items.length || BD.shelf.length); bdView(); bdMarks(); bdShelf(); bdSelBar(); }
+  $('bdempty').hidden = !!(BD.items.length || BD.shelf.length); bdView(); bdMarks(); bdShelf(); bdSelBar(); blBar(); }
 function bdPt(p){ if (!p) return null; if (p.i) { var it = bdItem(p.i); return it ? { x: it.x + p.u * it.w, y: it.y + p.v * it.h } : null; } return { x: p.x, y: p.y }; }
 function bdMarks(){ var el = $('bdm'); if (!el || !BD) return; var ln = '', h = '';
   BD.marks.forEach(function(m){ var a = bdPt(m.p[0]), b = bdPt(m.p[1]); if (a && b) ln += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>';
@@ -2270,11 +2276,11 @@ $('bdcv').addEventListener('pointerdown', function(e){ if (!BD) return; try { $(
 $('bdcv').addEventListener('pointermove', function(e){ if (!BD || !BG || !BPT[e.pointerId]) return; var p = bdXY(e); BPT[e.pointerId] = p; var g = BG, dx = p.x - g.sx, dy = p.y - g.sy;
   if (g.k === 'zoom' || g.k === 'isize') { if (Object.keys(BPT).length < 2) return; var t = bdTwo(), f = t.d / g.d0;
     if (g.k === 'zoom') { var s = Math.min(16, Math.max(.04, g.s0 * f)), wx = (g.cx - g.vx) / g.s0, wy = (g.cy - g.vy) / g.s0; BV = { s: s, x: t.x - wx * s, y: t.y - wy * s }; bdView(); }
-    else { var w = Math.max(24, g.ow * f), h = w * g.it.r, cxx = g.ox + g.ow / 2, cyy = g.oy + g.ow * g.it.r / 2; g.it.w = w; g.it.h = h; g.it.x = cxx - w / 2; g.it.y = cyy - h / 2; bdDraw(); } return; }
+    else { var w = Math.max(24, g.ow * f), h = w * g.it.r, cxx = g.ox + g.ow / 2, cyy = g.oy + g.ow * g.it.r / 2; g.it.w = w; g.it.h = h; g.it.x = cxx - w / 2; g.it.y = cyy - h / 2; bdDraw(); blMove(g.it); } return; }
   if (!g.mv && Math.hypot(dx, dy) < 7) return; if (!g.mv) { g.mv = 1; if (g.k === 'item' || g.k === 'size') { bdUndoPush(); g.un = 1; BSEL = g.it.i; BSELM = ''; } }
   if (g.k === 'pan') { BV.x = g.vx + dx; BV.y = g.vy + dy; bdView(); }
-  else if (g.k === 'item') { g.it.x = g.ox + dx / BV.s; g.it.y = g.oy + dy / BV.s; bdDraw(); }
-  else if (g.k === 'size') { g.it.w = Math.max(24, g.ow + dx / BV.s); g.it.h = g.it.w * g.it.r; bdDraw(); } });
+  else if (g.k === 'item') { g.it.x = g.ox + dx / BV.s; g.it.y = g.oy + dy / BV.s; bdDraw(); blMove(g.it); }
+  else if (g.k === 'size') { g.it.w = Math.max(24, g.ow + dx / BV.s); g.it.h = g.it.w * g.it.r; bdDraw(); blMove(g.it); } });
 function bdUpEv(e){ if (!BD || !BPT[e.pointerId]) return; var p = BPT[e.pointerId]; delete BPT[e.pointerId]; var g = BG, left = Object.keys(BPT).length; if (!g) return;
   if (left) { if (g.k === 'zoom' || g.k === 'isize') { if (g.k === 'isize') { ['x', 'y', 'w', 'h'].forEach(function(k){ g.it[k] = Math.round(g.it[k]); }); bdTouch([g.it.i]); } var q = BPT[Object.keys(BPT)[0]]; BG = { k: 'pan', sx: q.x, sy: q.y, vx: BV.x, vy: BV.y, mv: 1 }; } return; }
   BG = null;
@@ -2283,7 +2289,7 @@ function bdUpEv(e){ if (!BD || !BPT[e.pointerId]) return; var p = BPT[e.pointerI
   if (e.type === 'pointercancel') return; bdTap(g, p); }
 $('bdcv').addEventListener('pointerup', bdUpEv); $('bdcv').addEventListener('pointercancel', bdUpEv);
 $('bdcv').addEventListener('wheel', function(e){ if (!BD) return; e.preventDefault(); var p = bdXY(e), s = Math.min(16, Math.max(.04, BV.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))), wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s; BV = { s: s, x: p.x - wx * s, y: p.y - wy * s }; bdView(); }, { passive: false });
-function bdTap(g, p){ var wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s;
+function bdTap(g, p){ var wx = (p.x - BV.x) / BV.s, wy = (p.y - BV.y) / BV.s; if (BL.st === 'live') blSend({ k: 'p', x: Math.round(wx), y: Math.round(wy) });
   if (g.pin) { BSELM = BSELM === g.pin ? '' : g.pin; BSEL = ''; bdDraw(); return; }
   if (BMODE === 'mark') { var pt = g.it ? { i: g.it.i, u: Math.round((wx - g.it.x) / g.it.w * 1000) / 1000, v: Math.round((wy - g.it.y) / g.it.h * 1000) / 1000 } : { x: Math.round(wx), y: Math.round(wy) }; bdUndoPush();
     var m = BPAIR ? BD.marks.filter(function(x){ return x.i === BPAIR; })[0] : null;
@@ -2338,7 +2344,78 @@ $('bdfingo').onclick = async function(){ var b = BD, btn = this, nm = $('bdfinna
     if (!j || !j.ok) { toast('✗ ' + ((j && j.error) || 'no answer from the relay')); if (!(j && j.card)) return; }
     b.done = 1; b.card = (j && (j.id || j.card)) || ''; BD = b; bdTouch(['#d']); $('bdfin').hidden = true; toast('⭐ Sample card made · posted in #samples-discuss'); var cid = b.card; bdClose(); $('bds').hidden = true; if (cid) await gotoNew(cid, (j && j.list) || lid('SAMPLES'));
   } catch(e){ toast('✗ ' + (e.message || e)); } finally { btn.disabled = false; btn.textContent = 'Make the sample card · SAMPLES'; } };
-if (window.__f) { window.__f.bd = function(){ return BD; }; window.__f.bv = function(){ return BV; }; window.__f.BDS = BDS; }
+// ---- LIVE on a board (30 Dec 2026, step 2). Abbas: "it's a live session where we speak to each other ... an open walkie-talkie ... I might zoom in, he could see it,
+// and I press on things ... Once he presses OK, they would ask him to be in quiet, and once he presses OK, everything goes live. We could mute as well".
+// The two phones are joined DIRECTLY (WebRTC: one voice track + one data line); the relay only carries the few letters that set it up (op board act sig / sigget,
+// the box "call0" = who is calling, the board's own box = OK / later / the two connection offers, each sent whole - no trickle - so a session costs about 6 doorbell
+// rings). Over the data line: the board after every change (b), a thing while it is dragged (m), the view (v: centre + how wide, so both see the same part whatever
+// the screen), a tap (p: "is pointing here"), mute. No service is paid for; if the two networks cannot be joined directly it says so (then: a relay server, later).
+var BL = { st: '', id: '', pc: null, dc: null, ms: null, peer: '', t0: 0, tm: 0, poll: 0, to: 0, muted: false, pm: false, after: {}, ring: null, lv: 0, lm: 0, at: 0, wl: null, rem: 0 };
+var BL_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+function blSig(id, o){ return call({ op: 'board', act: 'sig', id: id, m: JSON.stringify(o) }).catch(function(){ return null; }); }
+async function blGet(id){ var out = []; try { var j = await call({ op: 'board', act: 'sigget', id: id, after: BL.after[id] || 0 }); if (!j || !j.ok) return out;
+    (j.msgs || []).forEach(function(m){ BL.after[id] = Math.max(BL.after[id] || 0, m.t); var o = null; try { o = JSON.parse(m.m); } catch(e){} if (o && o.k) { o._w = m.w; o._age = j.now - m.t; out.push(o); } }); } catch(e){} return out; }
+async function blCalls(){ if (!PW || !rvOk('board') || Date.now() - BL.at < 4000) return; BL.at = Date.now(); var ms = await blGet('call0'), last = null; ms.forEach(function(o){ if (o.k === 'call') last = o; else if (o.k === 'stop' && last && last.id === o.id) last = null; if (o.k === 'stop' && BL.ring && BL.ring.id === o.id) blRingHide(); });
+  if (last && last._age < 150000 && !BL.st && last.id) { BL.ring = { id: String(last.id), who: last._w || 'Abbas', n: last.n || '', s: last.s || '' }; $('bdringh').textContent = (BL.ring.who || 'Abbas') + ' wants to finalize a design with you'; $('bdringn').textContent = BL.ring.n ? '"' + BL.ring.n + '"' : ''; $('bdring').hidden = false; try { beep(); } catch(e){} } }
+function blRingHide(){ BL.ring = null; $('bdring').hidden = true; }
+async function blPull(){ if (!BL.st || !BL.id || BL.pb) return; BL.pb = 1; var id = BL.id, ms = await blGet(id); BL.pb = 0; if (BL.id !== id) return;
+  for (var i = 0; i < ms.length; i++) { var o = ms[i]; if (o.s !== BL.s) continue;
+    if (o.k === 'later' && BL.st === 'calling') { toast((o._w || 'He') + ': in 10 minutes · ১০ মিনিট পরে'); blEnd(true); return; }
+    if (o.k === 'offer' && BL.st === 'calling' && o._age < 120000) { await blAnswer(o.sdp, o._w); }
+    else if (o.k === 'answer' && BL.st === 'offered' && BL.pc) { try { await BL.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }); BL.st = 'joining'; blBar(); } catch(e){ blFail('the answer could not be read'); return; } }
+    else if (o.k === 'bye' && BL.st) { blEnd(true, (o._w || 'He') + ' ended the live session'); return; } } }
+function blPoll(on){ clearInterval(BL.poll); BL.poll = 0; if (on) BL.poll = setInterval(blPull, 2500); }
+async function blMic(){ try { return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); } catch(e){ toast('⚠ The microphone is not allowed on this phone - the board goes live without your voice · মাইক্রোফোন বন্ধ'); return null; } }
+function blIce(pc){ return new Promise(function(ok){ if (pc.iceGatheringState === 'complete') return ok(); var tm = setTimeout(ok, 3000); pc.addEventListener('icegatheringstatechange', function(){ if (pc.iceGatheringState === 'complete') { clearTimeout(tm); ok(); } }); }); }
+function blPc(){ if (!window.RTCPeerConnection) return null; var pc = BL.pc = new RTCPeerConnection({ iceServers: BL_ICE });
+  if (BL.ms) BL.ms.getTracks().forEach(function(t){ pc.addTrack(t, BL.ms); }); else try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch(e){}
+  pc.ontrack = function(e){ var a = $('bdaud'); a.srcObject = e.streams[0] || new MediaStream([e.track]); var p = a.play(); if (p && p.catch) p.catch(function(){}); };
+  pc.onconnectionstatechange = function(){ if (BL.pc !== pc) return; var s = pc.connectionState; if (s === 'connected') blLive(); else if (s === 'failed') { if (BL.st === 'live') blEnd(true, 'The live line dropped · লাইন কেটে গেছে'); else blFail(); } };
+  clearTimeout(BL.to); BL.to = setTimeout(function(){ if (BL.pc === pc && BL.st !== 'live') blFail(); }, 40000); return pc; }
+function blDc(dc){ BL.dc = dc; dc.onopen = function(){ blSend({ k: 'hi', who: WHO }); if (BL.st === 'live') blHello(); }; dc.onmessage = function(e){ var o = null; try { o = JSON.parse(e.data); } catch(x){} if (o) blMsg(o); }; }
+function blSend(o){ var dc = BL.dc; if (!dc || dc.readyState !== 'open') return false; var t = JSON.stringify(o); if (t.length > 15000) return false; try { dc.send(t); return true; } catch(e){ return false; } }
+function blHello(){ if (BD && BD.id === BL.id) { blSend({ k: 'b', d: bdText(BD) }); blView(true); } }
+async function blStart(){ if (!BD) return; if (BL.st) { toast('A live session is already on'); return; } if (!rvOk('board')) { toast('Live needs the relay code ' + RV_NEED.board + ' deployed first'); return; } if (!window.RTCPeerConnection) { toast('✗ This browser cannot go live'); return; }
+  var b = BD; BL.st = 'calling'; BL.id = b.id; BL.peer = ''; BL.s = bdRid(); blBar(); if (b.dirty) bdPush(b);
+  BL.ms = await blMic(); if (BL.st !== 'calling') { blStop(); return; }
+  blSig('call0', { k: 'call', id: b.id, n: b.n, s: BL.s }); blPoll(true);
+  if (!D.dmno) call({ op: 'post', card: 'dm', who: WHO, rid: 'bl' + Date.now().toString(36), text: '📣 Come to the design board "' + b.n + '" - go to the quiet room and open the app · ডিজাইন বোর্ডে আসুন, শান্ত ঘরে যান' }).catch(function(){});
+  clearTimeout(BL.to); BL.to = setTimeout(function(){ if (BL.st === 'calling') { blSig('call0', { k: 'stop', id: b.id }); blEnd(true, 'Nobody pressed OK · কেউ ওকে চাপেনি'); } }, 180000); }
+async function blOk(){ var r = BL.ring; if (!r) return; blRingHide(); if (!window.RTCPeerConnection) { toast('✗ This browser cannot go live'); return; }
+  BL.st = 'offered'; BL.id = r.id; BL.peer = r.who; BL.s = r.s; BL.ms = await blMic();
+  document.querySelectorAll('.sheet:not([hidden])').forEach(function(x){ x.hidden = true; }); if (!BD || BD.id !== r.id || $('bd').hidden) { BDS.at = 0; bdOpen(r.id); } blBar();
+  var pc = blPc(); blDc(pc.createDataChannel('b')); try { await pc.setLocalDescription(await pc.createOffer()); await blIce(pc); } catch(e){ blFail('this phone could not start the line'); return; }
+  if (BL.pc !== pc) return; await blSig(r.id, { k: 'offer', s: BL.s, sdp: pc.localDescription.sdp }); blPoll(true); }
+function blLater(){ var r = BL.ring; if (!r) return; blRingHide(); blSig(r.id, { k: 'later', s: r.s }); }
+async function blAnswer(sdp, who){ BL.st = 'joining'; BL.peer = who || ''; blBar(); var pc = blPc(); pc.ondatachannel = function(e){ blDc(e.channel); };
+  try { await pc.setRemoteDescription({ type: 'offer', sdp: sdp }); await pc.setLocalDescription(await pc.createAnswer()); await blIce(pc); } catch(e){ blFail('the offer could not be read'); return; }
+  if (BL.pc !== pc) return; await blSig(BL.id, { k: 'answer', s: BL.s, sdp: pc.localDescription.sdp }); }
+function blLive(){ if (BL.st === 'live') return; BL.st = 'live'; BL.t0 = Date.now(); blPoll(false); clearTimeout(BL.to); clearInterval(BL.tm); BL.tm = setInterval(blBar, 1000); blBar();
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ BL.wl = w; }).catch(function(){}); } catch(e){}
+  if (BL.dc && BL.dc.readyState === 'open') blHello(); toast('● LIVE · both see the same board now · লাইভ'); }
+function blFail(why){ blEnd(false, '✗ ' + (why || 'The two phones could not be joined directly on these networks') + '. The board still works - use a normal call for the voice · সরাসরি সংযোগ হয়নি'); }
+function blStop(){ clearInterval(BL.tm); clearTimeout(BL.to); blPoll(false); try { if (BL.dc) BL.dc.close(); } catch(e){} try { if (BL.pc) { BL.pc.onconnectionstatechange = null; BL.pc.close(); } } catch(e){} try { if (BL.ms) BL.ms.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} try { if (BL.wl) BL.wl.release(); } catch(e){}
+  try { $('bdaud').srcObject = null; } catch(e){} BL.pc = BL.dc = BL.ms = BL.wl = null; BL.st = ''; BL.muted = BL.pm = false; var p = $('bdptr'); if (p) p.hidden = true; blBar(); }
+function blEnd(quiet, msg){ if (!BL.st) return; var id = BL.id, st = BL.st; if (!quiet) { if (!blSend({ k: 'bye' }) || st !== 'live') { if (st === 'calling') blSig('call0', { k: 'stop', id: id }); else blSig(id, { k: 'bye', s: BL.s }); } } blStop(); BL.id = ''; if (msg) toast(msg); }
+function blBar(){ var el = $('bdbar'); if (!el) return; var st = BL.st; if (!st || !BD || BD.id !== BL.id) { el.hidden = true; return; } el.hidden = false; var h;
+  if (st === 'live') { var s = Math.floor((Date.now() - BL.t0) / 1000); h = '<i class="d"></i><span class="t"><b>LIVE</b> with ' + esc(BL.peer || 'the other phone') + ' · ' + ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2) + (BL.pm ? ' · his mic is off' : '') + '</span><button data-l="mute" class="' + (BL.muted ? 'off' : '') + '">' + (BL.muted ? '🔇 Muted' : '🎤 Mute') + '</button><button data-l="end">End</button>'; }
+  else h = '<i class="d w"></i><span class="t">' + (st === 'calling' ? '📣 Calling · waiting for his OK · অপেক্ষা' : 'Joining the two phones… · সংযোগ হচ্ছে') + '</span><button data-l="end">Cancel</button>';
+  if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+function blView(force){ if (BL.st !== 'live' || BL.rem) return; var now = Date.now(); if (!force && now - BL.lv < 70) { clearTimeout(BL.vq); BL.vq = setTimeout(function(){ blView(true); }, 80); return; } BL.lv = now; var r = bdBox(); if (!r.width) return; blSend({ k: 'v', cx: (r.width / 2 - BV.x) / BV.s, cy: (r.height / 2 - BV.y) / BV.s, zw: r.width / BV.s }); }
+function blMove(it){ if (BL.st !== 'live') return; var now = Date.now(); if (now - BL.lm < 50) return; BL.lm = now; blSend({ k: 'm', i: it.i, x: it.x, y: it.y, w: it.w, h: it.h }); }
+function bdPos(it){ var el = BEL[it.i]; if (!el) return; el.style.left = it.x + 'px'; el.style.top = it.y + 'px'; el.style.width = it.w + 'px'; el.style.height = it.h + 'px'; bdMarks(); }
+function blMsg(o){ if (o.k === 'hi') { BL.peer = o.who || BL.peer; blBar(); return; } if (o.k === 'bye') { blEnd(true, (BL.peer || 'He') + ' ended the live session · শেষ'); return; } if (o.k === 'mute') { BL.pm = !!o.on; blBar(); return; }
+  if (!BD || BD.id !== BL.id || $('bd').hidden) return;
+  if (o.k === 'b') { var s = null; try { s = JSON.parse(o.d); } catch(e){} if (!s) return; if (BG && BG.mv) { BL.pend = s; return; } blTake(s); }
+  else if (o.k === 'm') { var it = bdItem(o.i); if (it && !(BG && BG.it === it)) { it.x = +o.x; it.y = +o.y; it.w = +o.w; it.h = +o.h; bdPos(it); } }
+  else if (o.k === 'v') { if (BG || !(o.zw > 0)) return; var r = bdBox(); if (!r.width) return; var sc = Math.min(16, Math.max(.04, r.width / o.zw)); BV = { s: sc, x: r.width / 2 - o.cx * sc, y: r.height / 2 - o.cy * sc }; BL.rem = 1; bdView(); BL.rem = 0; }
+  else if (o.k === 'p') { var p = $('bdptr'); if (!p) return; p.style.left = (+o.x) + 'px'; p.style.top = (+o.y) + 'px'; p.lastChild.textContent = (BL.peer || 'He') + ' is pointing here'; p.hidden = false; clearTimeout(BL.pt); BL.pt = setTimeout(function(){ p.hidden = true; }, 2200); } }
+function blTake(s){ var b = BD; if (b.dirty) bdJoin(b, s); else bdTake(b, s); bdLocal(b); BL.rem = 1; bdDraw(); BL.rem = 0; }
+$('bdbar').onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.dataset.l === 'end') blEnd(false); else if (b.dataset.l === 'mute') { BL.muted = !BL.muted; try { if (BL.ms) BL.ms.getAudioTracks().forEach(function(t){ t.enabled = !BL.muted; }); } catch(x){} blSend({ k: 'mute', on: BL.muted ? 1 : 0 }); blBar(); } };
+$('bdlv').onclick = function(){ if (BL.st) blEnd(false); else blStart(); }; $('bdringok').onclick = function(){ blOk(); }; $('bdringlt').onclick = function(){ blLater(); };
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) blCalls(); }); setTimeout(blCalls, 6000);
+$('bdcv').addEventListener('pointerup', function(){ if (!BG && BL.pend && BD && BD.id === BL.id) { var s = BL.pend; BL.pend = null; blTake(s); } });
+if (window.__f) { window.__f.bl = function(){ return BL; }; window.__f.bd = function(){ return BD; }; window.__f.bv = function(){ return BV; }; window.__f.BDS = BDS; }
 })();
 </script>
 </body></html>
