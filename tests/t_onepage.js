@@ -12,6 +12,7 @@ const PH = png(600, 400);
 const DIR = require('path').join(__dirname, '..'), PW = 'test1234';
 function lock(obj) { const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.pbkdf2Sync(PW, salt, 1000, 32, 'sha256'); const c = crypto.createCipheriv('aes-256-gcm', key, iv); const ct = Buffer.concat([c.update(JSON.stringify(obj)), c.final(), c.getAuthTag()]); return { salt: salt.toString('base64'), iv: iv.toString('base64'), iter: 1000, ct: ct.toString('base64') }; }
 const cards = Array.from({ length: 15 }, (_, i) => ({ id: 'c' + (i + 1), idShort: i + 1, list: 'r', name: 'SJ-' + (30001 + i) + ' (16) colour = (2) (8/8)', attachments: [{ id: 'a' + (i + 1), mimeType: 'image/jpeg', date: '2026-10-01T00:00:00Z', name: 'x.jpg' }] }));
+cards.push({ id: 'c16', idShort: 16, list: 'r', name: 'SJ-30016 (48) colour = (12) (4/4/4/4/4/4/4/4/4/4/4/4)', attachments: [{ id: 'a16', mimeType: 'image/jpeg', date: '2026-10-01T00:00:00Z', name: 'x.jpg' }] });   // 30 Dec 2026: 12 colours on one photo = each dress is tiny on the pick list
 const enc = lock({ updated: new Date().toISOString(), cards });
 const BILLS = {}, ORDS = { oold: { id: 'oold', name: '#50 Matiullah naif', created: Date.now() - 86400000, items: [{ no: '18634', pcs: 8, c: 'C1 8', loc: 'g' }], pcs: 8, steps: { s1: { by: 'M', t: 1 } } } }, posts = [], slack = []; let gun = {};
 const CUST = [{ name: '#50 Matiullah naif', bal: 279799, n: 3, last: '2026-10-18' }, { name: '#29 Mama bakhta', bal: -135, n: 5, last: '2026-10-19' }, { name: 'Musalim', bal: 0, n: 1, last: '2026-10-10' }];
@@ -57,6 +58,13 @@ const HIT = {}; const srv = http.createServer((rq, rs) => { let u = rq.url.split
   if (process.env.DUMP) { const u = await pg.evaluate(() => window.__dump); u.forEach((x, i) => fs.writeFileSync(process.env.DUMP + '/pick' + i + '.jpg', Buffer.from(x.split(',')[1], 'base64'))); }
   ok('godown pick list with 4 designs is ONE sheet (was 4) — got ' + p4, p4 === 1);
   const p8 = await pg.evaluate(async () => (await window.__memo.pages({ st: window.__memo.state(), pick: true })).length);
+  // 30 Dec 2026 (Abbas, ORD-0044: "The colors has to be visible. This is very small"): a design whose dresses are small on the sheet gets one BIG picture per colour to pick
+  const big = await pg.evaluate(async () => { const M = window.__memo, v = Object.values(M.state())[0], T = [], f0 = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t) { T.push(String(t)); return f0.apply(this, arguments); };
+    const a = await M.pages({ st: { '30016:2': v, '30016:7': v, '30016:11': v }, pick: true }); const ta = T.splice(0); const b = await M.pages({ st: { '30001:1': v }, pick: true }); const tb = T.splice(0); CanvasRenderingContext2D.prototype.fillText = f0;
+    window.__dump2 = a.map(c => c.toDataURL('image/jpeg', .8)); return { na: a.length, a: ta.filter(t => /^Colour \d+$/.test(t)), b: tb.filter(t => /^Colour \d+$/.test(t)) }; });
+  if (process.env.DUMP) { const u = await pg.evaluate(() => window.__dump2); u.forEach((x, i) => fs.writeFileSync(process.env.DUMP + '/big' + i + '.jpg', Buffer.from(x.split(',')[1], 'base64'))); }
+  ok('12 colours on one photo: each colour to pick is drawn big with its number, still one sheet — ' + JSON.stringify(big), big.na === 1 && big.a.join() === 'Colour 2,Colour 7,Colour 11');
+  ok('a design with 2 colours keeps the short block (no big pictures) — ' + JSON.stringify(big.b), big.b.length === 0);
   ok('pick list with 8 designs: 2–3 sheets (was 8) — got ' + p8, p8 >= 2 && p8 <= 3);
   const m8 = await pg.evaluate(async () => (await window.__memo.pages({ st: window.__memo.state() })).length);
   ok('customer order memo unchanged: one design per page — got ' + m8, m8 === 8);

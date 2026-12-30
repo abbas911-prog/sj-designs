@@ -1034,7 +1034,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-28a';
+var VER = '2026-12-30a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -1209,8 +1209,8 @@ async function pickPages(opt){
     var offc = Object.keys(byDesign()[no] || {}).filter(function(c){ return !bd[no][c]; }); if (offc.length) warn.push('Colour ' + offc.join(', ') + (OF ? ' comes from the godown' : ' already in office — do not pick'));
     Object.keys(bd[no]).forEach(function(c){ if (locOf(no, c) === 's') warn.push(OF ? 'Colour ' + c + ': ' + nTxt(colTot(no, c) - offPcs(no, c)) + ' more comes from the godown' : 'Colour ' + c + ': ' + nTxt(offPcs(no, c)) + ' already in office — pick only ' + nTxt(colTot(no, c) - offPcs(no, c))); });
     g.font = 'bold 24px Arial'; var wl = []; warn.forEach(function(t){ wl = wl.concat(wrapText(g, t, PHX - P - 20)); });
-    var textH = 140 + lines.length * 44 + wl.length * 32, bh = Math.max(textH, PHH) + 30;
-    if (y + bh > H - P - 40) page();
+    var textH = 140 + lines.length * 44 + wl.length * 32, bh = Math.max(textH, PHH) + 30, TG = 16, TW = Math.floor((W - 2 * P - 3 * TG) / 4), TIH = 380, TRH = TIH + 96;   // 30 Dec 2026: + one BIG picture per colour to pick (4 a row)
+    if (y + bh > H - P - 40) page(); var minw = 1e9;
     g.fillStyle = INK; g.font = 'bold 46px Arial'; g.fillText('SJ-' + shown(no), P, y + 50);
     var rw = OF ? 'x' : rowsFor(no, st); if (rw) { var rt = OF ? 'IN OFFICE' : 'ROW ' + rw.toUpperCase(); g.font = 'bold 34px Arial'; var tw = g.measureText(rt).width + 36; g.fillStyle = '#A8864A'; g.fillRect(P, y + 70, tw, 54); g.fillStyle = '#fff'; g.fillText(rt, P + 18, y + 109); }
     var ly = y + 170; g.font = '28px Arial';
@@ -1221,11 +1221,23 @@ async function pickPages(opt){
     var tot = ims.reduce(function(a, x){ return a + x[1].naturalWidth * PHH / x[1].naturalHeight; }, 0) + 10 * Math.max(0, ims.length - 1), k = tot > PHW ? PHW / tot : 1, x0 = W - P - tot * k;
     ims.forEach(function(x){ var p = x[0], im = x[1], dw = im.naturalWidth * PHH / im.naturalHeight * k, dh = PHH * k; g.drawImage(im, x0, y, dw, dh);
       if (p.nums && !dz.sample){ var ctp = cutsOf(im, p.nums.length);   // 17 Dec 2026: the real dress edges, not equal slices
-        p.nums.forEach(function(nn, q){ var xx = x0 + ctp[q] * dw, cw = (ctp[q + 1] - ctp[q]) * dw; if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(xx, y, cw + 1, dh); }
+        p.nums.forEach(function(nn, q){ var xx = x0 + ctp[q] * dw, cw = (ctp[q + 1] - ctp[q]) * dw; if (bd[no][nn.c]) minw = Math.min(minw, cw); if (!bd[no][nn.c]) { g.fillStyle = 'rgba(236,233,226,0.78)'; g.fillRect(xx, y, cw + 1, dh); }
           g.fillStyle = bd[no][nn.c] ? '#A8864A' : 'rgba(28,26,23,.5)'; g.fillRect(xx, y + dh - 34, cw + 1, 34);
           g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textAlign = 'center'; g.fillText(String(nn.c), xx + cw / 2, y + dh - 10); g.textAlign = 'left'; }); }
       x0 += dw + 10; });
-    y += bh; g.fillStyle = '#E3DBCF'; g.fillRect(P, y - 14, W - 2 * P, 2);
+    y += bh;
+    // 30 Dec 2026 (Abbas, ORD-0044, SJ-48188 with 17 colours on three photos: "it has to be visible. The colors has to be visible. This is very small. No one can
+    // can see what color is this"): every colour to pick is ALSO drawn big, cut out of its photo at its real edges, with its number, sets and row under it - when the strip shows it under 90 px wide (a card with few colours keeps 4 designs a sheet).
+    var tiles = []; if (!dz.sample && minw < 90) Object.keys(bd[no]).forEach(function(c){ for (var a = 0; a < ims.length; a++){ var pp = ims[a][0], q = pp.nums ? pp.nums.map(function(n){ return String(n.c); }).indexOf(String(c)) : -1; if (q < 0) continue;
+        var ct = cutsOf(ims[a][1], pp.nums.length), L = lab(st[no + ':' + c], colPcs(dz, +c)); tiles.push({ im: ims[a][1], a: ct[q], b: ct[q + 1], c: c, t: L.en + (colRow(no, c) && !OF ? '  ·  ROW ' + colRow(no, c).toUpperCase() : '') }); return; } });
+    for (var ti = 0; ti < tiles.length; ti += 4){
+      if (y + TRH > H - P - 40) { page(); g.fillStyle = INK; g.font = 'bold 34px Arial'; g.fillText('SJ-' + shown(no) + '  ·  continued', P, y + 34); y += 56; }
+      tiles.slice(ti, ti + 4).forEach(function(t, q){ var tx = P + q * (TW + TG), im = t.im, sx = t.a * im.naturalWidth, sw = Math.max(1, (t.b - t.a) * im.naturalWidth), sh = im.naturalHeight, k = Math.min(TW / sw, TIH / sh), dw = sw * k, dh = sh * k;
+        g.fillStyle = '#F4EFE6'; g.fillRect(tx, y, TW, TIH); g.drawImage(im, sx, 0, sw, sh, tx + (TW - dw) / 2, y + (TIH - dh) / 2, dw, dh);
+        g.fillStyle = '#A8864A'; g.fillRect(tx, y + TIH, TW, 46); g.fillStyle = '#fff'; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.fillText('Colour ' + t.c, tx + TW / 2, y + TIH + 34);
+        g.fillStyle = INK; g.font = 'bold 22px Arial'; var cl = wrapText(g, t.t, TW - 8); g.fillText(cl[0] || '', tx + TW / 2, y + TIH + 76); g.textAlign = 'left'; });
+      y += TRH; }
+    g.fillStyle = '#E3DBCF'; g.fillRect(P, y - 14, W - 2 * P, 2);
   }
   var tpcs = nos.reduce(function(a, x){ return a + designPcs(x, st); }, 0); if (y + 70 > H - P - 30) page();
   g.fillStyle = RED; g.fillRect(P, y, W - 2 * P, 62); g.fillStyle = '#fff'; g.font = 'bold 32px Arial';
