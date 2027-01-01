@@ -521,10 +521,11 @@ const MONTHS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov",
 function parseQuick(text){
   let t=" "+String(text||"").trim()+" ", k=todayK(), m, tag=null, mins=0; const Y=new Date().getFullYear();
   const mk=(y,mo,d)=>y+"-"+pad(mo)+"-"+pad(d);
+  const ny=(mo,d)=>{let y=Y;const gap=(new Date(Y,mo-1,d)-new Date())/864e5;if(gap<-60)y++;else if(gap>305)y--;return mk(y,mo,d)};   // 1 Jan 2027: "2 Jan" typed in December went to last January; no year typed = the nearest one coming
   if((m=/\s(\d{4})-(\d{1,2})-(\d{1,2})\s/.exec(t))){k=mk(+m[1],+m[2],+m[3]);t=t.replace(m[0]," ")}
-  else if((m=/\s(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\s/.exec(t))){let y=m[3]?+m[3]:Y;if(y<100)y+=2000;k=mk(y,+m[2],+m[1]);t=t.replace(m[0]," ")}
-  else if((m=/\s(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s/i.exec(t))){k=mk(Y,MONTHS.indexOf(m[2].toLowerCase())+1,+m[1]);t=t.replace(m[0]," ")}
-  else if((m=/\s(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{1,2})\s/i.exec(t))){k=mk(Y,MONTHS.indexOf(m[1].toLowerCase())+1,+m[2]);t=t.replace(m[0]," ")}
+  else if((m=/\s(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\s/.exec(t))){let y=m[3]?+m[3]:Y;if(y<100)y+=2000;k=m[3]?mk(y,+m[2],+m[1]):ny(+m[2],+m[1]);t=t.replace(m[0]," ")}
+  else if((m=/\s(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s/i.exec(t))){k=ny(MONTHS.indexOf(m[2].toLowerCase())+1,+m[1]);t=t.replace(m[0]," ")}
+  else if((m=/\s(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{1,2})\s/i.exec(t))){k=ny(MONTHS.indexOf(m[1].toLowerCase())+1,+m[2]);t=t.replace(m[0]," ")}
   else if((m=/\s(tomorrow|tmr|tmrw)\s/i.exec(t))){k=addDays(todayK(),1);t=t.replace(m[0]," ")}
   else if((m=/\s(today|tonight)\s/i.exec(t))){t=t.replace(m[0]," ")}
   else if((m=/\s(sun|mon|tue|wed|thu|fri|sat)[a-z]*\s/i.exec(t))){const w=WDAYS.indexOf(m[1].toLowerCase().slice(0,3)),d=new Date();let n=(w-d.getDay()+7)%7;k=addDays(todayK(),n);t=t.replace(m[0]," ")}

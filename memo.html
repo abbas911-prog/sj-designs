@@ -1034,7 +1034,7 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 window.addEventListener('pagehide', saveWork);
 // SELF-UPDATE (7 Oct 2026: his phone kept an old copy of the memo, so SAMPLES had no "Add" button).
 // The memo compares its VER with the copy on the site; if the site is newer it saves the work and reloads itself.
-var VER = '2026-12-30a';
+var VER = '2027-01-01a';
 // 20 Oct 2026 (lag): the site is asked "did memo.html change?" (ETag) — before, every return to the app downloaded the whole 430 KB page again
 async function checkVer(){ try { var h = {}, et = ls('sj_memo_etag') || ''; if (et) h['If-None-Match'] = et;
   var r = await fetch('memo.html?t=' + Date.now(), { cache: 'no-store', headers: h }); if (r.status === 304) return;
@@ -4167,7 +4167,7 @@ function custHint(){
       : custWillNo(nm) ? '🆕 <b>New customer</b> — gets the next number by itself: <b>#' + custNextNo() + ' ' + esc(nm.replace(/^\s*#\s*\d*\s*/, '')) + '</b>. The ' + (k === 'inv' ? 'old balance' : 'opening balance') + ' you type becomes the opening balance in the app. <small dir="rtl" lang="ar">عميل جديد · يأخذ رقمه تلقائياً</small>'
       : 'New customer — the ' + (k === 'inv' ? 'old balance' : 'opening balance') + ' you type becomes <b>' + esc(nm) + '</b>\'s opening balance in the app.'; }
   if (nm && k === 'inv' && !d.saved) h += ' <small>Saved to the balance on <b>Include & share</b> (Send PDF is only a draft).</small>';
-  if (d.saveErr) h += '<span class="miss">Not saved to the balance yet (' + esc(d.saveErr) + ') — it will be sent again automatically.</span>';
+  if (d.saveErr && custWaits(d)) h += '<span class="miss">Not saved to the balance yet (' + esc(d.saveErr) + ') — it will be sent again automatically.</span>';
   el.innerHTML = h;
 }
 async function custLook(){
@@ -4242,17 +4242,21 @@ function custQ(v){ if (v === undefined) { try { return JSON.parse(ls('sj_custq')
 // 7 Nov 2026 (Abbas: a 720 return shared on a phone never reached Matiullah's statement): the line is kept on the phone BEFORE it is sent and only
 // forgotten once the shop answered ok — before, it was kept only when the send FAILED, so a phone that lost the page right after the WhatsApp share
 // (nothing failed, nothing was sent) kept nothing. A kept line is sent again at the next start / when the app comes to the front / on Bills.
-async function custSend(o){ var q = custQ().filter(function(x){ return x.id !== o.id; }); q.push(o); custQ(q);
+async function custSend(o){ var q = custQ(), at = q.findIndex(function(x){ return x.id === o.id; }); if (at < 0) q.push(o); else q[at] = o; custQ(q);   // its place in the row stays
   var j = await custCall(Object.assign({}, o)); custQ(custQ().filter(function(x){ return x.id !== o.id; })); return j; }
-async function custFlush(){ var q = custQ(); for (var i = 0; i < q.length; i++) { try { await custCall(Object.assign({}, q[i])); custQ(custQ().filter(function(x){ return x.id !== q[i].id; })); } catch(e){} } }   // 22 Dec 2026: one line the shop refuses no longer holds back every line behind it
+function custWaits(d){ return custQ().some(function(x){ return String(x.id).split(':')[1] === d.ref; }); }   // 1 Jan 2027 (INV-0128): "Not saved to the balance yet" stood on the bill for good, also after its line had gone through
+async function custFlush(){ var q = custQ(); for (var i = 0; i < q.length; i++) { try { await custCall(Object.assign({}, q[i])); custQ(custQ().filter(function(x){ return x.id !== q[i].id; })); } catch(e){} } if (q.length) try { custHint(); } catch(e){} }   // 22 Dec 2026: one line the shop refuses no longer holds back every line behind it
 async function custAfter(k, d){
   var nm = (d.name || '').trim(); if (!nm) return;
   var by = ls('sj_me') || '', base = { name: nm, date: d.date, by: by, open: n2(d.open) }, last = null; d.saveErr = ''; d.saved = null; custHint();
   try {
-    if (d.adj) last = await custSend(Object.assign({ op: 'post', id: 'adj:' + d.ref + ':' + devId(), type: 'adj', ref: d.ref + ' adjust', adj: d.adj }, base));
-    if (k === 'inv') { var c = invCalc(d); last = await custSend(Object.assign({ op: 'post', id: custId(k, d), type: 'inv', ref: d.ref, sale: c.total, recv: c.paid }, base)); }
-    else { var vv = vchCalc(d); last = await custSend(Object.assign({ op: 'post', id: custId(k, d), type: 'rv', ref: d.ref, recv: vv.amount, note: d.note || '' }, base));
-      if (vv.disc) last = await custSend(Object.assign({ op: 'post', id: 'disc:' + d.ref + ':' + devId(), type: 'adj', ref: d.ref + ' discount', adj: -vv.disc }, base)); }   // 1 Nov 2026: the discount is its own line on the statement
+    var LN = [];   // 1 Jan 2027: EVERY line of the bill is kept on the phone before the first one goes out: when the line dropped at the receipt, its discount was never kept and never reached the statement
+    if (d.adj) LN.push(Object.assign({ op: 'post', id: 'adj:' + d.ref + ':' + devId(), type: 'adj', ref: d.ref + ' adjust', adj: d.adj }, base));
+    if (k === 'inv') { var c = invCalc(d); LN.push(Object.assign({ op: 'post', id: custId(k, d), type: 'inv', ref: d.ref, sale: c.total, recv: c.paid }, base)); }
+    else { var vv = vchCalc(d); LN.push(Object.assign({ op: 'post', id: custId(k, d), type: 'rv', ref: d.ref, recv: vv.amount, note: d.note || '' }, base));
+      if (vv.disc) LN.push(Object.assign({ op: 'post', id: 'disc:' + d.ref + ':' + devId(), type: 'adj', ref: d.ref + ' discount', adj: -vv.disc }, base)); }   // 1 Nov 2026: the discount is its own line on the statement
+    custQ(custQ().filter(function(x){ return !LN.some(function(y){ return y.id === x.id; }); }).concat(LN));
+    for (var li = 0; li < LN.length; li++) last = await custSend(LN[li]);
     d.saved = { name: last.name, bal: last.bal }; d.cust = { found: true, name: last.name, bal: Math.round(n2(d.open) * 100) / 100, n: last.n }; d.openTyped = false; custNames();
   } catch(e){ d.saveErr = e.message; }
   if (B[k] === d && B.mode === k) custHint(); try { saveWork(); } catch(e){}
