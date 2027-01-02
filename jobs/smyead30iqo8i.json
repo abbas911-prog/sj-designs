@@ -1,0 +1,50 @@
+{
+ "id": "smyead30iqo8i",
+ "op": "sell",
+ "ref": "INV-0129",
+ "ok": true,
+ "cards": [
+  {
+   "card": "6aaa55c9d48af05e3349d8fa",
+   "no": "18634",
+   "before": "Sj = **(18634)** (24) pcs ....color = (4)...(4/8/4/8)",
+   "after": "Sj = **(18634)** (8) pcs ....color = (4)...(0/4/0/4)",
+   "left": 8,
+   "lines": [
+    "colour 1: 4 → 0 (−4)",
+    "colour 2: 8 → 4 (−4)",
+    "colour 3: 4 → 0 (−4)",
+    "colour 4: 8 → 4 (−4)"
+   ],
+   "moved": ""
+  },
+  {
+   "card": "6a8ef4cf9bf0854227bcadcc",
+   "no": "45871",
+   "before": "Sj = **(45871)** (12) pcs colour= (5) ,,,(4/4/0/4)_(0)",
+   "after": "Sj = **(45871)** (0) pcs colour= (5) ,,,(0/0/0/0)_(0)",
+   "left": 0,
+   "lines": [
+    "colour 1: 4 → 0 (−4)",
+    "colour 2: 4 → 0 (−4)",
+    "colour 4: 4 → 0 (−4)"
+   ],
+   "moved": "moved to FINISH (sold out)"
+  },
+  {
+   "card": "6b241ae6b57107ce2671dc2d",
+   "no": "96743",
+   "before": "SJ = **(96743)** (66) pcs __ colour= (4)__(18-5/18-5/18-5/12-5)",
+   "after": "SJ = **(96743)** (50) pcs __ colour= (4)__(14-5/14-5/14-5/8-5)",
+   "left": 50,
+   "lines": [
+    "colour 1: 18 → 14 (−4)",
+    "colour 2: 18 → 14 (−4)",
+    "colour 3: 18 → 14 (−4)",
+    "colour 4: 12 → 8 (−4)"
+   ],
+   "moved": ""
+  }
+ ],
+ "bill": "bill kept for 50-50"
+}
